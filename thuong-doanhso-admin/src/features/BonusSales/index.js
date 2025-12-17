@@ -111,7 +111,7 @@ const BonusSales = () => {
         ...(ToPost || {}),
       };
     }
-    BonusSaleCrud.getOrderItem({ OrderID })
+    BonusSaleCrud.getOrderItem(dataPost)
       .then(({ data }) => {
         const StaffStock = data?.nhan_vien || [];
         const newStaff =
