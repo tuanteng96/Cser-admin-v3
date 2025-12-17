@@ -58,10 +58,13 @@ if (!process.env.NODE_ENV || process.env.NODE_ENV === "development") {
     "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMjQ2MTAxMDE5MDAwMDEiLCJuYmYiOjE3NjU0MzI3NDgsImV4cCI6MTg1MTgzMjc0OCwiaWF0IjoxNzY1NDMyNzQ4fQ.J1QX52j3hJXnKzzguw0ktvzKdLXOD0rChNY94kSZrkA";
 
   window.top.OrderBonus23Info = {
-    OrderID: 60235,
+    OrderID: 60247,
     Order: {
       //Status: "finish",
       //AdminAction: "TANG_DH_KET_THUC_NO",
+    },
+    ToPost: {
+      OrderItems: null,
     },
   };
 

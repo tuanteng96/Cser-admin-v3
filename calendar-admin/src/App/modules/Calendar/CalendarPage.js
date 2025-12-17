@@ -36,6 +36,7 @@ import {
   PickerCareSchedule,
   PickerClass,
   PickerControlBookOnline,
+  PickerRatingService,
   PickerSettingBookOnline,
 } from "./components";
 import { useRoles } from "../../../hooks/useRoles";
@@ -103,35 +104,35 @@ const saveLogBuckets = async ({ data, message }) => {
   }
   if (newData?.data?.data?.infos) delete newData?.data?.data?.infos;
 
-  axios.post(
-    ((window.location.origin &&
-      window.location.origin !== "http://localhost:3001" &&
-      window.location.origin) ||
-      "https://cserbeauty.com") + "/api/v3/UrlAction@invoke",
-    JSON.stringify({
-      url: "https://webhook.logbucket.net/v1",
-      headers: {
-        "Content-Type": "application/json",
-        "X-API-Key": "a237265bd51011f08fdebc2411f7dddf",
-      },
-      param: {},
-      method: "POST",
-      include: "ENV",
-      body: {
-        level: 0,
-        message,
-        data: newData,
-        timestamp: Date.now(),
-      },
-      //resultType: "json",
-    }),
-    {
-      headers: {
-        Authorization: `Bearer ${window?.top?.token ||
-          "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMjQ2MTAxMDE5MDAwMDEiLCJuYmYiOjE3NjQ5MjI4MTUsImV4cCI6MTg1MTMyMjgxNSwiaWF0IjoxNzY0OTIyODE1fQ.M6IS2MiNhBHU9dkHsIz4jtrLSxTXtVbmTp7b3CdZ-J4"}`,
-      },
-    }
-  );
+  // axios.post(
+  //   ((window.location.origin &&
+  //     window.location.origin !== "http://localhost:3001" &&
+  //     window.location.origin) ||
+  //     "https://cserbeauty.com") + "/api/v3/UrlAction@invoke",
+  //   JSON.stringify({
+  //     url: "https://webhook.logbucket.net/v1",
+  //     headers: {
+  //       "Content-Type": "application/json",
+  //       "X-API-Key": "a237265bd51011f08fdebc2411f7dddf",
+  //     },
+  //     param: {},
+  //     method: "POST",
+  //     include: "ENV",
+  //     body: {
+  //       level: 0,
+  //       message,
+  //       data: newData,
+  //       timestamp: Date.now(),
+  //     },
+  //     //resultType: "json",
+  //   }),
+  //   {
+  //     headers: {
+  //       Authorization: `Bearer ${window?.top?.token ||
+  //         "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMjQ2MTAxMDE5MDAwMDEiLCJuYmYiOjE3NjQ5MjI4MTUsImV4cCI6MTg1MTMyMjgxNSwiaWF0IjoxNzY0OTIyODE1fQ.M6IS2MiNhBHU9dkHsIz4jtrLSxTXtVbmTp7b3CdZ-J4"}`,
+  //     },
+  //   }
+  // );
 };
 
 const formatTimeOpenClose = ({ Text, InitialTime, Date }) => {
@@ -832,7 +833,7 @@ function CalendarPage(props) {
 
     const CurrentStockID = Cookies.get("StockID");
     const u_id_z4aDf2 = Cookies.get("u_id_z4aDf2");
-    
+
     try {
       if (values?.MemberID?.isCreate && !values.MemberID?.PassersBy) {
         const objCreate = {
@@ -1103,7 +1104,9 @@ function CalendarPage(props) {
                 },
                 Star: checkStar(newItem),
                 isBook: true,
-                CreateDate: initialValue?.ID ? initialValue.CreateDate : newItem.CreateDate,
+                CreateDate: initialValue?.ID
+                  ? initialValue.CreateDate
+                  : newItem.CreateDate,
               };
 
               // Kiểm tra xem item đã có trong danh sách chưa
@@ -1226,7 +1229,7 @@ function CalendarPage(props) {
     let Members = {
       ...values.MemberID,
     };
-    
+
     try {
       if (values.IsMemberCurrent.IsAnonymous) {
         if (!values?.IsMemberCurrent?.MemberPhone) {
@@ -1529,7 +1532,9 @@ function CalendarPage(props) {
                         },
                         Star: checkStar(newItem),
                         isBook: true,
-                        CreateDate: initialValue?.ID ? initialValue.CreateDate : newItem.CreateDate,
+                        CreateDate: initialValue?.ID
+                          ? initialValue.CreateDate
+                          : newItem.CreateDate,
                       }
                     : item;
                 })
@@ -2608,6 +2613,20 @@ function CalendarPage(props) {
                         </Dropdown.Item>
                       )}
                     </PickerCalendarStaffsSort>
+                    {window?.top?.GlobalConfig?.Admin?.Feedbackpro && (
+                      <PickerRatingService>
+                        {({ open }) => (
+                          <Dropdown.Item
+                            href="#"
+                            onClick={() => {
+                              open();
+                            }}
+                          >
+                            Quản lý đánh giá
+                          </Dropdown.Item>
+                        )}
+                      </PickerRatingService>
+                    )}
                   </Dropdown.Menu>
                 </Dropdown>
               </div>

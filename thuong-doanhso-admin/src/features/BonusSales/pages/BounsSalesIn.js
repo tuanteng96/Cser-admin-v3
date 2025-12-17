@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import PropTypes from "prop-types";
-import { OverlayTrigger, Popover, Table } from "react-bootstrap";
+import { OverlayTrigger, Popover, Table, Tooltip } from "react-bootstrap";
 import { formatVND } from "../../../helpers/FormatHelpers";
 import { Formik, FieldArray, Form } from "formik";
 import NumberFormat from "react-number-format";
@@ -280,6 +280,23 @@ function BounsSalesIn({ OrderInfo, onSubmit, onRefresh, loading, setLoading }) {
     if (!adminTools_byStock?.hasRight) isHiddenPrice = true;
   }
 
+  const getUser = (ID) => {
+    let FullName = "Chưa xác định";
+    if (window.top?.Info?.AllGroups && window.top?.Info?.AllGroups.length > 0) {
+      let Users = Array.from(
+        new Map(
+          window.top?.Info?.AllGroups.flatMap((g) => g.Users || []).map((u) => [
+            u.ID,
+            u,
+          ])
+        ).values()
+      );
+      let UserFind = Users.find((x) => x.ID === ID);
+      if (UserFind?.FullName) FullName = UserFind?.FullName;
+    }
+    return FullName;
+  };
+
   return (
     <Formik
       enableReinitialize
@@ -398,9 +415,20 @@ function BounsSalesIn({ OrderInfo, onSubmit, onRefresh, loading, setLoading }) {
                               item.Hoa_Hong.map((sub, idx) => (
                                 <div className="my-3" key={idx}>
                                   <div className="mb-2 w-100">
-                                    <Text className="mb-2 cursor-pointer text-truncate line-height-md font-weight-500 w-100">
-                                      {sub.User.FullName}
-                                    </Text>
+                                    <OverlayTrigger
+                                      rootClose
+                                      trigger={["click"]}
+                                      placement="top"
+                                      overlay={(props) => (
+                                        <Tooltip id="button-tooltip" {...props}>
+                                          NV thực hiện: {getUser(sub.UserID)}
+                                        </Tooltip>
+                                      )}
+                                    >
+                                      <Text className="mb-2 cursor-pointer text-truncate line-height-md font-weight-boldest w-100">
+                                        {sub.User.FullName}
+                                      </Text>
+                                    </OverlayTrigger>
                                     <div
                                       className="text-muted line-height-sm"
                                       style={{ fontSize: "12px" }}
@@ -513,9 +541,20 @@ function BounsSalesIn({ OrderInfo, onSubmit, onRefresh, loading, setLoading }) {
                               item.Doanh_So.map((sub, idx) => (
                                 <div className="my-3" key={idx}>
                                   <div className="mb-2 w-100">
-                                    <Text className="mb-2 cursor-pointer text-truncate line-height-md font-weight-500 w-100">
-                                      {sub.User.FullName}
-                                    </Text>
+                                    <OverlayTrigger
+                                      rootClose
+                                      trigger={["click"]}
+                                      placement="top"
+                                      overlay={(props) => (
+                                        <Tooltip id="button-tooltip" {...props}>
+                                          NV thực hiện: {getUser(sub.UserID)}
+                                        </Tooltip>
+                                      )}
+                                    >
+                                      <Text className="mb-2 cursor-pointer text-truncate line-height-md font-weight-boldest w-100">
+                                        {sub.User.FullName}
+                                      </Text>
+                                    </OverlayTrigger>
                                     <div
                                       className="text-muted line-height-sm"
                                       style={{ fontSize: "12px" }}
@@ -707,9 +746,20 @@ function BounsSalesIn({ OrderInfo, onSubmit, onRefresh, loading, setLoading }) {
                                   key={idx}
                                 >
                                   <div className="mb-1 w-180px pe-2">
-                                    <Text className="mb-2 cursor-pointer text-truncate line-height-sm font-weight-boldest w-100">
-                                      {sub.User.FullName}
-                                    </Text>
+                                    <OverlayTrigger
+                                      rootClose
+                                      trigger={["click"]}
+                                      placement="top"
+                                      overlay={(props) => (
+                                        <Tooltip id="button-tooltip" {...props}>
+                                          NV thực hiện: {getUser(sub.UserID)}
+                                        </Tooltip>
+                                      )}
+                                    >
+                                      <Text className="mb-2 cursor-pointer text-truncate line-height-sm font-weight-boldest w-100">
+                                        {sub.User.FullName}
+                                      </Text>
+                                    </OverlayTrigger>
                                     <div className="text-muted line-height-sm">
                                       {!ConditionsHelpers.isDisabledSalesSommission(
                                         sub,
@@ -811,9 +861,20 @@ function BounsSalesIn({ OrderInfo, onSubmit, onRefresh, loading, setLoading }) {
                                   key={idx}
                                 >
                                   <div className="mb-1 w-180px pe-2">
-                                    <Text className="mb-2 cursor-pointer text-truncate line-height-sm font-weight-boldest w-100">
-                                      {sub.User.FullName}
-                                    </Text>
+                                    <OverlayTrigger
+                                      rootClose
+                                      trigger={["click"]}
+                                      placement="top"
+                                      overlay={(props) => (
+                                        <Tooltip id="button-tooltip" {...props}>
+                                          NV thực hiện: {getUser(sub.UserID)}
+                                        </Tooltip>
+                                      )}
+                                    >
+                                      <Text className="mb-2 cursor-pointer text-truncate line-height-sm font-weight-boldest w-100">
+                                        {sub.User.FullName}
+                                      </Text>
+                                    </OverlayTrigger>
                                     <div className="text-muted line-height-sm">
                                       {!ConditionsHelpers.isDisabledSalesSommission(
                                         sub,

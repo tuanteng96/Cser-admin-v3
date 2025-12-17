@@ -4,25 +4,31 @@ import { useSelector } from "react-redux";
 import CalendarCrud from "../../../App/modules/Calendar/_redux/CalendarCrud";
 import { toUrlServer } from "../../../helpers/AssetsHelpers";
 import { AsyncPaginate } from "react-select-async-paginate";
+import { components } from "react-select";
+import clsx from "clsx";
 
 SelectStaffsService.propTypes = {
   onChange: PropTypes.func,
 };
 
-const CustomOptionStaff = ({ children, components, ...props }) => {
-  const { Thumbnail, label } = props.data;
+const CustomOptionStaff = (props) => {
+  const { data, children } = props;
+  const { Thumbnail, label } = data;
+
+  // Option gốc
+  const OriginalOption = components.Option;
+
   return (
-    <components.Option {...props}>
-      <div className="d-flex align-items-center">
+    <OriginalOption {...props}>
+      <div className={clsx("d-flex align-items-center")}>
         {Thumbnail && (
           <div className="overflow-hidden w-20px h-20px mr-8px rounded-circle d-flex align-items-center justify-content-center">
             <img className="w-100" src={Thumbnail} alt={label} />
           </div>
         )}
-
         {children}
       </div>
-    </components.Option>
+    </OriginalOption>
   );
 };
 
@@ -32,6 +38,7 @@ function SelectStaffsService({
   isLoading,
   adv,
   StockID = "",
+  MemberID = "",
   ...props
 }) {
   const { posHasRight, posIsAllStocks, posPermissionStocks } = useSelector(
@@ -43,11 +50,11 @@ function SelectStaffsService({
   );
 
   const loadOptionsStaffs = async (search) => {
-    const { data } = await CalendarCrud.getStaffs({
-      All: true,
-      StockID: StockID,
-      key: "",
-    });
+    let obj = { All: true, StockID: StockID, key: "" };
+    if (window?.top?.GlobalConfig?.Admin?.Feedbackpro) {
+      obj["BlockMemberID"] = MemberID;
+    }
+    const { data } = await CalendarCrud.getStaffs(obj);
     const { Items } = {
       Items: data || [],
     };
@@ -58,10 +65,11 @@ function SelectStaffsService({
         const index = newData.findIndex((item) => item.groupid === groupid);
         if (index > -1) {
           newData[index].options.push({
-            label: text,
+            label: key?.blocked ? text + " (Chặn)" : text,
             value: id,
             ...key,
             Thumbnail: toUrlServer("/images/user.png"),
+            isDisabled: key?.blocked || false,
           });
         } else {
           const newItem = {};
@@ -69,10 +77,11 @@ function SelectStaffsService({
           newItem.groupid = groupid;
           newItem.options = [
             {
-              label: text,
+              label: key?.blocked ? text + " (Chặn)" : text,
               value: id,
               ...key,
               Thumbnail: toUrlServer("/images/user.png"),
+              isDisabled: key?.blocked || false,
             },
           ];
           newData.push(newItem);
@@ -104,6 +113,16 @@ function SelectStaffsService({
 
   return (
     <AsyncPaginate
+      styles={{
+        option: (base, state) => ({
+          ...base,
+          color: state.isDisabled ? "#dc3545" : base.color, // text-danger
+          backgroundColor: state.isFocused ? "#f8f9fa" : base.backgroundColor,
+          cursor: state.isDisabled ? "not-allowed" : "pointer",
+          opacity: state.isDisabled ? ".5" : "1",
+        }),
+      }}
+      key={MemberID ? MemberID.toString() : "no-member"}
       debounceTimeout={500}
       classNamePrefix="select"
       loadOptions={loadOptionsStaffs}

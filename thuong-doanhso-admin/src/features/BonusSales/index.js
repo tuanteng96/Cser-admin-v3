@@ -15,7 +15,7 @@ const isVisible = (Type) => {
 };
 
 const BonusSales = () => {
-  const { OrderID, UserID, hideButton } = useSelector(({ Auth }) => ({
+  const { OrderID, ToPost, hideButton } = useSelector(({ Auth }) => ({
     OrderID: Auth.OrderID,
     CrStockID: Auth.CrStockID,
     UserID: Auth?.User?.ID,
@@ -24,6 +24,7 @@ const BonusSales = () => {
         Auth?.Order?.AdminAction === "TANG_DH_KET_THUC_NO") ||
       (Auth?.Order?.Status === "finish" &&
         Auth?.Order?.AdminAction === "KHOA_NO_KET_THUC_NO"),
+    ToPost: Auth?.ToPost,
   }));
   const [OrderInfo, setOrderInfo] = useState({});
 
@@ -69,7 +70,7 @@ const BonusSales = () => {
       className: "btn btn-danger",
     },
   ]);
-  
+
   const [loading, setLoading] = useState({
     divided: false,
     advanced: false,
@@ -101,6 +102,15 @@ const BonusSales = () => {
   }, [OrderInfo]);
 
   const getInfoOrder = (callback) => {
+    let dataPost = {
+      OrderID,
+    };
+    if (ToPost) {
+      dataPost = {
+        ...dataPost,
+        ...(ToPost || {}),
+      };
+    }
     BonusSaleCrud.getOrderItem({ OrderID })
       .then(({ data }) => {
         const StaffStock = data?.nhan_vien || [];
