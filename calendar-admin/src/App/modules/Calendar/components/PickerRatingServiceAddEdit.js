@@ -179,7 +179,7 @@ let initialValue = {
   CreateDate: new Date(),
 };
 
-function PickerRatingServiceAddEdit({ children, rowData }) {
+function PickerRatingServiceAddEdit({ children, rowData, isRating = true, isRights = false }) {
   const queryClient = useQueryClient();
 
   const { AuthCrStockID, Stocks } = useSelector(({ Auth }) => ({
@@ -266,7 +266,6 @@ function PickerRatingServiceAddEdit({ children, rowData }) {
 
     let newValues = {
       ...values,
-
       CreateDate: moment(values.CreateDate).format("YYYY-MM-DD HH:mm"),
       StockTitle: StockTitle?.Title || "",
       MemberID: values?.MemberID?.value,
@@ -379,6 +378,7 @@ function PickerRatingServiceAddEdit({ children, rowData }) {
                           timeInputLabel="Thời gian"
                           showTimeSelect
                           timeIntervals={15}
+                          disabled={!isRating}
                         />
                       </div>
                       <div className="mb-3.5 last:mb-0">
@@ -400,6 +400,7 @@ function PickerRatingServiceAddEdit({ children, rowData }) {
                           }}
                           menuPosition="fixed"
                           onBlur={handleBlur}
+                          isDisabled={!isRating}
                         />
                       </div>
                       <div className="mb-3 last:mb-0">
@@ -421,16 +422,18 @@ function PickerRatingServiceAddEdit({ children, rowData }) {
                           }}
                           menuPosition="fixed"
                           onBlur={handleBlur}
+                          isDisabled={!isRating}
                         />
                       </div>
                       <div className="mb-3.5 last:mb-0 flex">
                         <div
                           className="flex items-center gap-2 cursor-pointer"
                           onClick={() => {
-                            setFieldValue(
-                              "Status",
-                              values.Status === "1" ? "0" : "1"
-                            );
+                            isRating &&
+                              setFieldValue(
+                                "Status",
+                                values.Status === "1" ? "0" : "1"
+                              );
                           }}
                         >
                           <div
@@ -438,7 +441,8 @@ function PickerRatingServiceAddEdit({ children, rowData }) {
                               "w-[18px] h-[18px] rounded-sm flex items-center justify-center",
                               values.Status === "1"
                                 ? "bg-primary text-white"
-                                : "bg-[#EBEDF3] text-[#EBEDF3]"
+                                : "bg-[#EBEDF3] text-[#EBEDF3]",
+                              !isRating && "opacity-50"
                             )}
                             style={{
                               border: "1px solid #EBEDF3",
@@ -478,6 +482,7 @@ function PickerRatingServiceAddEdit({ children, rowData }) {
                           }}
                           menuPosition="fixed"
                           onBlur={handleBlur}
+                          isDisabled={!isRating}
                         />
                       </div>
                       <div className="mb-3.5 last:mb-0">
@@ -499,6 +504,7 @@ function PickerRatingServiceAddEdit({ children, rowData }) {
                             setFieldValue("OSID", val.value)
                           }
                           autoComplete="off"
+                          disabled={!isRating}
                         />
                       </div>
                       <div className="mb-3.5 last:mb-0">
@@ -521,6 +527,7 @@ function PickerRatingServiceAddEdit({ children, rowData }) {
                             }}
                             menuPosition="fixed"
                             onBlur={handleBlur}
+                            isDisabled={!isRating}
                           />
                         </div>
                       </div>
@@ -528,7 +535,6 @@ function PickerRatingServiceAddEdit({ children, rowData }) {
                         <div className="mb-px text-gray-700">Đánh giá</div>
                         <div>
                           <Select
-                            isClearable
                             classNamePrefix="select"
                             className="select-control select-control-md"
                             options={RatingList}
@@ -536,7 +542,9 @@ function PickerRatingServiceAddEdit({ children, rowData }) {
                             value={RatingList.find(
                               (x) => x.value === values.Value
                             )}
-                            onChange={(value) => setFieldValue("Value", value?.value)}
+                            onChange={(value) =>
+                              setFieldValue("Value", value?.value)
+                            }
                             blurInputOnSelect={true}
                             noOptionsMessage={() => "Không có dữ liệu."}
                             menuPortalTarget={document.body}
@@ -547,9 +555,11 @@ function PickerRatingServiceAddEdit({ children, rowData }) {
                                 zIndex: 9999,
                               }),
                             }}
+                            isDisabled={!isRating}
                           />
                         </div>
                       </div>
+
                       <div className="mb-3.5 last:mb-0">
                         <div className="mb-px text-gray-700">Tình trạng</div>
                         <div>
@@ -563,7 +573,10 @@ function PickerRatingServiceAddEdit({ children, rowData }) {
                               (x) => x.value === values.FeedBackStatus
                             )}
                             onChange={(value) =>
-                              setFieldValue("FeedBackStatus", value?.value)
+                              setFieldValue(
+                                "FeedBackStatus",
+                                value?.value || ""
+                              )
                             }
                             blurInputOnSelect={true}
                             noOptionsMessage={() => "Không có dữ liệu."}
@@ -575,6 +588,7 @@ function PickerRatingServiceAddEdit({ children, rowData }) {
                                 zIndex: 9999,
                               }),
                             }}
+                            isDisabled={!isRights}
                           />
                         </div>
                       </div>
@@ -584,6 +598,7 @@ function PickerRatingServiceAddEdit({ children, rowData }) {
                         </div>
                         <div>
                           <textarea
+                            disabled={!isRights}
                             name="FeedBackDesc"
                             value={values.FeedBackDesc}
                             className={clsx(
@@ -600,10 +615,12 @@ function PickerRatingServiceAddEdit({ children, rowData }) {
                           ></textarea>
                         </div>
                       </div>
+
                       <div className="mb-3.5 last:mb-0">
                         <div className="mb-px text-gray-700">Mô tả</div>
                         <div>
                           <textarea
+                            disabled={!isRating}
                             name="Desc"
                             value={values.Desc}
                             className={clsx(
@@ -652,44 +669,55 @@ function PickerRatingServiceAddEdit({ children, rowData }) {
                                       src={toUrlServer(
                                         "/upload/image/" + images
                                       )}
-                                      className="w-full rounded-[5px]"
+                                      className="w-full h-full object-contain rounded-[5px]"
                                     />
-                                    <div
-                                      className="absolute z-10 flex items-center justify-center w-[22px] h-[22px] bg-white rounded-full shadow-lg -top-2 -right-2 text-danger"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        arrayHelpers.remove(index);
-                                      }} // remove a friend from the list
-                                    >
-                                      <svg
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        fill="none"
-                                        viewBox="0 0 24 24"
-                                        strokeWidth="{1.5}"
-                                        stroke="currentColor"
-                                        className="w-4"
+                                    {isRating && (
+                                      <div
+                                        className="absolute z-10 flex items-center justify-center w-[22px] h-[22px] bg-white rounded-full shadow-lg -top-2 -right-2 text-danger"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          arrayHelpers.remove(index);
+                                        }} // remove a friend from the list
                                       >
-                                        <path
-                                          strokeLinecap="round"
-                                          strokeLinejoin="round"
-                                          d="M6 18 18 6M6 6l12 12"
-                                        />
-                                      </svg>
-                                    </div>
+                                        <svg
+                                          xmlns="http://www.w3.org/2000/svg"
+                                          fill="none"
+                                          viewBox="0 0 24 24"
+                                          strokeWidth="{1.5}"
+                                          stroke="currentColor"
+                                          className="w-4"
+                                        >
+                                          <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            d="M6 18 18 6M6 6l12 12"
+                                          />
+                                        </svg>
+                                      </div>
+                                    )}
                                   </div>
                                 ))}
-                              <UploadImages
-                                isError={Boolean(
-                                  errors.PhotoJSON && touched.PhotoJSON
+                              {!isRating &&
+                                (!values.PhotoJSON ||
+                                  values.PhotoJSON.length === 0) && (
+                                  <div className="col-span-4 mt-1.5 text-muted text-[14px]">
+                                    Không có hình ảnh.
+                                  </div>
                                 )}
-                                onChange={(val) => {
-                                  if (val && val.length > 0) {
-                                    for (let img of val) {
-                                      arrayHelpers.push(img);
+                              {isRating && (
+                                <UploadImages
+                                  isError={Boolean(
+                                    errors.PhotoJSON && touched.PhotoJSON
+                                  )}
+                                  onChange={(val) => {
+                                    if (val && val.length > 0) {
+                                      for (let img of val) {
+                                        arrayHelpers.push(img);
+                                      }
                                     }
-                                  }
-                                }}
-                              />
+                                  }}
+                                />
+                              )}
                             </div>
                           )}
                         />
@@ -709,17 +737,19 @@ function PickerRatingServiceAddEdit({ children, rowData }) {
                         >
                           Hủy
                         </button>
-                        <button
-                          type="submit"
-                          className={`btn btn-sm btn-primary flex-1 ${
-                            addEditMutation.isLoading
-                              ? "spinner spinner-white spinner-right"
-                              : ""
-                          } w-auto my-0 mr-0 h-auto`}
-                          disabled={addEditMutation.isLoading}
-                        >
-                          {initialValues?.ID ? "Lưu thay đổi" : "Thêm mới"}
-                        </button>
+                        {(isRights || isRating) && (
+                          <button
+                            type="submit"
+                            className={`btn btn-sm btn-primary flex-1 ${
+                              addEditMutation.isLoading
+                                ? "spinner spinner-white spinner-right"
+                                : ""
+                            } w-auto my-0 mr-0 h-auto`}
+                            disabled={addEditMutation.isLoading}
+                          >
+                            {initialValues?.ID ? "Lưu thay đổi" : "Thêm mới"}
+                          </button>
+                        )}
                       </div>
                     </Modal.Footer>
                   </Form>

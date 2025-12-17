@@ -24,8 +24,11 @@ let formatArray = {
 };
 
 function PickerRatingService({ children, TimeOpen, TimeClose }) {
-  const { AuthCrStockID } = useSelector(({ Auth, JsonConfig }) => ({
+  const { AuthCrStockID, isRating } = useSelector(({ Auth, JsonConfig }) => ({
     AuthCrStockID: Auth.CrStockID,
+    isRating: Auth?.Groups?.some(
+      (x) => x.Title.toUpperCase() === "QUẢN LÝ ĐÁNH GIÁ"
+    ),
   }));
 
   const [visible, setVisible] = useState(false);
@@ -195,8 +198,10 @@ function PickerRatingService({ children, TimeOpen, TimeClose }) {
         dataKey: "Value",
         cellRenderer: ({ rowData }) => {
           if (!rowData?.Value) return <></>;
-          if (rowData?.Value === 1) return <span className="text-[#4CAF50]">Tuyệt vời</span>;
-          if (rowData?.Value === 2) return <span className="text-warning">Có vấn đề nhỏ</span>;
+          if (rowData?.Value === 1)
+            return <span className="text-[#4CAF50]">Tuyệt vời</span>;
+          if (rowData?.Value === 2)
+            return <span className="text-warning">Có vấn đề nhỏ</span>;
           if (rowData?.Value === 3)
             return <div className="text-danger">Không hài lòng</div>;
         },
@@ -230,13 +235,15 @@ function PickerRatingService({ children, TimeOpen, TimeClose }) {
         title: "Trạng thái",
         dataKey: "FeedBackStatus",
         cellRenderer: ({ rowData }) => {
-          if (rowData?.Value === 1) return <></>;
+          if (rowData?.Value === 1 || rowData?.Value === 3) return <></>;
           if (rowData.FeedBackStatus === "0")
             return <span className="text-warning">Chưa xử lý</span>;
           if (rowData.FeedBackStatus === "1")
             return <span className="text-danger">Đã xử lý, Lỗi nhân viên</span>;
           if (rowData.FeedBackStatus === "2")
-            return <span className="text-danger">Đã xử lý, Lỗi khách quan</span>;
+            return (
+              <span className="text-danger">Đã xử lý, Lỗi khách quan</span>
+            );
         },
         width: 200,
         sortable: false,
@@ -259,55 +266,76 @@ function PickerRatingService({ children, TimeOpen, TimeClose }) {
         key: "#",
         title: "#",
         dataKey: "#",
-        width: 120,
+        width: 160,
         sortable: false,
         headerClassName: () => "justify-center",
         cellRenderer: ({ rowData }) => (
           <div className="flex justify-center w-full gap-1.5">
-            <PickerRatingServiceAddEdit rowData={rowData}>
-              {({ open }) => (
-                <button
-                  onClick={open}
-                  type="button"
-                  className="w-[32px] h-[32px] bg-primary rounded-[4px] text-white cursor-pointer flex items-center justify-center"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    strokeWidth="1.5"
-                    stroke="currentColor"
-                    className="w-[18px]"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125"
-                    />
-                  </svg>
-                </button>
-              )}
-            </PickerRatingServiceAddEdit>
-            <button
-              onClick={() => onDelete(rowData)}
-              type="button"
-              className="w-[32px] h-[32px] bg-danger rounded-[4px] text-white cursor-pointer flex items-center justify-center"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth="1.5"
-                stroke="currentColor"
-                className="w-[18px]"
+            {rowData?.Value === 2 && rowData?.FeedBackStatus === "0" ? (
+              <PickerRatingServiceAddEdit
+                rowData={rowData}
+                isRating={isRating}
+                isRights={true}
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
-                />
-              </svg>
-            </button>
+                {({ open }) => (
+                  <button
+                    onClick={open}
+                    type="button"
+                    className="h-[32px] px-3.5 bg-warning rounded-[4px] text-white cursor-pointer flex items-center justify-center"
+                  >
+                    Xử lý
+                  </button>
+                )}
+              </PickerRatingServiceAddEdit>
+            ) : (
+              <PickerRatingServiceAddEdit rowData={rowData} isRating={isRating} isRights={isRating}>
+                {({ open }) => (
+                  <button
+                    onClick={open}
+                    type="button"
+                    className="w-[32px] h-[32px] bg-primary rounded-[4px] text-white cursor-pointer flex items-center justify-center"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      strokeWidth="1.5"
+                      stroke="currentColor"
+                      className="w-[18px]"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.863 4.487Zm0 0L19.5 7.125"
+                      />
+                    </svg>
+                  </button>
+                )}
+              </PickerRatingServiceAddEdit>
+            )}
+
+            {isRating && (
+              <button
+                onClick={() => onDelete(rowData)}
+                type="button"
+                className="w-[32px] h-[32px] bg-danger rounded-[4px] text-white cursor-pointer flex items-center justify-center"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth="1.5"
+                  stroke="currentColor"
+                  className="w-[18px]"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
+                  />
+                </svg>
+              </button>
+            )}
           </div>
         ),
         frozen: "right",
@@ -441,19 +469,22 @@ function PickerRatingService({ children, TimeOpen, TimeClose }) {
                   )}
                 </button>
                 <div className="h-11 w-[1px] bg-gray-300"></div>
-                <PickerRatingServiceAddEdit>
-                  {({ open }) => (
-                    <button
-                      onClick={open}
-                      type="button"
-                      className="rounded-[4px] px-4 text-white bg-success"
-                    >
-                      Thêm mới (Block)
-                    </button>
-                  )}
-                </PickerRatingServiceAddEdit>
-
-                <div className="h-11 w-[1px] bg-gray-300"></div>
+                {isRating && (
+                  <>
+                    <PickerRatingServiceAddEdit>
+                      {({ open }) => (
+                        <button
+                          onClick={open}
+                          type="button"
+                          className="rounded-[4px] px-4 text-white bg-success"
+                        >
+                          Thêm mới (Block)
+                        </button>
+                      )}
+                    </PickerRatingServiceAddEdit>
+                    <div className="h-11 w-[1px] bg-gray-300"></div>
+                  </>
+                )}
                 <div
                   className="flex items-center justify-center w-12 cursor-pointer h-11"
                   onClick={onHide}

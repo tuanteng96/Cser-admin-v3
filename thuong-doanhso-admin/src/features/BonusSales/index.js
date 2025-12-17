@@ -235,6 +235,8 @@ const BonusSales = () => {
     };
     BonusSaleCrud.postOrderItem(dataSubmit)
       .then((response) => {
+        window?.top?.OrderBonusCallback &&
+          window?.top?.OrderBonusCallback(response?.data);
         window.top.bodyEvent &&
           window.top.bodyEvent("ui_changed", {
             name: "AD_1_hoac_nhieu_NV",
@@ -282,6 +284,9 @@ const BonusSales = () => {
     };
     BonusSaleCrud.postOrderItem(dataSubmit)
       .then((response) => {
+        window?.top?.OrderBonusCallback &&
+          window?.top?.OrderBonusCallback(response?.data);
+
         window.top.bodyEvent &&
           window.top.bodyEvent("ui_changed", {
             name: "AD_nhieu_NV_moi_ng_1_SP",
@@ -334,6 +339,9 @@ const BonusSales = () => {
     };
     BonusSaleCrud.postOrderItem(dataSubmit)
       .then((response) => {
+        window?.top?.OrderBonusCallback &&
+          window?.top?.OrderBonusCallback(response?.data);
+
         window.top.bodyEvent &&
           window.top.bodyEvent("ui_changed", {
             name: "AD_thuong_tu_dong",
@@ -390,6 +398,9 @@ const BonusSales = () => {
 
     BonusSaleCrud.postOrderItem(dataSubmit)
       .then((response) => {
+        window?.top?.OrderBonusCallback &&
+          window?.top?.OrderBonusCallback(response?.data);
+
         getInfoOrder(() => {
           window.top.bodyEvent &&
             window.top.bodyEvent("ui_changed", {
@@ -444,6 +455,9 @@ const BonusSales = () => {
     };
     BonusSaleCrud.postOrderItem(dataSubmit)
       .then((response) => {
+        window?.top?.OrderBonusCallback &&
+          window?.top?.OrderBonusCallback(response?.data);
+
         getInfoOrder(() => {
           setLoading((prevState) => ({
             ...prevState,

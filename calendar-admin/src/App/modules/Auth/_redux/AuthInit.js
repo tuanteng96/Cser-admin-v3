@@ -46,6 +46,9 @@ function AuthInit({ isConfig, children }) {
             {
               Title: "Quản lý đặt lịch",
             },
+            {
+              Title: "Quản lý đánh giá",
+            },
           ],
           User: {
             FullName: "Admin System",
