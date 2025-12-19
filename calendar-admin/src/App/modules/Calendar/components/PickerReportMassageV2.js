@@ -340,6 +340,7 @@ function PickerReportMassageV2({ children }) {
         mobileOptions: {
           visible: true,
         },
+        hidden: !window?.top?.GlobalConfig?.Admin?.TU_DONG_TIP
       },
       {
         key: "CreateDate",
@@ -379,6 +380,7 @@ function PickerReportMassageV2({ children }) {
         mobileOptions: {
           visible: true,
         },
+        hidden: !window?.top?.GlobalConfig?.Admin?.TU_DONG_TIP
       },
       {
         key: "Gioitinh",
@@ -395,6 +397,7 @@ function PickerReportMassageV2({ children }) {
         mobileOptions: {
           visible: true,
         },
+        hidden: !window?.top?.GlobalConfig?.Admin?.TU_DONG_TIP
       },
       {
         key: "GetSource",
@@ -406,6 +409,7 @@ function PickerReportMassageV2({ children }) {
         mobileOptions: {
           visible: true,
         },
+        hidden: !window?.top?.GlobalConfig?.Admin?.TU_DONG_TIP
       },
       {
         key: "Source",
@@ -416,6 +420,7 @@ function PickerReportMassageV2({ children }) {
         mobileOptions: {
           visible: true,
         },
+        hidden: !window?.top?.GlobalConfig?.Admin?.TU_DONG_TIP
       },
       {
         key: "Jobs",
@@ -426,6 +431,7 @@ function PickerReportMassageV2({ children }) {
         mobileOptions: {
           visible: true,
         },
+        hidden: !window?.top?.GlobalConfig?.Admin?.TU_DONG_TIP
       },
       {
         key: "ToPay",
@@ -1840,6 +1846,15 @@ function PickerReportMassageV2({ children }) {
             (sheet, workbook) => {
               workbook.suspendPaint();
               workbook.suspendEvent();
+              const hideTipColumns =
+                !window?.top?.GlobalConfig?.Admin?.TU_DONG_TIP;
+              const hiddenColumnIndexes = hideTipColumns
+                ? new Set([2, 6, 7, 8, 9, 10])
+                : null;
+              const filterColumns = (row) =>
+                hiddenColumnIndexes
+                  ? row.filter((_, index) => !hiddenColumnIndexes.has(index))
+                  : row;
               let Head = [
                 "ID ĐƠN HÀNG",
                 "NHÂN VIÊN BÁN",
@@ -1870,6 +1885,7 @@ function PickerReportMassageV2({ children }) {
                 "ĐÁNH GIÁ",
                 "NỘI DUNG",
               ];
+              Head = filterColumns(Head);
               let Response = [Head];
               for (let rowData of newItems) {
                 let TotalGG = 0;
@@ -1896,7 +1912,8 @@ function PickerReportMassageV2({ children }) {
                 if (rowData.Gioitinh) {
                   loai = rowData.Gioitinh === 1 ? "Khách mới" : "Khách cũ";
                 }
-                Response.push([
+                Response.push(
+                  filterColumns([
                   rowData.Id,
                   rowData?.UserFullName || "",
                   rowData?.AffName,
@@ -1928,7 +1945,8 @@ function PickerReportMassageV2({ children }) {
                   rowData?.Desc || "",
                   getServices(rowData).Rate,
                   getServices(rowData).RateNote,
-                ]);
+                  ])
+                );
               }
               let TotalRow = Response.length;
               let TotalColumn = Head.length;
