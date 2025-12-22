@@ -55,10 +55,10 @@ if (!process.env.NODE_ENV || process.env.NODE_ENV === "development") {
   };
 
   window.top.token =
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMjQ2MTAxMDE5MDAwMDEiLCJuYmYiOjE3NjU0MzI3NDgsImV4cCI6MTg1MTgzMjc0OCwiaWF0IjoxNzY1NDMyNzQ4fQ.J1QX52j3hJXnKzzguw0ktvzKdLXOD0rChNY94kSZrkA";
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMjQ2MTAxMDE5MDAwMDEiLCJuYmYiOjE3NjYwNzUzNTcsImV4cCI6MTg1MjQ3NTM1NywiaWF0IjoxNzY2MDc1MzU3fQ.r2Bpd4j458nhWiWlwKNSScT1Ww1lxjooOcq_LcG_acg';
 
   window.top.OrderBonus23Info = {
-    OrderID: 60299,
+    OrderID: 60324,
     Order: {
       //Status: "finish",
       //AdminAction: "TANG_DH_KET_THUC_NO",

@@ -288,7 +288,11 @@ function PickerRatingService({ children, TimeOpen, TimeClose }) {
                 )}
               </PickerRatingServiceAddEdit>
             ) : (
-              <PickerRatingServiceAddEdit rowData={rowData} isRating={isRating} isRights={isRating}>
+              <PickerRatingServiceAddEdit
+                rowData={rowData}
+                isRating={isRating}
+                isRights={isRating}
+              >
                 {({ open }) => (
                   <button
                     onClick={open}
@@ -397,7 +401,14 @@ function PickerRatingService({ children, TimeOpen, TimeClose }) {
                 <PickerRatingFilter
                   filters={filters.filter}
                   onChange={(val) => {
-                    console.log(val);
+                    let newfilter = {
+                      ...filters.filter,
+                      ...val,
+                    };
+                    setFilters((prevState) => ({
+                      ...prevState,
+                      filter: newfilter,
+                    }));
                   }}
                 >
                   {({ open }) => (

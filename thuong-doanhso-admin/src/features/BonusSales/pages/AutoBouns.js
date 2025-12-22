@@ -23,7 +23,9 @@ function AutoBouns({ OrderInfo, onSubmit, loading }) {
 
   useEffect(() => {
     if (OrderInfo) {
+      
       const { doanh_so, hoa_hong, oiItems } = OrderInfo;
+      
       let newObj =
         oiItems && oiItems.length > 0
           ? oiItems.map((product) => {
@@ -65,7 +67,7 @@ function AutoBouns({ OrderInfo, onSubmit, loading }) {
               const T_Doanh_so_arr = Doanh_so_arr.map(
                 (item) => item.Value
               ).reduce((prev, curr) => prev + curr, 0);
-
+              
               const new_Hoa_hong = Hoa_hong_arr.map((item) => ({
                 SubSourceID: item.SubSourceID,
                 User: item.User,
