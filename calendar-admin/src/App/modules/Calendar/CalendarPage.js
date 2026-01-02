@@ -104,35 +104,35 @@ const saveLogBuckets = async ({ data, message }) => {
   }
   if (newData?.data?.data?.infos) delete newData?.data?.data?.infos;
 
-  // axios.post(
-  //   ((window.location.origin &&
-  //     window.location.origin !== "http://localhost:3001" &&
-  //     window.location.origin) ||
-  //     "https://cserbeauty.com") + "/api/v3/UrlAction@invoke",
-  //   JSON.stringify({
-  //     url: "https://webhook.logbucket.net/v1",
-  //     headers: {
-  //       "Content-Type": "application/json",
-  //       "X-API-Key": "a237265bd51011f08fdebc2411f7dddf",
-  //     },
-  //     param: {},
-  //     method: "POST",
-  //     include: "ENV",
-  //     body: {
-  //       level: 0,
-  //       message,
-  //       data: newData,
-  //       timestamp: Date.now(),
-  //     },
-  //     //resultType: "json",
-  //   }),
-  //   {
-  //     headers: {
-  //       Authorization: `Bearer ${window?.top?.token ||
-  //         "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMjQ2MTAxMDE5MDAwMDEiLCJuYmYiOjE3NjQ5MjI4MTUsImV4cCI6MTg1MTMyMjgxNSwiaWF0IjoxNzY0OTIyODE1fQ.M6IS2MiNhBHU9dkHsIz4jtrLSxTXtVbmTp7b3CdZ-J4"}`,
-  //     },
-  //   }
-  // );
+  axios.post(
+    ((window.location.origin &&
+      window.location.origin !== "http://localhost:3001" &&
+      window.location.origin) ||
+      "https://cserbeauty.com") + "/api/v3/UrlAction@invoke",
+    JSON.stringify({
+      url: "https://webhook.logbucket.net/v1",
+      headers: {
+        "Content-Type": "application/json",
+        "X-API-Key": "a237265bd51011f08fdebc2411f7dddf",
+      },
+      param: {},
+      method: "POST",
+      include: "ENV",
+      body: {
+        level: 0,
+        message,
+        data: newData,
+        timestamp: Date.now(),
+      },
+      //resultType: "json",
+    }),
+    {
+      headers: {
+        Authorization: `Bearer ${window?.top?.token ||
+          "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMjQ2MTAxMDE5MDAwMDEiLCJuYmYiOjE3NjQ5MjI4MTUsImV4cCI6MTg1MTMyMjgxNSwiaWF0IjoxNzY0OTIyODE1fQ.M6IS2MiNhBHU9dkHsIz4jtrLSxTXtVbmTp7b3CdZ-J4"}`,
+      },
+    }
+  );
 };
 
 const formatTimeOpenClose = ({ Text, InitialTime, Date }) => {
@@ -2443,7 +2443,7 @@ function CalendarPage(props) {
                     }}
                     menuPortalTarget={document.body}
                     isClearable={false}
-                    className="select-control w-[165px] md:w-[230px] select-control-solid font-medium"
+                    className="select-control w-[165px] md:w-[230px] select-control-solid font-medium hidden md:block"
                     classNamePrefix="select"
                   />
                 )}
@@ -2519,7 +2519,7 @@ function CalendarPage(props) {
                                   }}
                                   menuPortalTarget={document.body}
                                   isClearable={false}
-                                  className="select-control w-[165px] md:w-[230px] select-control-solid font-medium"
+                                  className="select-control w-[155px] md:w-[230px] select-control-solid font-medium"
                                   classNamePrefix="select"
                                 />
                               )}
