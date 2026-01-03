@@ -185,6 +185,25 @@ function Divided({ OrderInfo, onSubmit, loading }) {
                               placeholder="Chọn Nhân viên"
                               noOptionsMessage={() => "Không có lựa chọn"}
                               onChange={(option) => {
+                                if (
+                                  window.top?.GlobalConfig?.Admin
+                                    ?.so_luong_nv_buoi_dv
+                                ) {
+                                  if (
+                                    option &&
+                                    option.length >
+                                      window.top?.GlobalConfig?.Admin
+                                        ?.so_luong_nv_buoi_dv
+                                  ) {
+                                    window.top?.toastr?.error(
+                                      "",
+                                      `Chỉ có thể chọn tối đa ${window.top?.GlobalConfig?.Admin?.so_luong_nv_buoi_dv} nhân viên.`,
+                                      { timeOut: 800 }
+                                    );
+
+                                    return;
+                                  }
+                                }
                                 const indexType = TypeStaff.findIndex(
                                   (o) => o.value === option?.loai_hoa_hong
                                 );

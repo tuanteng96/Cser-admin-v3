@@ -9,7 +9,7 @@ if (!process.env.NODE_ENV || process.env.NODE_ENV === "development") {
         ParentID: 0,
       },
       {
-        ID: 11617,
+        ID: 11643,
         Title: "Cser Hà Nội",
         ParentID: 778,
       },
@@ -51,14 +51,14 @@ if (!process.env.NODE_ENV || process.env.NODE_ENV === "development") {
     User: {
       ID: 1,
     },
-    CrStockID: 11617,
+    CrStockID: 11643,
   };
 
   window.top.token =
     'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMjQ2MTAxMDE5MDAwMDEiLCJuYmYiOjE3NjYwNzUzNTcsImV4cCI6MTg1MjQ3NTM1NywiaWF0IjoxNzY2MDc1MzU3fQ.r2Bpd4j458nhWiWlwKNSScT1Ww1lxjooOcq_LcG_acg';
 
   window.top.OrderBonus23Info = {
-    OrderID: 60324,
+    OrderID: 60553,
     Order: {
       //Status: "finish",
       //AdminAction: "TANG_DH_KET_THUC_NO",
@@ -70,6 +70,7 @@ if (!process.env.NODE_ENV || process.env.NODE_ENV === "development") {
 
   window.top.GlobalConfig = {
     Admin: {
+      so_luong_nv_buoi_dv: 2,
       thuong_ds_nang_cao: false,
       hoa_hong_an_gia: true,
       cai_dat_phi: {
