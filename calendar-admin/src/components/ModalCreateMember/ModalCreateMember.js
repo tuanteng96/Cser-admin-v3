@@ -123,12 +123,10 @@ function ModalCreateMember({ show, onHide, onSubmit, initialDefault }) {
                 <div>
                   <button
                     type="submit"
-                    className={`btn btn-sm btn-primary mr-2 ${
-                      2 === 3 ? "spinner spinner-white spinner-right" : ""
-                    } w-auto my-0 mr-0 h-auto`}
+                    className={`btn btn-sm btn-primary w-auto my-0 mr-2 h-auto`}
                     disabled={false}
                   >
-                    Tạo mới
+                    Lưu thông tin
                   </button>
                   <button
                     type="button"

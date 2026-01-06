@@ -143,6 +143,7 @@ function ModalCalendar({
   const [loading, setLoading] = useState(false);
   const [inputValue, setInputValue] = useState("");
   const [isDebouncing, setIsDebouncing] = useState(false);
+  const memberSelectRef = useRef(null);
 
   const { adminTools_byStock } = useRoles(["adminTools_byStock"]);
 
@@ -608,6 +609,7 @@ function ModalCalendar({
                     {/* <label className="mb-1 d-none d-md-block">Khách hàng</label> */}
 
                     <CreatableAsyncPaginate
+                      selectRef={memberSelectRef}
                       debounceTimeout={500}
                       className={`select-control ${
                         errors.MemberID && touched.MemberID
@@ -633,6 +635,7 @@ function ModalCalendar({
                       name="MemberID"
                       value={values.MemberID}
                       onChange={(option) => {
+                        setIsDebouncing(false);
                         setInputValue("");
                         setFieldValue("MemberID", option);
 
@@ -640,13 +643,20 @@ function ModalCalendar({
                           setFieldValue("UserServiceIDs", null);
                         }
                       }}
-                      onBlur={handleBlur}
+                      onBlur={(evt) => {
+                        setIsDebouncing(false);
+                        if (values.MemberID) {
+                          setInputValue("");
+                        }
+                        handleBlur(evt);
+                      }}
                       placeholder="Chọn khách hàng"
                       components={{
                         Option: CustomOptionMember,
                       }}
                       onCreateOption={(inputValue) => {
                         if (isDebouncing) return;
+                        setInputValue(inputValue);
                         const initValue = { ...initialCreate };
                         if (/^-?\d+$/.test(inputValue)) {
                           initValue.Phone = inputValue;
@@ -1283,7 +1293,13 @@ function ModalCalendar({
 
                 <ModalCreateMember
                   show={isModalCreate}
-                  onHide={() => setIsModalCreate(false)}
+                  onHide={() => {
+                    setIsModalCreate(false);
+                    
+                    setTimeout(() => {
+                      memberSelectRef.current?.focus?.();
+                    }, 0);
+                  }}
                   initialDefault={initialCreate}
                   onSubmit={(valuesCreate) => {
                     setFieldValue("MemberID", {
@@ -1299,6 +1315,7 @@ function ModalCalendar({
                     setFieldValue("FullName", valuesCreate.FullName);
                     setFieldValue("Phone", valuesCreate.Phone);
                     setIsModalCreate(false);
+                    setInputValue("");
                   }}
                 />
               </Form>
