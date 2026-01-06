@@ -2993,11 +2993,9 @@ function CalendarPage(props) {
                         extendedProps?.BookDate
                       ).format("HH:mm")} </div>
                       <div class="flex-1 text-truncate pl-5px"> - ${
-                        extendedProps?.RootTitles
-                          ? extendedProps?.RootMinutes ??
-                            extendedProps?.os?.RootMinutes ??
+                        extendedProps?.RootMinutes ||
+                            extendedProps?.os?.RootMinutes ||
                             60
-                          : 30
                       }p - ${extendedProps?.RootTitles ||
                         "Không xác định"}</div>
                     </div>
@@ -3018,11 +3016,7 @@ function CalendarPage(props) {
                         "Chưa xác định"}</span><span class="d-none d-md-inline"> - ${extendedProps
                         ?.MemberCurrent?.MobilePhone ||
                         "Chưa xác định"}</span><span> - ${
-                        extendedProps?.RootTitles
-                          ? extendedProps?.RootMinutes ??
-                            extendedProps?.os?.RootMinutes ??
-                            60
-                          : 30
+                        extendedProps?.RootMinutes || extendedProps?.os?.RootMinutes || 60
                       }p - ${extendedProps?.RootTitles ||
                         "Không xác định"}</span> <span class="${(window?.top
                         ?.GlobalConfig?.Admin?.toi_uu_bang_lich ||
