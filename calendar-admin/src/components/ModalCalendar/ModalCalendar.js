@@ -1,4 +1,4 @@
-import React, { Fragment, useEffect, useMemo, useState } from "react";
+import React, { Fragment, useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import Select, { components } from "react-select";
 import Creatable from "react-select/creatable";
@@ -17,7 +17,7 @@ import { toast } from "react-toastify";
 import { NumericFormat } from "react-number-format";
 import clsx from "clsx";
 import SelectServiceBed from "../Select/SelectServiceBed/SelectServiceBed";
-import { useQuery } from "react-query";
+import { useMutation, useQuery } from "react-query";
 import { withAsyncPaginate, AsyncPaginate } from "react-select-async-paginate";
 import { useRoles } from "../../hooks/useRoles";
 import { ServiceOptionColor } from "./ServiceOptionColor";
@@ -34,6 +34,12 @@ ModalCalendar.defaultProps = {
   show: false,
   onHide: null,
   onSubmit: null,
+};
+
+const WALKIN_OPTION = {
+  value: "__WALKIN__",
+  label: "Đặt lịch cho khách vãng lai",
+  __type: "walkin",
 };
 
 const CreatableAsyncPaginate = withAsyncPaginate(Creatable);
@@ -71,7 +77,7 @@ const CustomOptionMember = ({ children, ...props }) => {
         )}
         <div
           className={clsx(
-            label === "Đặt lịch cho khách vãng lai" && "text-success"
+            label === "Đặt lịch cho khách vãng lai" && "text-success",
           )}
         >
           {children}
@@ -87,6 +93,22 @@ const CustomOptionMember = ({ children, ...props }) => {
         </div>
       </div>
     </components.Option>
+  );
+};
+
+const MenuList = (props) => {
+  const input = props.selectProps.inputValue?.trim();
+
+  return (
+    <components.MenuList {...props}>
+      {props.children}
+
+      {!input && (
+        <div className="px-4 py-2 text-sm font-normal text-[#999]">
+          Hoặc nhập tên, số điện thoại để tìm kiếm
+        </div>
+      )}
+    </components.MenuList>
   );
 };
 
@@ -122,12 +144,12 @@ function ModalCalendar({
   const { AuthCrStockID, TimeOpen, TimeClose } = useSelector(
     ({ Auth, JsonConfig }) => ({
       AuthStocks: Auth.Stocks.filter(
-        (item) => item.ParentID !== 0
+        (item) => item.ParentID !== 0,
       ).map((item) => ({ ...item, value: item.ID, label: item.Title })),
       AuthCrStockID: Auth.CrStockID,
       TimeOpen: JsonConfig?.APP?.Working?.TimeOpen || "00:00:00",
       TimeClose: JsonConfig?.APP?.Working?.TimeClose || "23:59:00",
-    })
+    }),
   );
   const [initialValues, setInitialValues] = useState({
     ...initialDefault,
@@ -192,7 +214,7 @@ function ModalCalendar({
             ? rs.UserServiceIDs.split(",").map((x) => Number(x))
             : [];
           UserServices = window?.top?.Info?.AllGroups.flatMap((g) =>
-            Array.isArray(g.Users) ? g.Users : []
+            Array.isArray(g.Users) ? g.Users : [],
           ) // gom tất cả user
             .filter((u) => UserServiceIDsSplit.includes(u.ID)) // lọc user có trong UserService
             .reduce((acc, user) => {
@@ -203,7 +225,7 @@ function ModalCalendar({
 
           if (rs.UserID) {
             UserName = window?.top?.Info?.AllGroups.flatMap((g) =>
-              Array.isArray(g.Users) ? g.Users : []
+              Array.isArray(g.Users) ? g.Users : [],
             ) // gom tất cả user
               .filter((u) => u.ID === rs.UserID)
               .reduce((acc, user) => {
@@ -306,7 +328,7 @@ function ModalCalendar({
 
         if (initialValue.UserServiceIDs) {
           let UserServiceIDsSplit = initialValue.UserServiceIDs.split(
-            ","
+            ",",
           ).map((x) => Number(x));
 
           if (
@@ -314,7 +336,7 @@ function ModalCalendar({
             window?.top?.Info?.AllGroups.length > 0
           ) {
             UserServiceIDs = window?.top?.Info?.AllGroups.flatMap((g) =>
-              Array.isArray(g.Users) ? g.Users : []
+              Array.isArray(g.Users) ? g.Users : [],
             ) // gom tất cả user
               .filter((u) => UserServiceIDsSplit.includes(u.ID)) // lọc user có trong UserService
               .reduce((acc, user) => {
@@ -418,7 +440,7 @@ function ModalCalendar({
       const { data } = await CalendarCrud.getMembers(
         search,
         "",
-        search === "" ? 0 : ""
+        search === "" ? 0 : "",
       );
 
       const dataResult = getUniqueListBy(
@@ -428,7 +450,7 @@ function ModalCalendar({
           label: item.text,
           Thumbnail: toUrlServer("/images/user.png"),
         })),
-        "value"
+        "value",
       );
 
       return {
@@ -572,6 +594,24 @@ function ModalCalendar({
     });
   };
 
+  const WALK_IN = useMutation({
+    mutationFn: async (body) => {
+      let { data: ID_KVLS } = await CalendarCrud.getMembers(
+        "0000000000",
+        "",
+        "",
+      );
+
+      return ID_KVLS && ID_KVLS.length > 0
+        ? {
+            ...ID_KVLS[0],
+            value: ID_KVLS[0].id,
+            label: ID_KVLS[0].text,
+          }
+        : null;
+    },
+  });
+
   return (
     <Fragment>
       <Modal
@@ -617,8 +657,8 @@ function ModalCalendar({
                           : ""
                       }`}
                       classNamePrefix="select"
-                      isLoading={false}
-                      isDisabled={false}
+                      isLoading={WALK_IN.isLoading}
+                      isDisabled={WALK_IN.isLoading}
                       isClearable
                       isSearchable
                       inputValue={inputValue}
@@ -634,10 +674,17 @@ function ModalCalendar({
                       }}
                       name="MemberID"
                       value={values.MemberID}
-                      onChange={(option) => {
+                      onChange={async (option) => {
+                        if (option?.value === "__WALKIN__") {
+                          let rs = await WALK_IN.mutateAsync({});
+                          if (rs) {
+                            setFieldValue("MemberID", rs);
+                          }
+                        } else {
+                          setFieldValue("MemberID", option);
+                        }
                         setIsDebouncing(false);
                         setInputValue("");
-                        setFieldValue("MemberID", option);
 
                         if (window?.top?.GlobalConfig?.Admin?.Feedbackpro) {
                           setFieldValue("UserServiceIDs", null);
@@ -653,6 +700,7 @@ function ModalCalendar({
                       placeholder="Chọn khách hàng"
                       components={{
                         Option: CustomOptionMember,
+                        MenuList,
                       }}
                       onCreateOption={(inputValue) => {
                         if (isDebouncing) return;
@@ -704,7 +752,7 @@ function ModalCalendar({
                       }}
                       menuPosition="fixed"
                       loadOptions={loadOptionsCustomer}
-                      defaultOptions={false} // ✅ QUAN TRỌNG
+                      defaultOptions={[WALKIN_OPTION]} // ✅ QUAN TRỌNG
                       cacheOptions={false}
                       noOptionsMessage={({ inputValue }) => {
                         if (isDebouncing)
@@ -740,7 +788,7 @@ function ModalCalendar({
                       isValidNewOption={(
                         inputValue,
                         selectValue,
-                        selectOptions
+                        selectOptions,
                       ) => {
                         if (isDebouncing) return false;
                         return inputValue && selectOptions.length === 0;
@@ -823,8 +871,8 @@ function ModalCalendar({
                             moment(TimeOpen, "HH:mm:ss").format("HH"),
                             moment(TimeOpen, "HH:mm:ss").format("mm"),
                             0,
-                            0
-                          )
+                            0,
+                          ),
                         )
                       }
                       maxTime={
@@ -833,8 +881,8 @@ function ModalCalendar({
                             moment(TimeClose, "HH:mm:ss").format("HH"),
                             moment(TimeClose, "HH:mm:ss").format("mm"),
                             0,
-                            0
-                          )
+                            0,
+                          ),
                         )
                       }
                       name="BookDate"
@@ -1030,7 +1078,7 @@ function ModalCalendar({
                         "mt-2 select-control",
                         errors.TagSetting &&
                           touched.TagSetting &&
-                          "is-invalid solid-invalid"
+                          "is-invalid solid-invalid",
                       )}
                       options={TagsList}
                       placeholder="Chọn tags"
@@ -1078,7 +1126,7 @@ function ModalCalendar({
                         </div>
                         <div className="font-size-xs">
                           {moment(initialValue.CreateDate).format(
-                            "HH:mm DD/MM/YYYY"
+                            "HH:mm DD/MM/YYYY",
                           )}
                         </div>
                       </div>
@@ -1118,7 +1166,9 @@ function ModalCalendar({
                                   ? "spinner spinner-white spinner-right"
                                   : ""
                               } w-auto my-0 mr-0 h-auto`}
-                              disabled={btnLoading.isBtnBooking}
+                              disabled={
+                                btnLoading.isBtnBooking || WALK_IN.isLoading
+                              }
                             >
                               Đặt lịch ngay
                             </button>
@@ -1142,7 +1192,7 @@ function ModalCalendar({
                                     setFieldValue(
                                       "Status",
                                       "XAC_NHAN",
-                                      formikProps.submitForm()
+                                      formikProps.submitForm(),
                                     ); //submitForm()
                                   }}
                                 >
@@ -1230,7 +1280,7 @@ function ModalCalendar({
                                             setFieldValue(
                                               "Status",
                                               "KHACH_KHONG_DEN",
-                                              formikProps.submitForm()
+                                              formikProps.submitForm(),
                                             );
                                           }}
                                         >
@@ -1295,7 +1345,7 @@ function ModalCalendar({
                   show={isModalCreate}
                   onHide={() => {
                     setIsModalCreate(false);
-                    
+
                     setTimeout(() => {
                       memberSelectRef.current?.focus?.();
                     }, 0);
