@@ -1353,6 +1353,7 @@ function ModalCalendar({
                   initialDefault={initialCreate}
                   onSubmit={(valuesCreate) => {
                     setFieldValue("MemberID", {
+                      ...valuesCreate,
                       label: valuesCreate.PassersBy
                         ? "Khách vãng lai"
                         : valuesCreate.FullName,

@@ -29,7 +29,7 @@ function AuthInit({ isConfig, children }) {
         window.Info = {
           AllGroups: [
             {
-              StockID: 11620,
+              StockID: 11643,
               Users: [
                 {
                   ID: 11407,
@@ -62,7 +62,7 @@ function AuthInit({ isConfig, children }) {
               ParentID: 0,
             },
             {
-              ID: 11620,
+              ID: 11643,
               Title: "Cser Hà Nội",
             },
             {
@@ -84,7 +84,7 @@ function AuthInit({ isConfig, children }) {
           ],
           StockRights: [
             {
-              ID: 11620,
+              ID: 11643,
               Title: "Cser Hà Nội",
             },
             {
@@ -104,7 +104,7 @@ function AuthInit({ isConfig, children }) {
               Title: "Cơ sở B",
             },
           ],
-          CrStockID: 11620, //8975
+          CrStockID: 11643, //8975
           rightsSum: {
             pos: {
               hasRight: true,
@@ -164,7 +164,7 @@ function AuthInit({ isConfig, children }) {
             },
           },
           token:
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMjQ2MTAxMDE5MDAwMDEiLCJuYmYiOjE3NjQ4MjY4NzgsImV4cCI6MTg1MTIyNjg3OCwiaWF0IjoxNzY0ODI2ODc4fQ.0r3tzR4b63LDmlxGJnYGCEtsNB5ZoegxKcJAHIkS8LM",
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMjQ2MTAxMDE5MDAwMDEiLCJuYmYiOjE3Njc4NjAwNzMsImV4cCI6MTg1NDI2MDA3MywiaWF0IjoxNzY3ODYwMDczfQ.t0IqEGueTW_MFKmXVOh00di2hz8bV96m4OgQX3aI7pE",
           rightTree: {
             groups: [
               {
@@ -210,7 +210,7 @@ function AuthInit({ isConfig, children }) {
                         text: "Pos quản lý",
                         stocksList: [
                           {
-                            ID: 11620,
+                            ID: 11643,
                             Title: "Cser Hà Nội",
                           },
                           {
@@ -247,6 +247,7 @@ function AuthInit({ isConfig, children }) {
             SL_khach: true,
           },
           Admin: {
+            BookAddMore: true,
             Feedbackpro: true,
             dat_lich_hien_dv_an: true,
             toi_uu_bang_lich: false,

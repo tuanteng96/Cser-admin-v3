@@ -4,8 +4,22 @@ import { Modal } from "react-bootstrap";
 import { Form, Formik } from "formik";
 import * as Yup from "yup";
 import { useState, useEffect } from "react";
+import Select, { components } from "react-select";
+import { useQuery } from "react-query";
+import CalendarCrud from "../../App/modules/Calendar/_redux/CalendarCrud";
 
 const phoneRegExp = /^((\\+[1-9]{1,4}[ \\-]*)|(\\([0-9]{2,3}\\)[ \\-]*)|([0-9]{2,4})[ \\-]*)*?[0-9]{3,4}?[ \\-]*[0-9]{3,4}?$/;
+
+const genderOptions = [
+  {
+    label: "Nam",
+    value: "1",
+  },
+  {
+    label: "Nữ",
+    value: "0",
+  },
+];
 
 const MemberSchema = Yup.object().shape({
   FullName: Yup.string().required("Vui lòng nhập họ tên khách hàng."),
@@ -28,6 +42,20 @@ function ModalCreateMember({ show, onHide, onSubmit, initialDefault }) {
   useEffect(() => {
     setInitialValues(initialDefault);
   }, [initialDefault]);
+
+  const { isLoading, data } = useQuery({
+    queryKey: ["memberDataAdd"],
+    queryFn: async () => {
+      let { Sources } = await CalendarCrud.memberDataAdd();
+
+      return Sources
+        ? Sources.map((x) => ({
+            label: x.text,
+            value: x.text,
+          }))
+        : [];
+    },
+  });
 
   return (
     <Modal
@@ -59,8 +87,8 @@ function ModalCreateMember({ show, onHide, onSubmit, initialDefault }) {
                   Thông tin khách hàng
                 </Modal.Title>
               </Modal.Header>
-              <Modal.Body className="p-0">
-                <div className="px-6 pt-3 mb-3 form-group form-group-ezs">
+              <Modal.Body className="px-0 py-6">
+                <div className="px-6 mb-4 form-group form-group-ezs last:!mb-0">
                   <label className="mb-1 d-none d-md-block">
                     Tên khách hàng
                   </label>
@@ -78,7 +106,7 @@ function ModalCreateMember({ show, onHide, onSubmit, initialDefault }) {
                     autoComplete="off"
                   ></input>
                 </div>
-                <div className="px-6 pt-3 mb-3 form-group form-group-ezs">
+                <div className="px-6 mb-4 form-group form-group-ezs last:!mb-0">
                   <label className="mb-1 d-none d-md-block">
                     Số điện thoại
                   </label>
@@ -95,7 +123,81 @@ function ModalCreateMember({ show, onHide, onSubmit, initialDefault }) {
                     onBlur={handleBlur}
                     autoComplete="off"
                   ></input>
-                  <div className="mt-4 d-flex align-items-center justify-content-between">
+                </div>
+                {window?.top?.GlobalConfig?.Admin?.BookAddMore && (
+                  <>
+                    <div className="px-6 mb-4 form-group form-group-ezs last:!mb-0">
+                      <label className="mb-1 d-none d-md-block">Địa chỉ</label>
+                      <textarea
+                        className={`form-control ${
+                          errors.Address && touched.Address
+                            ? "is-invalid solid-invalid"
+                            : ""
+                        }`}
+                        name="Address"
+                        value={values.Address}
+                        placeholder="Nhập địa chỉ"
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                        autoComplete="off"
+                      ></textarea>
+                    </div>
+                    <div className="px-6 mb-4 form-group form-group-ezs last:!mb-0">
+                      <label className="mb-1 d-none d-md-block">
+                        Giới tính
+                      </label>
+                      <Select
+                        isSearchable
+                        isClearable
+                        classNamePrefix="select"
+                        className="select-control"
+                        options={genderOptions}
+                        placeholder="Chọn giới tính"
+                        value={values.gender}
+                        onChange={(value) => setFieldValue("gender", value)}
+                        blurInputOnSelect={true}
+                        noOptionsMessage={() => "Không có dữ liệu."}
+                        menuPortalTarget={document.body}
+                        menuPosition="fixed"
+                        styles={{
+                          menuPortal: (base) => ({
+                            ...base,
+                            zIndex: 9999,
+                          }),
+                        }}
+                      />
+                    </div>
+                    <div className="px-6 mb-4 form-group form-group-ezs last:!mb-0">
+                      <label className="mb-1 d-none d-md-block">
+                        Nguồn khách hàng
+                      </label>
+                      <Select
+                        isLoading={isLoading}
+                        isDisabled={isLoading}
+                        isSearchable
+                        isClearable
+                        classNamePrefix="select"
+                        className="select-control"
+                        options={data || []}
+                        placeholder="Chọn nguồn"
+                        value={values.Source}
+                        onChange={(value) => setFieldValue("Source", value)}
+                        blurInputOnSelect={true}
+                        noOptionsMessage={() => "Không có dữ liệu."}
+                        menuPortalTarget={document.body}
+                        menuPosition="fixed"
+                        styles={{
+                          menuPortal: (base) => ({
+                            ...base,
+                            zIndex: 9999,
+                          }),
+                        }}
+                      />
+                    </div>
+                  </>
+                )}
+                <div className="px-6 mb-4 form-group form-group-ezs last:!mb-0">
+                  <div className="d-flex align-items-center justify-content-between">
                     <label className="mr-3">
                       <div>Tạo đặt lịch cho khách lẻ</div>
                       <div className="text-muted font-weight-light">

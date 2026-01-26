@@ -322,6 +322,10 @@ const getRootService = (data) => {
   return axiosClient.post("/api/v3/Prod24@GetRoot", data);
 };
 
+const memberDataAdd = () => {
+    return axiosClient.get('/api/v3/member23?cmd=dataForAdd')
+}
+
 const CalendarCrud = {
   getMembers,
   getStaffs,
@@ -380,5 +384,6 @@ const CalendarCrud = {
   addEditIpadFeedback,
   deleteIpadFeedback,
   getRootService,
+  memberDataAdd
 };
 export default CalendarCrud;
