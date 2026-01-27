@@ -849,7 +849,10 @@ function CalendarPage(props) {
         if (window?.top?.GlobalConfig?.Admin?.BookAddMore) {
           objCreate.member["Source"] = values?.MemberID?.Source?.value || "";
           objCreate.member["Gender"] = values?.MemberID?.gender?.value || "";
-          objCreate.member["Address"] = values?.MemberID?.Address || "";
+          objCreate.member["HomeAddress"] = values?.MemberID?.Address || "";
+          objCreate.member["BirthDate"] = values?.MemberID?.Birth
+            ? moment(values?.MemberID?.Birth).format("YYYY-MM-DD")
+            : null;
         }
 
         const newMember = await CalendarCrud.createMember(
@@ -1252,9 +1255,12 @@ function CalendarPage(props) {
           if (window?.top?.GlobalConfig?.Admin?.BookAddMore) {
             objCreate.member["Source"] = values?.MemberID?.Source?.value || "";
             objCreate.member["Gender"] = values?.MemberID?.gender?.value || "";
-            objCreate.member["Address"] = values?.MemberID?.Address || "";
+            objCreate.member["HomeAddress"] = values?.MemberID?.Address || "";
+            objCreate.member["BirthDate"] = values?.MemberID?.Birth
+              ? moment(values?.MemberID?.Birth).format("YYYY-MM-DD")
+              : null;
           }
-          
+
           const newMember = await CalendarCrud.createMember(objCreate);
           if (newMember.error) {
             toast.error(newMember.error, {
