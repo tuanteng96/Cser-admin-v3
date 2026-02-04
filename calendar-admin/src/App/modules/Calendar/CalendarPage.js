@@ -42,6 +42,7 @@ import {
 import { useRoles } from "../../../hooks/useRoles";
 import { setCrStockID } from "../Auth/_redux/authSlice";
 import axios from "axios";
+import ArrayHelpers from "../../../helpers/ArrayHelpers";
 
 moment.locale("vi");
 
@@ -816,10 +817,6 @@ function CalendarPage(props) {
       BookDate: moment(values.BookDate).format("YYYY-MM-DD HH:mm"),
       Status: values.Status ? values.Status : "XAC_NHAN",
       Desc,
-      // Desc:
-      //   window?.top?.GlobalConfig?.APP?.SL_khach && values.AmountPeople
-      //     ? `Số lượng khách: ${values.AmountPeople.value}. \nGhi chú: ${values.Desc}`
-      //     : values.Desc,
       IsAnonymous: values.MemberID?.PassersBy || false,
       TreatmentJson: values?.TreatmentJson
         ? JSON.stringify(values?.TreatmentJson)
@@ -879,7 +876,7 @@ function CalendarPage(props) {
         Edit: values?.History?.Edit
           ? [
               ...values?.History?.Edit,
-              {
+              ArrayHelpers.transformHistory({
                 CreateDate: moment().format("HH:mm DD-MM-YYYY"),
                 Staff: {
                   ID: window?.top?.Info?.User?.ID,
@@ -890,10 +887,10 @@ function CalendarPage(props) {
                   Members,
                   UserServices: values.UserServiceIDs,
                 },
-              },
+              }),
             ]
           : [
-              {
+              ArrayHelpers.transformHistory({
                 CreateDate: moment().format("HH:mm DD-MM-YYYY"),
                 Staff: {
                   ID: window?.top?.Info?.User?.ID,
@@ -904,7 +901,7 @@ function CalendarPage(props) {
                   Members,
                   UserServices: values.UserServiceIDs,
                 },
-              },
+              }),
             ],
       };
 
@@ -1227,10 +1224,6 @@ function CalendarPage(props) {
       TreatmentJson: values?.TreatmentJson
         ? JSON.stringify(values?.TreatmentJson)
         : "",
-      // Desc:
-      //   window?.top?.GlobalConfig?.APP?.SL_khach && values.AmountPeople
-      //     ? `Số lượng khách: ${values.AmountPeople.value}. \nGhi chú: ${values.Desc}`
-      //     : values.Desc,
     };
 
     const CurrentStockID = Cookies.get("StockID");
@@ -1311,7 +1304,7 @@ function CalendarPage(props) {
         Edit: values?.History?.Edit
           ? [
               ...values?.History?.Edit,
-              {
+              ArrayHelpers.transformHistory({
                 CreateDate: moment().format("HH:mm DD-MM-YYYY"),
                 Staff: {
                   ID: window?.top?.Info?.User?.ID,
@@ -1322,10 +1315,10 @@ function CalendarPage(props) {
                   Members,
                   UserServices: values.UserServiceIDs,
                 },
-              },
+              }),
             ]
           : [
-              {
+              ArrayHelpers.transformHistory({
                 CreateDate: moment().format("HH:mm DD-MM-YYYY"),
                 Staff: {
                   ID: window?.top?.Info?.User?.ID,
@@ -1336,7 +1329,7 @@ function CalendarPage(props) {
                   Members,
                   UserServices: values.UserServiceIDs,
                 },
-              },
+              }),
             ],
       };
 
@@ -1657,7 +1650,7 @@ function CalendarPage(props) {
             Edit: values?.History?.Edit
               ? [
                   ...values?.History?.Edit,
-                  {
+                  ArrayHelpers.transformHistory({
                     CreateDate: moment().format("HH:mm DD-MM-YYYY"),
                     Staff: {
                       ID: window?.top?.Info?.User?.ID,
@@ -1666,10 +1659,10 @@ function CalendarPage(props) {
                     Booking: {
                       ...values,
                     },
-                  },
+                  }),
                 ]
               : [
-                  {
+                  ArrayHelpers.transformHistory({
                     CreateDate: moment().format("HH:mm DD-MM-YYYY"),
                     Staff: {
                       ID: window?.top?.Info?.User?.ID,
@@ -1678,7 +1671,7 @@ function CalendarPage(props) {
                     Booking: {
                       ...values,
                     },
-                  },
+                  }),
                 ],
           },
         },

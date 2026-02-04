@@ -18,6 +18,7 @@ import SelectServiceBed from "../../../components/Select/SelectServiceBed/Select
 import clsx from "clsx";
 import { useRoles } from "../../../hooks/useRoles";
 import { ServiceOptionColor } from "../../../components/ModalCalendar/ServiceOptionColor";
+import ArrayHelpers from "../../../helpers/ArrayHelpers";
 
 moment.locale("vi");
 
@@ -87,7 +88,7 @@ function BookingPage() {
       BookMember: Booking.Member,
       TimeOpen: JsonConfig?.APP?.Working?.TimeOpen || "00:00:00",
       TimeClose: JsonConfig?.APP?.Working?.TimeClose || "23:59:00",
-    })
+    }),
   );
 
   const { adminTools_byStock } = useRoles(["adminTools_byStock"]);
@@ -128,11 +129,11 @@ function BookingPage() {
       ) {
         if (Book.UserServiceIDs) {
           let UserServiceIDsSplit = Book.UserServiceIDs.split(",").map((x) =>
-            Number(x)
+            Number(x),
           );
 
           UserServices = window?.top?.Info?.AllGroups.flatMap((g) =>
-            Array.isArray(g.Users) ? g.Users : []
+            Array.isArray(g.Users) ? g.Users : [],
           ) // gom tất cả user
             .filter((u) => UserServiceIDsSplit.includes(u.ID)) // lọc user có trong UserService
             .reduce((acc, user) => {
@@ -273,7 +274,7 @@ function BookingPage() {
       Edit: values?.History?.Edit
         ? [
             ...values?.History?.Edit,
-            {
+            ArrayHelpers.transformHistory({
               CreateDate: moment().format("HH:mm DD-MM-YYYY"),
               Staff: {
                 ID: window?.top?.Info?.User?.ID,
@@ -284,10 +285,10 @@ function BookingPage() {
                 Members: values.MemberID,
                 UserServices: values.UserServiceIDs,
               },
-            },
+            }),
           ]
         : [
-            {
+            ArrayHelpers.transformHistory({
               CreateDate: moment().format("HH:mm DD-MM-YYYY"),
               Staff: {
                 ID: window?.top?.Info?.User?.ID,
@@ -298,7 +299,7 @@ function BookingPage() {
                 Members: values.MemberID,
                 UserServices: values.UserServiceIDs,
               },
-            },
+            }),
           ],
     };
 
@@ -326,7 +327,7 @@ function BookingPage() {
       window.top.toastr.success(
         values?.ID ? "Cập nhật thành công." : "Đặt lịch thành công.",
         "",
-        { timeOut: 2000 }
+        { timeOut: 2000 },
       );
       window?.top?.MemberBookInfo && window.top.MemberBookInfo.callback();
       window?.top?.OnMemberBook &&
@@ -406,7 +407,7 @@ function BookingPage() {
       Edit: values?.History?.Edit
         ? [
             ...values?.History?.Edit,
-            {
+            ArrayHelpers.transformHistory({
               CreateDate: moment().format("HH:mm DD-MM-YYYY"),
               Staff: {
                 ID: window?.top?.Info?.User?.ID,
@@ -417,10 +418,10 @@ function BookingPage() {
                 Members: values.MemberID,
                 UserServices: values.UserServiceIDs,
               },
-            },
+            }),
           ]
         : [
-            {
+            ArrayHelpers.transformHistory({
               CreateDate: moment().format("HH:mm DD-MM-YYYY"),
               Staff: {
                 ID: window?.top?.Info?.User?.ID,
@@ -431,7 +432,7 @@ function BookingPage() {
                 Members: values.MemberID,
                 UserServices: values.UserServiceIDs,
               },
-            },
+            }),
           ],
     };
 
@@ -466,7 +467,7 @@ function BookingPage() {
       window.top.toastr.success(
         values?.ID ? "Cập nhật thành công." : "Đặt lịch thành công.",
         "",
-        { timeOut: 2000 }
+        { timeOut: 2000 },
       );
       window?.top?.MemberBookInfo && window.top.MemberBookInfo.callback();
       window?.top?.OnMemberBook &&
@@ -528,7 +529,7 @@ function BookingPage() {
       Edit: values?.History?.Edit
         ? [
             ...values?.History?.Edit,
-            {
+            ArrayHelpers.transformHistory({
               CreateDate: moment().format("HH:mm DD-MM-YYYY"),
               Staff: {
                 ID: window?.top?.Info?.User?.ID,
@@ -539,10 +540,10 @@ function BookingPage() {
                 Members: values.MemberID,
                 UserServices: values.UserServiceIDs,
               },
-            },
+            }),
           ]
         : [
-            {
+            ArrayHelpers.transformHistory({
               CreateDate: moment().format("HH:mm DD-MM-YYYY"),
               Staff: {
                 ID: window?.top?.Info?.User?.ID,
@@ -553,7 +554,7 @@ function BookingPage() {
                 Members: values.MemberID,
                 UserServices: values.UserServiceIDs,
               },
-            },
+            }),
           ],
     };
 
@@ -632,7 +633,7 @@ function BookingPage() {
               value: x,
             }))
             .filter((option) =>
-              option.label.toLowerCase().includes(inputValue.toLowerCase())
+              option.label.toLowerCase().includes(inputValue.toLowerCase()),
             )
         : [],
       hasMore: false,
@@ -702,7 +703,7 @@ function BookingPage() {
                         if (
                           values.Desc &&
                           values.Desc.toUpperCase().indexOf(
-                            "TỰ ĐỘNG ĐẶT LỊCH"
+                            "TỰ ĐỘNG ĐẶT LỊCH",
                           ) > -1
                         ) {
                           if (obj.value === "XAC_NHAN") {
@@ -720,7 +721,7 @@ function BookingPage() {
                         if (
                           values.Desc &&
                           values.Desc.toUpperCase().indexOf(
-                            "TỰ ĐỘNG ĐẶT LỊCH"
+                            "TỰ ĐỘNG ĐẶT LỊCH",
                           ) > -1
                         ) {
                           if (obj.value === "XAC_NHAN") {
@@ -747,8 +748,8 @@ function BookingPage() {
                           moment(TimeOpen, "HH:mm:ss").format("HH"),
                           moment(TimeOpen, "HH:mm:ss").format("mm"),
                           0,
-                          0
-                        )
+                          0,
+                        ),
                       )
                     }
                     maxTime={
@@ -757,8 +758,8 @@ function BookingPage() {
                           moment(TimeClose, "HH:mm:ss").format("HH"),
                           moment(TimeClose, "HH:mm:ss").format("mm"),
                           0,
-                          0
-                        )
+                          0,
+                        ),
                       )
                     }
                     name="BookDate"
@@ -937,7 +938,7 @@ function BookingPage() {
                       "mt-2 select-control",
                       errors.TagSetting &&
                         touched.TagSetting &&
-                        "is-invalid solid-invalid"
+                        "is-invalid solid-invalid",
                     )}
                     cacheOptions
                     loadOptions={loadOptionsTags}
@@ -1010,7 +1011,7 @@ function BookingPage() {
                                 setFieldValue(
                                   "Status",
                                   "XAC_NHAN",
-                                  formikProps.submitForm()
+                                  formikProps.submitForm(),
                                 ); //submitForm()
                               }}
                             >
@@ -1089,7 +1090,7 @@ function BookingPage() {
                                         setFieldValue(
                                           "Status",
                                           "KHACH_KHONG_DEN",
-                                          formikProps.submitForm()
+                                          formikProps.submitForm(),
                                         );
                                       }}
                                     >
@@ -1120,7 +1121,7 @@ function BookingPage() {
                                     setFieldValue(
                                       "Status",
                                       "KHACH_DEN",
-                                      onFinish(values)
+                                      onFinish(values),
                                     )
                                   }
                                 >

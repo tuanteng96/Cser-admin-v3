@@ -36,6 +36,7 @@ import {
 import { toAbsoluteUrl, toAbsoluteUser } from "../../../helpers/AssetsHelpers";
 import ModalMassageCalendar from "../../../components/ModalCalendar/ModalMassageCalendar";
 import MassageResourceCurrentDay from "./components/MassageResourceCurrentDay";
+import ArrayHelpers from "../../../helpers/ArrayHelpers";
 
 moment.locale("vi");
 
@@ -99,7 +100,7 @@ const formatTimeOpenClose = ({ Text, InitialTime, Date }) => {
   }));
   if (Date) {
     let index = PrivateTime.findIndex(
-      (x) => x.DayName === moment(Date, "DD/MM/YYYY").format("ddd")
+      (x) => x.DayName === moment(Date, "DD/MM/YYYY").format("ddd"),
     );
 
     if (index > -1) {
@@ -234,7 +235,7 @@ function CalendarMassagePage(props) {
   const [topCalendar, setTopCalendar] = useState({
     type: GlobalConfig?.Admin?.PosActiveCalendar
       ? optionsCalendar.filter(
-          (x) => x.value === GlobalConfig?.Admin?.PosActiveCalendar
+          (x) => x.value === GlobalConfig?.Admin?.PosActiveCalendar,
         )[0]
       : {
           value: "resourceCurrentDay", //resourceTimeGridDay
@@ -410,7 +411,7 @@ function CalendarMassagePage(props) {
                 second: newTimeOpen.get("second"),
               })
               .subtract(TimesObj?.TimeAdd || 0, "minutes")
-              .format("HH:mm:ss")
+              .format("HH:mm:ss"),
           );
           let newTimeClose = moment(TimesObj.TimeClose, "HH:mm:ss");
 
@@ -422,7 +423,7 @@ function CalendarMassagePage(props) {
                 second: newTimeClose.get("second"),
               })
               .add(TimesObj?.TimeAdd || 0, "minutes")
-              .format("HH:mm:ss")
+              .format("HH:mm:ss"),
           );
         }
       }
@@ -531,8 +532,8 @@ function CalendarMassagePage(props) {
               ? lock.ListDisable.filter((item) =>
                   moment().isSameOrBefore(
                     moment(item.Date, "DD/MM/YYYY"),
-                    "day"
-                  )
+                    "day",
+                  ),
                 )
                   .map((item) => ({
                     ...item,
@@ -544,7 +545,7 @@ function CalendarMassagePage(props) {
                   }))
                   .sort(
                     (a, b) =>
-                      moment(a.Date).valueOf() - moment(b.Date).valueOf()
+                      moment(a.Date).valueOf() - moment(b.Date).valueOf(),
                   )
               : [],
         }));
@@ -724,7 +725,7 @@ function CalendarMassagePage(props) {
               ...NextMember?.Member,
               Birth: NextMember?.Member?.BirthDate
                 ? moment(NextMember?.Member.BirthDate, "YYYY-MM-DD").format(
-                    "DD/MM/YYYY"
+                    "DD/MM/YYYY",
                   )
                 : "",
               FullName: newFullName,
@@ -761,7 +762,7 @@ function CalendarMassagePage(props) {
             ...CrMemberItem,
             Birth: CrMemberItem?.BirthDate
               ? moment(CrMemberItem.BirthDate, "YYYY-MM-DD").format(
-                  "DD/MM/YYYY"
+                  "DD/MM/YYYY",
                 )
               : "",
             FullName: values?.TreatmentJson?.label
@@ -783,7 +784,7 @@ function CalendarMassagePage(props) {
         Edit: values?.History?.Edit
           ? [
               ...values?.History?.Edit,
-              {
+              ArrayHelpers.transformHistory({
                 CreateDate: moment().format("HH:mm DD-MM-YYYY"),
                 Staff: {
                   ID: window?.top?.Info?.User?.ID,
@@ -794,10 +795,10 @@ function CalendarMassagePage(props) {
                   Members,
                   UserServices: values.UserServiceIDs,
                 },
-              },
+              }),
             ]
           : [
-              {
+              ArrayHelpers.transformHistory({
                 CreateDate: moment().format("HH:mm DD-MM-YYYY"),
                 Staff: {
                   ID: window?.top?.Info?.User?.ID,
@@ -808,7 +809,7 @@ function CalendarMassagePage(props) {
                   Members,
                   UserServices: values.UserServiceIDs,
                 },
-              },
+              }),
             ],
       };
 
@@ -992,7 +993,7 @@ function CalendarMassagePage(props) {
               ...NextMember?.Member,
               Birth: NextMember?.Member?.BirthDate
                 ? moment(NextMember?.Member.BirthDate, "YYYY-MM-DD").format(
-                    "DD/MM/YYYY"
+                    "DD/MM/YYYY",
                   )
                 : "",
               FullName: newFullName,
@@ -1024,7 +1025,7 @@ function CalendarMassagePage(props) {
         bodyFormOrder.append("CheckInID", rsCheckIn?.mc?.ID);
         bodyFormOrder.append(
           "arr",
-          JSON.stringify(values.RootIdS.map((x) => ({ id: x.value, qty: 1 })))
+          JSON.stringify(values.RootIdS.map((x) => ({ id: x.value, qty: 1 }))),
         );
 
         await CalendarCrud.addOrderCheckIn(bodyFormOrder);
@@ -1034,7 +1035,7 @@ function CalendarMassagePage(props) {
         Edit: values?.History?.Edit
           ? [
               ...values?.History?.Edit,
-              {
+              ArrayHelpers.transformHistory({
                 CreateDate: moment().format("HH:mm DD-MM-YYYY"),
                 Staff: {
                   ID: window?.top?.Info?.User?.ID,
@@ -1045,10 +1046,10 @@ function CalendarMassagePage(props) {
                   Members,
                   UserServices: values.UserServiceIDs,
                 },
-              },
+              }),
             ]
           : [
-              {
+              ArrayHelpers.transformHistory({
                 CreateDate: moment().format("HH:mm DD-MM-YYYY"),
                 Staff: {
                   ID: window?.top?.Info?.User?.ID,
@@ -1059,7 +1060,7 @@ function CalendarMassagePage(props) {
                   Members,
                   UserServices: values.UserServiceIDs,
                 },
-              },
+              }),
             ],
       };
 
@@ -1100,7 +1101,7 @@ function CalendarMassagePage(props) {
             ...CrMemberItem,
             Birth: CrMemberItem?.BirthDate
               ? moment(CrMemberItem.BirthDate, "YYYY-MM-DD").format(
-                  "DD/MM/YYYY"
+                  "DD/MM/YYYY",
                 )
               : "",
             FullName: values?.TreatmentJson?.label
@@ -1271,7 +1272,7 @@ function CalendarMassagePage(props) {
         bodyFormOrder.append("CheckInID", rsCheckIn?.mc?.ID);
         bodyFormOrder.append(
           "arr",
-          JSON.stringify(values.RootIdS.map((x) => ({ id: x.value, qty: 1 })))
+          JSON.stringify(values.RootIdS.map((x) => ({ id: x.value, qty: 1 }))),
         );
 
         await CalendarCrud.addOrderCheckIn(bodyFormOrder);
@@ -1281,7 +1282,7 @@ function CalendarMassagePage(props) {
         Edit: values?.History?.Edit
           ? [
               ...values?.History?.Edit,
-              {
+              ArrayHelpers.transformHistory({
                 CreateDate: moment().format("HH:mm DD-MM-YYYY"),
                 Staff: {
                   ID: window?.top?.Info?.User?.ID,
@@ -1292,7 +1293,7 @@ function CalendarMassagePage(props) {
                   Members,
                   UserServices: values.UserServiceIDs,
                 },
-              },
+              }),
             ]
           : [
               {
@@ -1348,7 +1349,7 @@ function CalendarMassagePage(props) {
             ...CrMemberItem,
             Birth: CrMemberItem?.BirthDate
               ? moment(CrMemberItem.BirthDate, "YYYY-MM-DD").format(
-                  "DD/MM/YYYY"
+                  "DD/MM/YYYY",
                 )
               : "",
             FullName: values?.TreatmentJson?.label
@@ -1463,7 +1464,7 @@ function CalendarMassagePage(props) {
             Edit: values?.History?.Edit
               ? [
                   ...values?.History?.Edit,
-                  {
+                  ArrayHelpers.transformHistory({
                     CreateDate: moment().format("HH:mm DD-MM-YYYY"),
                     Staff: {
                       ID: window?.top?.Info?.User?.ID,
@@ -1472,10 +1473,10 @@ function CalendarMassagePage(props) {
                     Booking: {
                       ...values,
                     },
-                  },
+                  }),
                 ]
               : [
-                  {
+                  ArrayHelpers.transformHistory({
                     CreateDate: moment().format("HH:mm DD-MM-YYYY"),
                     Staff: {
                       ID: window?.top?.Info?.User?.ID,
@@ -1484,7 +1485,7 @@ function CalendarMassagePage(props) {
                     Booking: {
                       ...values,
                     },
-                  },
+                  }),
                 ],
           },
         },
@@ -1617,7 +1618,7 @@ function CalendarMassagePage(props) {
               let i = useroff.dayList.findIndex(
                 (x) =>
                   moment(x.Day).format("DD-MM-YYYY") ===
-                  moment(filters.From).format("DD-MM-YYYY")
+                  moment(filters.From).format("DD-MM-YYYY"),
               );
               if (i > -1) {
                 let { off } = useroff.dayList[i];
@@ -1700,7 +1701,7 @@ function CalendarMassagePage(props) {
 
       if (ListLock && ListLock?.ListLocks.length > 0) {
         let LockCrIndex = ListLock?.ListLocks.findIndex(
-          (x) => x.StockID === filters.StockID
+          (x) => x.StockID === filters.StockID,
         );
         if (LockCrIndex > -1 && ListLock?.ListLocks[LockCrIndex].ListDisable) {
           for (let DateDisable of ListLock?.ListLocks[LockCrIndex]
@@ -1745,7 +1746,7 @@ function CalendarMassagePage(props) {
                   newItem.UserServices = [];
                 } else {
                   let UserServiceIDsSplit = item.UserServiceIDs.split(
-                    ","
+                    ",",
                   ).map((x) => Number(x));
                   if (
                     window?.top?.Info?.AllGroups &&
@@ -1753,8 +1754,8 @@ function CalendarMassagePage(props) {
                   ) {
                     newItem.UserServices = UserServiceIDsSplit.map((id) =>
                       window?.top?.Info?.AllGroups.flatMap((g) => g.Users).find(
-                        (u) => u.ID === id
-                      )
+                        (u) => u.ID === id,
+                      ),
                     );
                   } else {
                     newItem.UserServices = [];
@@ -1776,7 +1777,7 @@ function CalendarMassagePage(props) {
                   title: item.RootTitles,
                   className: `fc-event-solid-${getStatusClss(
                     item.Status,
-                    item
+                    item,
                   )}`,
                   resourceIds:
                     topCalendar?.type?.value === "resourceTimelineDay"
@@ -1839,7 +1840,7 @@ function CalendarMassagePage(props) {
         dataBooks = dataBooks.filter(
           (x) =>
             dataBooksAuto.findIndex((o) => o?.Member?.ID === x?.Member?.ID) ===
-            -1
+            -1,
         );
       }
 
@@ -1896,7 +1897,7 @@ function CalendarMassagePage(props) {
     return rs
       .map(
         (x) =>
-          `<div class="w-[32px] h-[32px] border-2 border-white rounded-full dark:border-gray-800" style="background: ${x.color};"></div>`
+          `<div class="w-[32px] h-[32px] border-2 border-white rounded-full dark:border-gray-800" style="background: ${x.color};"></div>`,
       )
       .join("");
   };
@@ -1934,7 +1935,7 @@ function CalendarMassagePage(props) {
           <div
             className={clsx(
               "flex flex-col ezs-calendar__content",
-              !isSidebar && "!w-full"
+              !isSidebar && "!w-full",
             )}
           >
             <div className="flex justify-between mb-4">
@@ -1951,7 +1952,7 @@ function CalendarMassagePage(props) {
                   className={clsx(
                     "transition h-[40px] px-3 mr-[8px] hidden md:flex items-center rounded-sm font-medium bg-[#ede7fe] text-[#8561f9] hover:text-white hover:bg-[#8561f9]",
                     moment(topCalendar.day).format("DD-MM-YYYY") ===
-                      moment().format("DD-MM-YYYY") && "opacity-60"
+                      moment().format("DD-MM-YYYY") && "opacity-60",
                   )}
                   onClick={() => {
                     setTopCalendar((prevState) => ({
@@ -2333,7 +2334,7 @@ function CalendarMassagePage(props) {
                                   className="object-cover object-top w-full h-full rounded-full"
                                   src={toAbsoluteUser(
                                     resource?._resource?.extendedProps?.photo,
-                                    "/"
+                                    "/",
                                   )}
                                   alt={resource._resource.title}
                                   onError={(e) => {
@@ -2342,7 +2343,7 @@ function CalendarMassagePage(props) {
                                       toAbsoluteUrl("/assets/images/blank.png")
                                     ) {
                                       e.target.src = toAbsoluteUrl(
-                                        "/assets/images/blank.png"
+                                        "/assets/images/blank.png",
                                       );
                                     }
                                   }}
@@ -2352,7 +2353,7 @@ function CalendarMassagePage(props) {
                                         src: toAbsoluteUser(
                                           resource?._resource?.extendedProps
                                             ?.photo,
-                                          "/"
+                                          "/",
                                         ),
                                       },
                                     ];
@@ -2360,7 +2361,7 @@ function CalendarMassagePage(props) {
                                       ?.extendedProps?.source?.PhotoJSON
                                       ? JSON.parse(
                                           resource?._resource?.extendedProps
-                                            ?.source?.PhotoJSON
+                                            ?.source?.PhotoJSON,
                                         )
                                       : null;
                                     if (newPhotoJSON) {
@@ -2369,7 +2370,7 @@ function CalendarMassagePage(props) {
                                         ...newPhotoJSON.map((x) => ({
                                           src: toAbsoluteUser(
                                             x,
-                                            "/Upload/image/"
+                                            "/Upload/image/",
                                           ),
                                         })),
                                       ];
@@ -2390,7 +2391,7 @@ function CalendarMassagePage(props) {
                                             src: toAbsoluteUser(
                                               resource?._resource?.extendedProps
                                                 ?.photo,
-                                              "/"
+                                              "/",
                                             ),
                                           },
                                           type: "image",
@@ -2568,7 +2569,7 @@ function CalendarMassagePage(props) {
                         window?.top?.BANGLICH_BUOI &&
                           window?.top?.BANGLICH_BUOI(
                             _def.extendedProps,
-                            onRefresh
+                            onRefresh,
                           );
                       }
                       return;
@@ -2612,7 +2613,7 @@ function CalendarMassagePage(props) {
                         <div>${extendedProps?.Member?.FullName || ""}</div>
                         <div class="flex">
                           <div>${moment(extendedProps.BookDate).format(
-                            "HH:mm"
+                            "HH:mm",
                           )}</div>
                           <div class="px-1">-</div>
                           <div>${moment(extendedProps.BookDate)
@@ -2620,7 +2621,7 @@ function CalendarMassagePage(props) {
                               extendedProps?.RootMinutes ??
                                 extendedProps?.os?.RootMinutes ??
                                 60,
-                              "minutes"
+                              "minutes",
                             )
                             .format("HH:mm")}</div>
                         </div>
@@ -2678,10 +2679,10 @@ function CalendarMassagePage(props) {
                     <div class="d-flex align-items-center">
                       <span class="font-number text-date ${isToday &&
                         "bg-primary text-white"}">${moment(date).format(
-                        "DD"
+                        "DD",
                       )}</span>
                       <span class="font-number text-date-full pl-2">THG ${moment(
-                        date
+                        date,
                       ).format("MM")}, ${moment(date).format("ddd")}</span>
                     </div>
                   `;
@@ -2737,7 +2738,7 @@ function CalendarMassagePage(props) {
                     if (calendarRef?.current) {
                       let calendarApi = calendarRef.current.getApi();
                       setHeaderTitle(
-                        calendarApi.currentDataManager.data?.viewTitle
+                        calendarApi.currentDataManager.data?.viewTitle,
                       );
                     }
                   }}

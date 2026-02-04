@@ -265,7 +265,7 @@ function AuthInit({ isConfig, children }) {
             SettingBookOnline: true,
             SettingBookOnlineMinutes: 0,
             lop_hoc_pt: true,
-            checkout_time: "05:00;06:00",
+            _checkout_time: "05:00;06:00",
             PosStatus: ["KHACH_DEN"],
           },
         };
