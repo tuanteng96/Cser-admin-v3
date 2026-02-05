@@ -1,36 +1,45 @@
 const ArrayHelpers = {
   transformHistory: (data) => {
-    let obj = { ...data };
-    if (obj.Booking) {
-      obj.Booking["AmountPeople"] = obj.Booking?.AmountPeople?.value || 1;
-      obj.Booking["Members"] = obj.Booking?.Members
-        ? {
-            label: obj.Booking?.Members?.label,
-            value: obj.Booking?.Members?.value,
-            phone: obj.Booking?.Members?.suffix || "",
-            StockID: obj.Booking?.Members?.StockID || "",
-          }
-        : null;
-      obj.Booking["Roots"] = obj.Booking?.Roots
-        ? obj.Booking?.Roots.map((x) => ({
-            label: x.label,
-            value: x.value,
-          }))
-        : null;
-      obj.Booking["TagSetting"] = obj.Booking?.TagSetting
-        ? obj.Booking?.TagSetting.map((x) => x.value).toString()
-        : null;
-      obj.Booking["UserServices"] = obj.Booking?.UserServices
-        ? obj.Booking?.UserServices.map((x) => ({
-            label: x.label,
-            value: x.value,
-            groupid: x.groupid,
-          }))
-        : null;
-      if (obj.Booking["UserServiceIDs"]) delete obj.Booking["UserServiceIDs"];
-      if (obj.Booking["History"]) delete obj.Booking["History"];
-      if (obj.Booking["RootIdS"]) delete obj.Booking["RootIdS"];
-    }
+    let obj = {
+      ...data,
+      Booking: {
+        AmountPeople: data?.Booking?.AmountPeople?.value || 1,
+        AtHome: data?.Booking?.AtHome,
+        BookDate: data?.Booking?.BookDate,
+        Desc: data?.Booking?.Desc || "",
+        FullName: data?.Booking?.FullName || "",
+        Phone: data?.Booking?.Phone || "",
+        ID: data?.Booking?.ID || 0,
+        IsAnonymous: data?.Booking?.IsAnonymous,
+        Members: data?.Booking?.Members
+          ? {
+              FullName: data?.Booking?.Members?.label,
+              ID: data?.Booking?.Members?.value,
+              MobilePhone: data?.Booking?.Members?.suffix || "",
+            }
+          : "",
+        Roots:
+          data?.Booking?.Roots && data?.Booking?.Roots.length > 0
+            ? data.Booking?.Roots.map((x) => ({
+                label: x.label,
+                value: x.value,
+              }))
+            : null,
+        Status: data?.Booking?.Status,
+        StockID: data?.Booking?.StockID,
+        TagSetting: data?.Booking?.TagSetting
+          ? data.Booking?.TagSetting.map((x) => x.value).toString()
+          : "",
+        TreatmentJson: data?.Booking?.TreatmentJson || "",
+        UserServices:
+          data?.Booking?.UserServices && data?.Booking?.UserServices.length > 0
+            ? data.Booking?.UserServices.map((x) => ({
+                label: x.label,
+                value: x.value,
+              }))
+            : null,
+      },
+    };
     return obj;
   },
 };

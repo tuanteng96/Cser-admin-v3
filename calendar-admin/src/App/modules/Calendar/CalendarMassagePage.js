@@ -37,6 +37,7 @@ import { toAbsoluteUrl, toAbsoluteUser } from "../../../helpers/AssetsHelpers";
 import ModalMassageCalendar from "../../../components/ModalCalendar/ModalMassageCalendar";
 import MassageResourceCurrentDay from "./components/MassageResourceCurrentDay";
 import ArrayHelpers from "../../../helpers/ArrayHelpers";
+import { isEqual, omit } from "lodash";
 
 moment.locale("vi");
 
@@ -655,7 +656,7 @@ function CalendarMassagePage(props) {
       ...values.MemberID,
     };
 
-    const objBooking = {
+    let objBooking = {
       ...values,
       MemberID: values?.MemberID?.value || "",
       RootIdS: values.RootIdS
@@ -779,39 +780,34 @@ function CalendarMassagePage(props) {
         }
       }
 
+      let newItemHistory = ArrayHelpers.transformHistory({
+        CreateDate: moment().format("HH:mm DD-MM-YYYY"),
+        Staff: {
+          ID: window?.top?.Info?.User?.ID,
+          FullName: window?.top?.Info?.User?.FullName,
+        },
+        Booking: {
+          ...objBooking,
+          Members,
+          UserServices: values.UserServiceIDs,
+        },
+      });
+
       let History = {
         ...(values?.History || {}),
-        Edit: values?.History?.Edit
-          ? [
-              ...values?.History?.Edit,
-              ArrayHelpers.transformHistory({
-                CreateDate: moment().format("HH:mm DD-MM-YYYY"),
-                Staff: {
-                  ID: window?.top?.Info?.User?.ID,
-                  FullName: window?.top?.Info?.User?.FullName,
-                },
-                Booking: {
-                  ...objBooking,
-                  Members,
-                  UserServices: values.UserServiceIDs,
-                },
-              }),
-            ]
-          : [
-              ArrayHelpers.transformHistory({
-                CreateDate: moment().format("HH:mm DD-MM-YYYY"),
-                Staff: {
-                  ID: window?.top?.Info?.User?.ID,
-                  FullName: window?.top?.Info?.User?.FullName,
-                },
-                Booking: {
-                  ...objBooking,
-                  Members,
-                  UserServices: values.UserServiceIDs,
-                },
-              }),
-            ],
+        Edit: [...(values?.History?.Edit || [])],
       };
+
+      if (
+        !History.Edit ||
+        History.Edit.length === 0 ||
+        !isEqual(
+          omit(History.Edit?.at(-1)?.Booking, ["ID"]),
+          omit(newItemHistory?.Booking, ["ID"]),
+        )
+      ) {
+        History.Edit.push(newItemHistory);
+      }
 
       objBooking.History = History;
 

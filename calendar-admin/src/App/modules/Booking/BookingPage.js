@@ -12,13 +12,13 @@ import "moment/locale/vi";
 import SelectStocks from "../../../components/Select/SelectStocks/SelectStocks";
 import SelectStaffsService from "../../../components/Select/SelectStaffsService/SelectStaffsService";
 import { Dropdown } from "react-bootstrap";
-import { useQuery } from "react-query";
 import "../../../_assets/sass/pages/_booking.scss";
 import SelectServiceBed from "../../../components/Select/SelectServiceBed/SelectServiceBed";
 import clsx from "clsx";
 import { useRoles } from "../../../hooks/useRoles";
 import { ServiceOptionColor } from "../../../components/ModalCalendar/ServiceOptionColor";
 import ArrayHelpers from "../../../helpers/ArrayHelpers";
+import { isEqual, omit } from "lodash";
 
 moment.locale("vi");
 
@@ -269,39 +269,34 @@ function BookingPage() {
         : "",
     };
 
+    let newItemHistory = ArrayHelpers.transformHistory({
+      CreateDate: moment().format("HH:mm DD-MM-YYYY"),
+      Staff: {
+        ID: window?.top?.Info?.User?.ID,
+        FullName: window?.top?.Info?.User?.FullName,
+      },
+      Booking: {
+        ...objBooking,
+        Members: values.MemberID,
+        UserServices: values.UserServiceIDs,
+      },
+    });
+
     let History = {
       ...(values?.History || {}),
-      Edit: values?.History?.Edit
-        ? [
-            ...values?.History?.Edit,
-            ArrayHelpers.transformHistory({
-              CreateDate: moment().format("HH:mm DD-MM-YYYY"),
-              Staff: {
-                ID: window?.top?.Info?.User?.ID,
-                FullName: window?.top?.Info?.User?.FullName,
-              },
-              Booking: {
-                ...objBooking,
-                Members: values.MemberID,
-                UserServices: values.UserServiceIDs,
-              },
-            }),
-          ]
-        : [
-            ArrayHelpers.transformHistory({
-              CreateDate: moment().format("HH:mm DD-MM-YYYY"),
-              Staff: {
-                ID: window?.top?.Info?.User?.ID,
-                FullName: window?.top?.Info?.User?.FullName,
-              },
-              Booking: {
-                ...objBooking,
-                Members: values.MemberID,
-                UserServices: values.UserServiceIDs,
-              },
-            }),
-          ],
+      Edit: [...(values?.History?.Edit || [])],
     };
+
+    if (
+      !History.Edit ||
+      History.Edit.length === 0 ||
+      !isEqual(
+        omit(History.Edit?.at(-1)?.Booking, ["ID"]),
+        omit(newItemHistory?.Booking, ["ID"]),
+      )
+    ) {
+      History.Edit.push(newItemHistory);
+    }
 
     objBooking.History = History;
 

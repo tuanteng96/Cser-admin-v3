@@ -43,6 +43,7 @@ import { useRoles } from "../../../hooks/useRoles";
 import { setCrStockID } from "../Auth/_redux/authSlice";
 import axios from "axios";
 import ArrayHelpers from "../../../helpers/ArrayHelpers";
+import { isEqual, omit } from "lodash";
 
 moment.locale("vi");
 
@@ -871,39 +872,34 @@ function CalendarPage(props) {
         if (newMember?.member) Members = { ...newMember?.member };
       }
 
+      let newItemHistory = ArrayHelpers.transformHistory({
+        CreateDate: moment().format("HH:mm DD-MM-YYYY"),
+        Staff: {
+          ID: window?.top?.Info?.User?.ID,
+          FullName: window?.top?.Info?.User?.FullName,
+        },
+        Booking: {
+          ...objBooking,
+          Members,
+          UserServices: values.UserServiceIDs,
+        },
+      });
+
       let History = {
         ...(values?.History || {}),
-        Edit: values?.History?.Edit
-          ? [
-              ...values?.History?.Edit,
-              ArrayHelpers.transformHistory({
-                CreateDate: moment().format("HH:mm DD-MM-YYYY"),
-                Staff: {
-                  ID: window?.top?.Info?.User?.ID,
-                  FullName: window?.top?.Info?.User?.FullName,
-                },
-                Booking: {
-                  ...objBooking,
-                  Members,
-                  UserServices: values.UserServiceIDs,
-                },
-              }),
-            ]
-          : [
-              ArrayHelpers.transformHistory({
-                CreateDate: moment().format("HH:mm DD-MM-YYYY"),
-                Staff: {
-                  ID: window?.top?.Info?.User?.ID,
-                  FullName: window?.top?.Info?.User?.FullName,
-                },
-                Booking: {
-                  ...objBooking,
-                  Members,
-                  UserServices: values.UserServiceIDs,
-                },
-              }),
-            ],
+        Edit: [...(values?.History?.Edit || [])],
       };
+
+      if (
+        !History.Edit ||
+        History.Edit.length === 0 ||
+        !isEqual(
+          omit(History.Edit?.at(-1)?.Booking, ["ID"]),
+          omit(newItemHistory?.Booking, ["ID"]),
+        )
+      ) {
+        History.Edit.push(newItemHistory);
+      }
 
       objBooking.History = History;
 
@@ -1299,39 +1295,34 @@ function CalendarPage(props) {
         await CalendarCrud.addOrderCheckIn(bodyFormOrder);
       }
 
+      let newItemHistory = ArrayHelpers.transformHistory({
+        CreateDate: moment().format("HH:mm DD-MM-YYYY"),
+        Staff: {
+          ID: window?.top?.Info?.User?.ID,
+          FullName: window?.top?.Info?.User?.FullName,
+        },
+        Booking: {
+          ...objBooking,
+          Members,
+          UserServices: values.UserServiceIDs,
+        },
+      });
+
       let History = {
         ...(values?.History || {}),
-        Edit: values?.History?.Edit
-          ? [
-              ...values?.History?.Edit,
-              ArrayHelpers.transformHistory({
-                CreateDate: moment().format("HH:mm DD-MM-YYYY"),
-                Staff: {
-                  ID: window?.top?.Info?.User?.ID,
-                  FullName: window?.top?.Info?.User?.FullName,
-                },
-                Booking: {
-                  ...objBooking,
-                  Members,
-                  UserServices: values.UserServiceIDs,
-                },
-              }),
-            ]
-          : [
-              ArrayHelpers.transformHistory({
-                CreateDate: moment().format("HH:mm DD-MM-YYYY"),
-                Staff: {
-                  ID: window?.top?.Info?.User?.ID,
-                  FullName: window?.top?.Info?.User?.FullName,
-                },
-                Booking: {
-                  ...objBooking,
-                  Members,
-                  UserServices: values.UserServiceIDs,
-                },
-              }),
-            ],
+        Edit: [...(values?.History?.Edit || [])],
       };
+
+      if (
+        !History.Edit ||
+        History.Edit.length === 0 ||
+        !isEqual(
+          omit(History.Edit?.at(-1)?.Booking, ["ID"]),
+          omit(newItemHistory?.Booking, ["ID"]),
+        )
+      ) {
+        History.Edit.push(newItemHistory);
+      }
 
       objBooking["InfoMore"] = {
         Member: {
