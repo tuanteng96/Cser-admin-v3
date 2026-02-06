@@ -105,48 +105,6 @@ function SidebarCalendar({
                   <i className="fal fa-plus !pr-0"></i>
                 )}
               </button>
-              {/* <Dropdown className="flex-1 w-auto w-xl-100">
-                <Dropdown.Toggle className="btn btn-primary btn-sm h-42px btn-shadow px-15px w-100 hide-icon-after">
-                  {width > 1200 ? "Tạo mới" : <i className="fal fa-plus"></i>}
-                </Dropdown.Toggle>
-
-                <Dropdown.Menu className="w-100" variant="dark">
-                  <Dropdown.Item
-                    href="#"
-                    onClick={() => {
-                      window.top?.MemberEdit &&
-                        window.top.MemberEdit({
-                          Member: {
-                            ID: 0,
-                          },
-                        });
-                    }}
-                  >
-                    Khách hàng mới
-                  </Dropdown.Item>
-                  <Dropdown.Item href="#" onClick={onOpenModal}>
-                    Đặt lịch mới
-                  </Dropdown.Item>
-                </Dropdown.Menu>
-              </Dropdown> */}
-              {/* <Dropdown className="w-auto ml-10px">
-                <Dropdown.Toggle className="btn btn-secondary btn-sm h-42px px-10px w-100 hide-icon-after no-after">
-                  <i className="pr-0 fa-regular fa-gear"></i>
-                </Dropdown.Toggle>
-
-                <Dropdown.Menu className="w-100" variant="dark">
-                  {!isTelesales && (
-                    <Dropdown.Item href="#" onClick={onOpenModalLock}>
-                      Cài đặt khóa lịch
-                    </Dropdown.Item>
-                  )}
-                  {!isTelesales && isRooms && (
-                    <Dropdown.Item href="#" onClick={onOpenModalRoom}>
-                      Cài đặt phòng
-                    </Dropdown.Item>
-                  )}
-                </Dropdown.Menu>
-              </Dropdown> */}
             </div>
           )}
           <div className="d-xl-none align-items-center font-size-lg font-weight-bolder">
@@ -203,127 +161,22 @@ function SidebarCalendar({
                           onChange={(option) => {
                             setFieldValue(
                               "StockID",
-                              option ? option.value : ""
+                              option ? option.value : "",
                             );
                           }}
                           menuPosition="fixed"
                           onBlur={handleBlur}
                           menuPortalTarget={document.body}
                         />
-
-                        {/* {isTelesales ? (
-                        <SelectStaffsTelesale
-                          classIcon="far fa-user-cog"
-                          menuPlacement="bottom"
-                          isMulti
-                          className="select-control mb-8px"
-                          classNamePrefix="select"
-                          isClearable
-                          isSearchable
-                          //menuIsOpen={true}
-                          name="UserServiceIDs"
-                          value={values.UserServiceIDs}
-                          onChange={(option) =>
-                            setFieldValue("UserServiceIDs", option, false)
-                          }
-                          placeholder="Nhân viên"
-                          components={{
-                            Option: CustomOptionStaff,
-                            Control,
-                          }}
-                          noOptionsMessage={({ inputValue }) =>
-                            !inputValue
-                              ? "Không có nhân viên"
-                              : "Không tìm thấy nhân viên"
-                          }
-                          menuPortalTarget={document.body}
-                        />
-                      ) : (
-                        <SelectStaffsService
-                          classIcon="far fa-user-cog"
-                          menuPlacement="bottom"
-                          isMulti
-                          className="select-control mb-8px"
-                          classNamePrefix="select"
-                          isClearable
-                          isSearchable
-                          //menuIsOpen={true}
-                          name="UserServiceIDs"
-                          value={values.UserServiceIDs}
-                          onChange={(option) =>
-                            setFieldValue("UserServiceIDs", option, false)
-                          }
-                          placeholder="Nhân viên"
-                          components={{
-                            Option: CustomOptionStaff,
-                            Control,
-                          }}
-                          noOptionsMessage={({ inputValue }) =>
-                            !inputValue
-                              ? "Không có nhân viên"
-                              : "Không tìm thấy nhân viên"
-                          }
-                          menuPortalTarget={document.body}
-                        />
-                      )} */}
                       </div>
                     </div>
                   )}
 
                   <AdvancedList formikProps={formikProps} TagsList={TagsList} />
                   <StatusList />
-                  {/* <ModalProcessingBook>
-                    {({ open, hidden }) => (
-                      <>
-                        {hidden && (
-                          <div className="mt-8 mb-6">
-                            <div className="relative px-4 pt-4 border pb-7">
-                              <div className="absolute -top-[12px] left-2/4 -translate-x-2/4 bg-white px-2 uppercase text-danger font-bold">
-                                Cần xử lý
-                              </div>
-                              <div className="text-center text-[13px]">
-                                Một số ca thực hiện chưa được hoàn thành, đặt
-                                lịch chưa chuyển trạng thái.
-                              </div>
-                              <div className="absolute -bottom-[17px] left-2/4 -translate-x-2/4 bg-white px-2">
-                                <button
-                                  type="button"
-                                  className="btn btn-warning !text-[13px] w-[105px]"
-                                  style={{ padding: "0.4rem 0.75rem" }}
-                                  onClick={open}
-                                >
-                                  Xem chi tiết
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        )}
-                      </>
-                    )}
-                  </ModalProcessingBook> */}
                 </div>
               </PerfectScrollbar>
-              {/* <ModalProcessingBook>
-                {({ open, hidden }) => (
-                  <>
-                    {!hidden && (
-                      <div className="mt-8 mb-6">
-                        <div className="px-15px">
-                          <div
-                            className="text-center text-muted blink_me"
-                            style={{
-                              cursor: "pointer",
-                            }}
-                            onClick={open}
-                          >
-                            Cần xử lý
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </>
-                )}
-              </ModalProcessingBook> */}
+
               {width > 991 ? (
                 <ValueChangeListener />
               ) : (

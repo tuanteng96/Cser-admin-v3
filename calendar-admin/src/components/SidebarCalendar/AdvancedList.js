@@ -78,7 +78,7 @@ function AdvancedList({ formikProps, TagsList }) {
     <>
       <div className="d-flex border-[1px] rounded-sm !border-[#D1D3E0]">
         <SelectMember
-          classIcon="fa-regular fa-magnifying-glass"
+          classIcon="fal fa-filter"
           menuPlacement="bottom"
           isMulti
           className="flex-1 select-control select-border-none"
@@ -94,7 +94,7 @@ function AdvancedList({ formikProps, TagsList }) {
             DropdownIndicator: () => null,
             IndicatorSeparator: () => null,
           }}
-          placeholder="Tìm kiếm"
+          placeholder="Tìm lịch khách"
           noOptionsMessage={({ inputValue }) =>
             !inputValue ? "Nhập thông tin khách hàng cần tìm ?" : "Không tìm thấy khách hàng"
           }

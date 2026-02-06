@@ -65,7 +65,7 @@
                 height: 100%;
                 position: relative;
                 &::after {
-                    content: 'GMT+07';
+                    //content: 'GMT+07';
                     position: absolute;
                     font-size: 10px;
                     left: 0;
@@ -115,6 +115,9 @@
             }
         }
         .fc-resourceTimeGridDay-view {
+            .fc-day-today {
+                background-color: #fff !important;
+            }
             .fc-scrollgrid-section-header {
                 .fc-scroller {
                     &::-webkit-scrollbar-track {
