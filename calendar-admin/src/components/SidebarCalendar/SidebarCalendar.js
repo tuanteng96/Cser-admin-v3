@@ -95,7 +95,7 @@ function SidebarCalendar({
           {!isTelesales && (
             <div className="d-flex w-xl-100">
               <button
-                className="btn btn-primary btn-sm h-[40px] px-15px w-100"
+                className="bg-[#222] text-white !rounded-[4px] btn-sm h-[40px] px-15px w-100 hover:opacity-80"
                 type="button"
                 onClick={onOpenModal}
               >
