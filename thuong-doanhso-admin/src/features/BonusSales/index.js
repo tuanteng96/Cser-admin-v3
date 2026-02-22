@@ -504,31 +504,56 @@ const BonusSales = () => {
       .catch((error) => console.log(error));
   };
 
+  let checkVisible =
+    Type.filter((item) => !item.Visible && !item.Hide).length === 1;
+
   return (
     <div className="flex flex-col w-full h-full">
       {!hideButton && (
-        <div className="d-flex p-3.5">
+        <div className="d-flex p-3.5 gap-2">
           {isVisible(Type) && (
             <button
-              className="mb-2 btn btn-secondary me-2 mb-sm-0"
+              className="mb-2 btn btn-secondary mb-sm-0"
               onClick={onToBack}
             >
               <i className="icon-xs ki ki-bold-arrow-back"></i>
               <span className="d-none d-md-inline-block">Quay lại</span>
             </button>
           )}
-          {Type.filter((item) => !item.Visible && !item.Hide).map(
-            (item, index) => (
+          {window.top?.GlobalConfig?.Admin?.Hoahongdsnew &&
+            isVisible(Type) &&
+            getNameActive().Name === "Divided" && (
               <button
-                className={`${item.className} d-none d-md-inline-block w-100 w-md-auto me-2 mb-2 mb-md-0`}
-                key={index}
-                onClick={() => handleType(item)}
-                disabled={item.IsActive}
+                type="button"
+                className="btn btn-success h-[44px] md:h-auto"
+                onClick={() => {
+                  setType((prevState) =>
+                    prevState.map((o) => ({
+                      ...o,
+                      Visible: o.Name === "Equally" ? false : true,
+                      IsActive: o.Name === "Equally" ? !o.IsActive : o.Visible,
+                      Hide: o.Name === "Equally" ? false : o.Hide,
+                    })),
+                  );
+                }}
               >
-                {item.Title}
+                Chọn nhanh nhân viên
               </button>
-            ),
-          )}
+            )}
+
+          {!checkVisible &&
+            Type.filter((item) => !item.Visible && !item.Hide).map(
+              (item, index) => (
+                <button
+                  className={`${item.className} d-none d-md-inline-block w-100 w-md-auto mb-2 mb-md-0`}
+                  key={index}
+                  onClick={() => handleType(item)}
+                  disabled={item.IsActive}
+                >
+                  {item.Title}
+                </button>
+              ),
+            )}
           <Dropdown
             className={`d-md-none flex-1 ${
               isVisible(Type) ? "hidden-arrow" : ""

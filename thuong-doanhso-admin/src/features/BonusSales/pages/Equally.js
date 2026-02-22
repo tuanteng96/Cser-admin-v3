@@ -248,6 +248,7 @@ function Equally({ OrderInfo, onSubmit, loading }) {
                         isSearchable
                         isClearable
                         menuPosition="fixed"
+                        defaultMenuIsOpen={window.top?.GlobalConfig?.Admin?.Hoahongdsnew}
                       />
                     </div>
                     {!window.top?.GlobalConfig?.Admin

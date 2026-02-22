@@ -260,13 +260,6 @@ function Divided({ OrderInfo, onSubmit, loading, onClick }) {
                     <div className="flex mb-3">
                       <div className="w-md-250px fw-bold"></div>
                       <div className="flex justify-between flex-1 gap-2">
-                        <button
-                          type="button"
-                          className="btn btn-success"
-                          onClick={onClick}
-                        >
-                          Chọn nhanh nhân viên
-                        </button>
                         <button type="submit" className="btn btn-primary">
                           Tạo mới
                         </button>
