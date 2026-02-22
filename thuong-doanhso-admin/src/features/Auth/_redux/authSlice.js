@@ -55,10 +55,10 @@ if (!process.env.NODE_ENV || process.env.NODE_ENV === "development") {
   };
 
   window.top.token =
-    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMjQ2MTAxMDE5MDAwMDEiLCJuYmYiOjE3NjYwNzUzNTcsImV4cCI6MTg1MjQ3NTM1NywiaWF0IjoxNzY2MDc1MzU3fQ.r2Bpd4j458nhWiWlwKNSScT1Ww1lxjooOcq_LcG_acg';
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMjQ2MTAxMDE5MDAwMDEiLCJuYmYiOjE3Njc4NjAwNzMsImV4cCI6MTg1NDI2MDA3MywiaWF0IjoxNzY3ODYwMDczfQ.t0IqEGueTW_MFKmXVOh00di2hz8bV96m4OgQX3aI7pE";
 
   window.top.OrderBonus23Info = {
-    OrderID: 60553,
+    OrderID: 61218,
     Order: {
       //Status: "finish",
       //AdminAction: "TANG_DH_KET_THUC_NO",
@@ -98,6 +98,7 @@ if (!process.env.NODE_ENV || process.env.NODE_ENV === "development") {
           Value: "3.5",
         },
       },
+      Hoahongdsnew: true
     },
   };
 }

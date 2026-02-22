@@ -1,5 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom';
+import './tailwind.css';
 import './index.scss';
 import "./_assets/plugins/keenthemes-icons/font/ki.css";
 import App from './app/App';

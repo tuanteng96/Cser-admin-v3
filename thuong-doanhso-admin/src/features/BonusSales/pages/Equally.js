@@ -14,6 +14,7 @@ import ConditionsHelpers from "../../../helpers/ConditionsHelpers";
 import Text from "react-texty";
 
 import "react-texty/styles.css";
+import { formatVND } from "../../../helpers/FormatHelpers";
 
 function Equally({ OrderInfo, onSubmit, loading }) {
   const [initialValues, setInitialValues] = useState({ equally: [] });
@@ -59,7 +60,7 @@ function Equally({ OrderInfo, onSubmit, loading }) {
 
       if (Salary < 100) {
         return Math.round(
-          (item.gia_tri_thanh_toan_thuc_te * Salary * (user.Value / 100)) / 100
+          (item.gia_tri_thanh_toan_thuc_te * Salary * (user.Value / 100)) / 100,
         );
       }
 
@@ -67,7 +68,7 @@ function Equally({ OrderInfo, onSubmit, loading }) {
         ((((item.gia_tri_thanh_toan_thuc_te * Salary) / item.ToPay) *
           user.Value) /
           100) *
-          item.Qty
+          item.Qty,
       );
     }
 
@@ -79,13 +80,13 @@ function Equally({ OrderInfo, onSubmit, loading }) {
               item.Qty) /
               item.ToPay) *
               user.Value) /
-              100
+              100,
           )
         : Math.round(
             ((item.prodBonus.BonusSale / 100) *
               item.gia_tri_thanh_toan_thuc_te *
               user.Value) /
-              100
+              100,
           );
     }
 
@@ -96,13 +97,13 @@ function Equally({ OrderInfo, onSubmit, loading }) {
             item.Qty) /
             item.ToPay) *
             user.Value) /
-            100
+            100,
         )
       : Math.round(
           (user.Value *
             item.gia_tri_thanh_toan_thuc_te *
             (item.prodBonus.BonusSale2 / 100)) /
-            100
+            100,
         );
   };
 
@@ -148,7 +149,7 @@ function Equally({ OrderInfo, onSubmit, loading }) {
                 ?.ProdTitle &&
             x.Product.ProdTitle !==
               window.top?.GlobalConfig?.Admin?.cai_dat_phi?.PHIQUETTHE
-                ?.ProdTitle
+                ?.ProdTitle,
         );
       }
       setInitialValues({ equally: newArr });
@@ -199,7 +200,7 @@ function Equally({ OrderInfo, onSubmit, loading }) {
                               window.top?.toastr?.error(
                                 "",
                                 `Chỉ có thể chọn tối đa ${window.top?.GlobalConfig?.Admin?.so_luong_nv_buoi_dv} nhân viên.`,
-                                { timeOut: 800 }
+                                { timeOut: 800 },
                               );
 
                               return;
@@ -230,13 +231,13 @@ function Equally({ OrderInfo, onSubmit, loading }) {
                             const indexType = TypeStaff.findIndex(
                               (o) =>
                                 o.value ===
-                                option[option.length - 1].loai_hoa_hong
+                                option[option.length - 1].loai_hoa_hong,
                             );
                             if (indexType > -1) {
                               setFieldValue(
                                 `Type`,
                                 TypeStaff[indexType],
-                                false
+                                false,
                               );
                             } else {
                               setFieldValue(`Type`, TypeStaff[0], false);
@@ -305,7 +306,7 @@ function Equally({ OrderInfo, onSubmit, loading }) {
                                       val.floatValue
                                         ? val.floatValue
                                         : val.value,
-                                      false
+                                      false,
                                     );
                                   }}
                                   onBlur={handleBlur}
@@ -358,6 +359,48 @@ function Equally({ OrderInfo, onSubmit, loading }) {
             {(formikProps) => {
               const { values, handleBlur, setFieldValue } = formikProps;
 
+              const parseMoneyValue = (value) => {
+                if (typeof value === "number") return value;
+                const cleaned = String(value ?? "")
+                  .replace(/\s/g, "")
+                  .replace(/[^\d,.-]/g, "")
+                  .replace(/\./g, "")
+                  .replace(/,/g, ".");
+                const parsed = Number(cleaned);
+                return Number.isFinite(parsed) ? parsed : 0;
+              };
+              const getTotalByUser = (fieldName) => {
+                const totals = new Map();
+                (values?.equally || []).forEach((item) => {
+                  (item?.[fieldName] || []).forEach((sub) => {
+                    const rawUserId = sub?.Staff?.ID ?? sub?.UserID;
+                    const userKey =
+                      rawUserId !== undefined &&
+                      rawUserId !== null &&
+                      rawUserId !== ""
+                        ? `id:${String(rawUserId)}`
+                        : `row:${sub?.Staff?.Fn || "unknown"}`;
+                    const fullName = sub?.Staff?.Fn || "Chưa xác định";
+                    const value = parseMoneyValue(sub?.Value);
+                    const prev = totals.get(userKey) || {
+                      fullName,
+                      total: 0,
+                    };
+                    totals.set(userKey, {
+                      ...prev,
+                      fullName: prev.fullName || fullName,
+                      total: prev.total + value,
+                    });
+                  });
+                });
+                return Array.from(totals.values()).sort(
+                  (a, b) => b.total - a.total,
+                );
+              };
+
+              const hoaHongTotalByUser = getTotalByUser("Hoa_Hong");
+              const doanhSoTotalByUser = getTotalByUser("Doanh_So");
+
               return (
                 <Form className="overflow-auto">
                   <div className="d-md-none">
@@ -397,14 +440,14 @@ function Equally({ OrderInfo, onSubmit, loading }) {
                                           val.floatValue
                                             ? val.floatValue
                                             : val.value,
-                                          false
+                                          false,
                                         );
                                       }}
                                       onBlur={handleBlur}
                                       disabled={
                                         ConditionsHelpers.isDisabledSalesSommission(
                                           sub,
-                                          adminTools_byStock?.hasRight
+                                          adminTools_byStock?.hasRight,
                                         ) || isHiddenPrice
                                       }
                                     />
@@ -445,14 +488,14 @@ function Equally({ OrderInfo, onSubmit, loading }) {
                                           val.floatValue
                                             ? val.floatValue
                                             : val.value,
-                                          false
+                                          false,
                                         );
                                       }}
                                       onBlur={handleBlur}
                                       disabled={
                                         ConditionsHelpers.isDisabledSalesSommission(
                                           sub,
-                                          adminTools_byStock?.hasRight
+                                          adminTools_byStock?.hasRight,
                                         ) || isHiddenPrice
                                       }
                                     />
@@ -464,13 +507,13 @@ function Equally({ OrderInfo, onSubmit, loading }) {
                                         setFieldValue(
                                           `equally[${index}].Doanh_So[${idx}].Type`,
                                           option,
-                                          false
+                                          false,
                                         );
                                       }}
                                       disabled={
                                         ConditionsHelpers.isDisabledSalesSommission(
                                           sub,
-                                          adminTools_byStock?.hasRight
+                                          adminTools_byStock?.hasRight,
                                         ) || isHiddenPrice
                                       }
                                     />
@@ -487,7 +530,12 @@ function Equally({ OrderInfo, onSubmit, loading }) {
                     <Table bordered responsive>
                       <thead>
                         <tr>
-                          <th className="w-20 min-w-250px">Sản phẩm</th>
+                          <th
+                            className="w-20 align-middle min-w-250px"
+                            rowSpan={2}
+                          >
+                            Sản phẩm
+                          </th>
                           <th className="w-40 text-center min-w-250px">
                             Hoa hồng
                           </th>
@@ -503,6 +551,66 @@ function Equally({ OrderInfo, onSubmit, loading }) {
                             Doanh số
                           </th>
                         </tr>
+                        <tr>
+                          <th>
+                            <div
+                              style={{
+                                display: "flex",
+                                gap: "10px",
+                                flexWrap: "wrap",
+                              }}
+                            >
+                              {hoaHongTotalByUser.length > 0 ? (
+                                hoaHongTotalByUser.map((x, idx) => (
+                                  <span
+                                    key={`hh-total-${x.fullName}-${idx}`}
+                                    className="px-2 py-1 font-medium rounded d-inline-block"
+                                    style={{
+                                      color: "#187DE4",
+                                      background: "#E1F0FF",
+                                      border: "1px solid #B8D9FF",
+                                    }}
+                                  >
+                                    {x.fullName} ({formatVND(x.total)})
+                                  </span>
+                                ))
+                              ) : (
+                                <span className="text-muted font-size-sm">
+                                  Không có dữ liệu
+                                </span>
+                              )}
+                            </div>
+                          </th>
+                          <th>
+                            <div
+                              style={{
+                                display: "flex",
+                                gap: "10px",
+                                flexWrap: "wrap",
+                              }}
+                            >
+                              {doanhSoTotalByUser.length > 0 ? (
+                                doanhSoTotalByUser.map((x, idx) => (
+                                  <span
+                                    key={`ds-total-${x.fullName}-${idx}`}
+                                    className="px-2 py-1 font-medium rounded d-inline-block"
+                                    style={{
+                                      color: "#0E7490",
+                                      background: "#ECFEFF",
+                                      border: "1px solid #99F6E4",
+                                    }}
+                                  >
+                                    {x.fullName} ({formatVND(x.total)})
+                                  </span>
+                                ))
+                              ) : (
+                                <span className="text-muted font-size-sm">
+                                  Không có dữ liệu
+                                </span>
+                              )}
+                            </div>
+                          </th>
+                        </tr>
                       </thead>
                       <tbody>
                         {values.equally.map((item, index) => (
@@ -516,39 +624,43 @@ function Equally({ OrderInfo, onSubmit, loading }) {
                                 render={(arrayHelpers) =>
                                   item.Hoa_Hong.map((sub, idx) => (
                                     <div
-                                      className="my-2 d-flex align-items-center"
+                                      className="gap-3 my-2 d-flex align-items-center"
                                       key={idx}
                                     >
-                                      <Text className="cursor-pointer text-truncate font-weight-boldest w-140px pe-3">
-                                        {sub.Staff.Fn}
-                                      </Text>
-                                      <NumberFormat
-                                        type={
-                                          isHiddenPrice ? "password" : "text"
-                                        }
-                                        allowNegative
-                                        name={`equally[${index}].Hoa_Hong[${idx}].Value`}
-                                        placeholder={"Nhập giá trị"}
-                                        className={`form-control flex-1`}
-                                        isNumericString={true}
-                                        thousandSeparator={true}
-                                        value={sub.Value}
-                                        onValueChange={(val) => {
-                                          setFieldValue(
-                                            `equally[${index}].Hoa_Hong[${idx}].Value`,
-                                            val.floatValue
-                                              ? val.floatValue
-                                              : val.value
-                                          );
-                                        }}
-                                        onBlur={handleBlur}
-                                        disabled={
-                                          ConditionsHelpers.isDisabledSalesSommission(
-                                            sub,
-                                            adminTools_byStock?.hasRight
-                                          ) || isHiddenPrice
-                                        }
-                                      />
+                                      <div className="!flex-1">
+                                        <Text className="!mb-1 cursor-pointer text-truncate font-medium w-100">
+                                          {sub.Staff.Fn}
+                                        </Text>
+                                      </div>
+                                      <div className="w-[150px]">
+                                        <NumberFormat
+                                          type={
+                                            isHiddenPrice ? "password" : "text"
+                                          }
+                                          allowNegative
+                                          name={`equally[${index}].Hoa_Hong[${idx}].Value`}
+                                          placeholder={"Nhập giá trị"}
+                                          className={`form-control`}
+                                          isNumericString={true}
+                                          thousandSeparator={true}
+                                          value={sub.Value}
+                                          onValueChange={(val) => {
+                                            setFieldValue(
+                                              `equally[${index}].Hoa_Hong[${idx}].Value`,
+                                              val.floatValue
+                                                ? val.floatValue
+                                                : val.value,
+                                            );
+                                          }}
+                                          onBlur={handleBlur}
+                                          disabled={
+                                            ConditionsHelpers.isDisabledSalesSommission(
+                                              sub,
+                                              adminTools_byStock?.hasRight,
+                                            ) || isHiddenPrice
+                                          }
+                                        />
+                                      </div>
                                     </div>
                                   ))
                                 }
@@ -560,38 +672,43 @@ function Equally({ OrderInfo, onSubmit, loading }) {
                                 render={(arrayHelpers) =>
                                   item.Doanh_So.map((sub, idx) => (
                                     <div
-                                      className="my-2 d-flex align-items-center"
+                                      className="gap-3 my-2 d-flex align-items-center"
                                       key={idx}
                                     >
-                                      <Text className="cursor-pointer text-truncate font-weight-boldest w-140px pe-3">
-                                        {sub.Staff.Fn}
-                                      </Text>
-                                      <NumberFormat
-                                        type={
-                                          isHiddenPrice ? "password" : "text"
-                                        }
-                                        allowNegative
-                                        name={`equally[${index}].Doanh_So[${idx}].Value`}
-                                        placeholder={"Nhập giá trị"}
-                                        className={`form-control flex-1`}
-                                        isNumericString={true}
-                                        thousandSeparator={true}
-                                        value={sub.Value}
-                                        onValueChange={(val) => {
-                                          setFieldValue(
-                                            `equally[${index}].Doanh_So[${idx}].Value`,
-                                            val.floatValue
-                                          );
-                                        }}
-                                        //onBlur={handleBlur}
-                                        disabled={
-                                          ConditionsHelpers.isDisabledSalesSommission(
-                                            sub,
-                                            adminTools_byStock?.hasRight
-                                          ) || isHiddenPrice
-                                        }
-                                      />
+                                      <div className="!flex-1">
+                                        <Text className="!mb-1 cursor-pointer text-truncate font-medium w-100">
+                                          {sub.Staff.Fn}
+                                        </Text>
+                                      </div>
+                                      <div className="w-[150px]">
+                                        <NumberFormat
+                                          type={
+                                            isHiddenPrice ? "password" : "text"
+                                          }
+                                          allowNegative
+                                          name={`equally[${index}].Doanh_So[${idx}].Value`}
+                                          placeholder={"Nhập giá trị"}
+                                          className={`form-control`}
+                                          isNumericString={true}
+                                          thousandSeparator={true}
+                                          value={sub.Value}
+                                          onValueChange={(val) => {
+                                            setFieldValue(
+                                              `equally[${index}].Doanh_So[${idx}].Value`,
+                                              val.floatValue,
+                                            );
+                                          }}
+                                          //onBlur={handleBlur}
+                                          disabled={
+                                            ConditionsHelpers.isDisabledSalesSommission(
+                                              sub,
+                                              adminTools_byStock?.hasRight,
+                                            ) || isHiddenPrice
+                                          }
+                                        />
+                                      </div>
                                       <SelectType
+                                        className="select-control w-[145px]"
                                         name={`equally[${index}].Doanh_So[${idx}].Type`}
                                         value={sub.Type}
                                         placeholder="Chọn loại"
@@ -599,7 +716,7 @@ function Equally({ OrderInfo, onSubmit, loading }) {
                                           setFieldValue(
                                             `equally[${index}].Doanh_So[${idx}].Type`,
                                             option,
-                                            false
+                                            false,
                                           );
                                         }}
                                       />

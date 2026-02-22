@@ -9,6 +9,7 @@ import AutoBouns from "./pages/AutoBouns";
 import { Dropdown } from "react-bootstrap";
 import EquallyMuti from "./pages/EquallyMuti";
 import { useRoles } from "../../helpers/useRoles";
+import CreateBonus from "./pages/CreateBonus";
 
 const isVisible = (Type) => {
   return Type.some((item) => item.Visible);
@@ -31,19 +32,32 @@ const BonusSales = () => {
   const { adminTools_byStock } = useRoles(["adminTools_byStock"]);
 
   const [Type, setType] = useState([
+    // {
+    //   ID: -1,
+    //   Name: "CreateBonus",
+    //   Title: "Tạo mới thưởng hoa hồng, doanh số",
+    //   Visible: false,
+    //   IsActive: false,
+    //   Hide: false,
+    //   className: "btn btn-primary",
+    // },
     {
       ID: 1,
       Name: "Equally",
-      Title: "Áp dụng 1 hoặc nhiều NV",
+      Title: window.top?.GlobalConfig?.Admin?.Hoahongdsnew
+        ? "Chọn nhanh nhân viên"
+        : "Áp dụng 1 hoặc nhiều NV",
       Visible: false,
       IsActive: false,
-      Hide: false,
+      Hide: window.top?.GlobalConfig?.Admin?.Hoahongdsnew,
       className: "btn btn-primary",
     },
     {
       ID: 2,
       Name: "Divided",
-      Title: "Áp dụng nhiều NV mỗi người 1 SP",
+      Title: window.top?.GlobalConfig?.Admin?.Hoahongdsnew
+        ? "Thêm mới"
+        : "Áp dụng nhiều NV mỗi người 1 SP",
       Visible: false,
       IsActive: false,
       Hide: false,
@@ -71,6 +85,7 @@ const BonusSales = () => {
     },
   ]);
 
+  const [isLoading, setIsLoading] = useState(false);
   const [loading, setLoading] = useState({
     divided: false,
     advanced: false,
@@ -88,7 +103,7 @@ const BonusSales = () => {
     const { hoa_hong, doanh_so, oiItems } = OrderInfo;
     if (hoa_hong && doanh_so && oiItems) {
       const isItem = oiItems.some(
-        (item) => item.gia_tri_doanh_so > 0 || item.gia_tri_thanh_toan
+        (item) => item.gia_tri_doanh_so > 0 || item.gia_tri_thanh_toan,
       );
 
       if (isItem && (hoa_hong.length > 0 || doanh_so.length > 0)) {
@@ -102,6 +117,7 @@ const BonusSales = () => {
   }, [OrderInfo]);
 
   const getInfoOrder = (callback) => {
+    setIsLoading(true);
     let dataPost = {
       OrderID,
     };
@@ -145,9 +161,19 @@ const BonusSales = () => {
         };
 
         setOrderInfo(newData);
+
+        if (
+          (newData?.doanh_so?.length === 0 ||
+            newData?.hoa_hong?.length === 0) &&
+          window.top?.GlobalConfig?.Admin?.Hoahongdsnew
+        ) {
+          handleType(Type[1]);
+        }
+        setIsLoading(false);
         callback && callback();
       })
       .catch((error) => {
+        setIsLoading(false);
         console.log(error);
       });
   };
@@ -158,7 +184,7 @@ const BonusSales = () => {
         ...o,
         Visible: o.ID === item.ID ? o.Visible : !o.Visible,
         IsActive: o.ID === item.ID ? !o.IsActive : o.Visible,
-      }))
+      })),
     );
   };
 
@@ -181,7 +207,11 @@ const BonusSales = () => {
         ...o,
         Visible: false,
         IsActive: false,
-      }))
+        Hide:
+          o.Name === "Equally" && window.top?.GlobalConfig?.Admin?.Hoahongdsnew
+            ? true
+            : o.Hide,
+      })),
     );
   };
 
@@ -197,7 +227,7 @@ const BonusSales = () => {
     }));
     const Hoa_Hong = [].concat.apply(
       [],
-      equally && equally.length > 0 ? equally.map((item) => item.Hoa_Hong) : []
+      equally && equally.length > 0 ? equally.map((item) => item.Hoa_Hong) : [],
     );
     let Doanh_So = [];
     if (window.top?.GlobalConfig?.Admin?.thuong_ds_theo_loai) {
@@ -206,7 +236,7 @@ const BonusSales = () => {
           [],
           equally && equally.length > 0
             ? equally.map((item) => item.Doanh_So)
-            : []
+            : [],
         )
         .map((x) => ({ ...x, Type: x.Type ? x.Type.value : "" }));
     } else {
@@ -214,7 +244,7 @@ const BonusSales = () => {
         [],
         equally && equally.length > 0
           ? equally.map((item) => item.Doanh_So)
-          : []
+          : [],
       );
     }
     const dataSubmit = {
@@ -261,11 +291,11 @@ const BonusSales = () => {
     }));
     const Hoa_Hong = [].concat.apply(
       [],
-      divided && divided.length > 0 ? divided.map((item) => item.Hoa_Hong) : []
+      divided && divided.length > 0 ? divided.map((item) => item.Hoa_Hong) : [],
     );
     const Doanh_So = [].concat.apply(
       [],
-      divided && divided.length > 0 ? divided.map((item) => item.Doanh_So) : []
+      divided && divided.length > 0 ? divided.map((item) => item.Doanh_So) : [],
     );
     const dataSubmit = {
       OrderID: OrderID,
@@ -313,13 +343,13 @@ const BonusSales = () => {
       [],
       AutoBouns && AutoBouns.length > 0
         ? AutoBouns.map((item) => item.Hoa_Hong)
-        : []
+        : [],
     );
     const Doanh_So = [].concat.apply(
       [],
       AutoBouns && AutoBouns.length > 0
         ? AutoBouns.map((item) => item.Doanh_So)
-        : []
+        : [],
     );
     const dataSubmit = {
       OrderID: OrderID,
@@ -369,7 +399,7 @@ const BonusSales = () => {
         typeof item === "object" &&
         item.Product?.ID &&
         item.Value &&
-        item.Staff?.ID
+        item.Staff?.ID,
     );
     const Hoa_hong = newData
       .filter((item) => item.Type.value === "hoa_hong")
@@ -427,13 +457,13 @@ const BonusSales = () => {
       [],
       BounsSalesIn && BounsSalesIn.length > 0
         ? BounsSalesIn.map((item) => item.Hoa_Hong)
-        : []
+        : [],
     );
     const Doanh_So = [].concat.apply(
       [],
       BounsSalesIn && BounsSalesIn.length > 0
         ? BounsSalesIn.map((item) => item.Doanh_So)
-        : []
+        : [],
     );
     const dataSubmit = {
       OrderID: OrderID,
@@ -475,9 +505,9 @@ const BonusSales = () => {
   };
 
   return (
-    <div className="p-4 container-fluid">
+    <div className="flex flex-col w-full h-full">
       {!hideButton && (
-        <div className="mb-3 d-flex">
+        <div className="d-flex p-3.5">
           {isVisible(Type) && (
             <button
               className="mb-2 btn btn-secondary me-2 mb-sm-0"
@@ -497,7 +527,7 @@ const BonusSales = () => {
               >
                 {item.Title}
               </button>
-            )
+            ),
           )}
           <Dropdown
             className={`d-md-none flex-1 ${
@@ -518,7 +548,7 @@ const BonusSales = () => {
                     <Dropdown.Item key={index} onClick={() => handleType(item)}>
                       {item.Title}
                     </Dropdown.Item>
-                  )
+                  ),
                 )}
               </Dropdown.Menu>
             )}
@@ -526,24 +556,27 @@ const BonusSales = () => {
         </div>
       )}
       {!isVisible(Type) && (
-        <BounsSalesIn
-          OrderInfo={OrderInfo}
-          onSubmit={onSubmitUpdate}
-          onRefresh={getInfoOrder}
-          loading={loading.salesin}
-          setLoading={() =>
-            setLoading((prevState) => ({
-              ...prevState,
-              salesin: true,
-            }))
-          }
-        />
+        <div className="px-3.5 pb-3.5">
+          <BounsSalesIn
+            isLoading={isLoading}
+            OrderInfo={OrderInfo}
+            onSubmit={onSubmitUpdate}
+            onRefresh={getInfoOrder}
+            loading={loading.salesin}
+            setLoading={() =>
+              setLoading((prevState) => ({
+                ...prevState,
+                salesin: true,
+              }))
+            }
+          />
+        </div>
       )}
 
       {isVisible(Type) && (
         <Fragment>
           {getNameActive().Name === "Equally" && (
-            <>
+            <div className="px-3.5 pb-3.5">
               {window.top?.GlobalConfig?.Admin?.hoa_hong_dac_biet ? (
                 <EquallyMuti
                   OrderInfo={OrderInfo}
@@ -557,28 +590,47 @@ const BonusSales = () => {
                   onSubmit={onSubmitEqually}
                 />
               )}
-            </>
+            </div>
           )}
           {getNameActive().Name === "Divided" && (
-            <Divided
-              OrderInfo={OrderInfo}
-              loading={loading}
-              onSubmit={onSubmitDivided}
-            />
+            <div className="px-3.5 pb-3.5">
+              <Divided
+                OrderInfo={OrderInfo}
+                loading={loading}
+                onSubmit={onSubmitDivided}
+                onClick={() => {
+                  setType((prevState) =>
+                    prevState.map((o) => ({
+                      ...o,
+                      Visible: o.Name === "Equally" ? false : true,
+                      IsActive: o.Name === "Equally" ? !o.IsActive : o.Visible,
+                      Hide: o.Name === "Equally" ? false : o.Hide,
+                    })),
+                  );
+                }}
+              />
+            </div>
           )}
           {getNameActive().Name === "Advanced" && (
-            <Advanced
-              OrderInfo={OrderInfo}
-              loading={loading}
-              onSubmit={onSubmitAdvanced}
-            />
+            <div className="px-3.5 pb-3.5">
+              <Advanced
+                OrderInfo={OrderInfo}
+                loading={loading}
+                onSubmit={onSubmitAdvanced}
+              />
+            </div>
           )}
           {getNameActive().Name === "AutoBouns" && (
-            <AutoBouns
-              OrderInfo={OrderInfo}
-              loading={loading}
-              onSubmit={onSubmitAutoBouns}
-            />
+            <div className="px-3.5 pb-3.5">
+              <AutoBouns
+                OrderInfo={OrderInfo}
+                loading={loading}
+                onSubmit={onSubmitAutoBouns}
+              />
+            </div>
+          )}
+          {getNameActive().Name === "CreateBonus" && (
+            <CreateBonus OrderInfo={OrderInfo} loading={loading} />
           )}
         </Fragment>
       )}
