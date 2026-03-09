@@ -122,6 +122,7 @@ function DateTime({ formikProps, BookSet, ListStocks }) {
       })
       .catch(error => console.log(error))
   }
+  
   const getListChoose = DateChoose => {
     const { TimeNext } = window?.top?.GlobalConfig?.APP?.Booking
 

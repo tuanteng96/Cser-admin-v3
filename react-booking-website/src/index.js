@@ -9,7 +9,8 @@ import * as _redux from './api/configs'
 import http from './api/configs/http'
 import { SplashScreenProvider } from './layout/_core/SplashScreen'
 
-import "./locales"
+import './locales'
+import { QueryClient, QueryClientProvider } from 'react-query'
 
 /**
  * Base URL of the website.
@@ -22,12 +23,24 @@ _redux.setupAxios(http, store)
 
 const root = ReactDOM.createRoot(document.getElementById('root'))
 
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      refetchOnWindowFocus: false
+      //refetchOnReconnect: false,
+      //refetchOnMount: false,
+    }
+  }
+})
+
 root.render(
   <React.StrictMode>
     <SplashScreenProvider>
-      <BrowserRouter>
-        <App store={store} basename={PUBLIC_URL} />
-      </BrowserRouter>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <App store={store} basename={PUBLIC_URL} />
+        </BrowserRouter>
+      </QueryClientProvider>
     </SplashScreenProvider>
   </React.StrictMode>
 )

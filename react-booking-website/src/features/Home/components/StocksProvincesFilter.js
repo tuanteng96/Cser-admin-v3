@@ -145,7 +145,9 @@ function StocksProvincesFilter({
           >
             <div className="flex flex-col h-full">
               <div className="flex justify-between items-center border-b px-[16px] py-[10px] mb-[16px]">
-                <div className="font-semibold text-[16px]">{t("booking.CHON_CO_SO")}</div>
+                <div className="font-semibold text-[16px]">
+                  {t('booking.CHON_CO_SO')}
+                </div>
                 <div onClick={onClose}>
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
@@ -169,12 +171,12 @@ function StocksProvincesFilter({
                     isClearable
                     className="select-control"
                     classNamePrefix="select"
-                    placeholder={t("booking.TINH_TP")}
+                    placeholder={t('booking.TINH_TP')}
                     value={ActiveProvinces}
                     options={ProvincesList || []}
-                    label={t("booking.CHON_TINH_TP")}
+                    label={t('booking.CHON_TINH_TP')}
                     onChange={val => setActiveProvinces(val)}
-                    noOptionsMessage={() => t("booking.KHONG_CO_DU_LIEU")}
+                    noOptionsMessage={() => t('booking.KHONG_CO_DU_LIEU')}
                   />
                 </div>
                 <div>
@@ -182,13 +184,13 @@ function StocksProvincesFilter({
                     isClearable
                     className="select-control"
                     classNamePrefix="select"
-                    placeholder={t("booking.QUAN_HUYEN")}
+                    placeholder={t('booking.QUAN_HUYEN')}
                     value={ActiveDistricts}
                     options={ActiveProvinces?.Districts || []}
-                    label={t("booking.CHON_QUAN_HUYEN")}
+                    label={t('booking.CHON_QUAN_HUYEN')}
                     onChange={val => setActiveDistricts(val)}
                     isDisabled={!ActiveProvinces}
-                    noOptionsMessage={() => t("booking.KHONG_CO_DU_LIEU")}
+                    noOptionsMessage={() => t('booking.KHONG_CO_DU_LIEU')}
                   />
                 </div>
               </div>

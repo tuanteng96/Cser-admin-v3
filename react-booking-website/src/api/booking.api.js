@@ -19,6 +19,43 @@ const bookingApi = {
   },
   getConfigName: name => {
     return http.get(`/api/v3/config?cmd=getnames&names=${name}&ignore_root=1`)
+  },
+  getSheduleOsMin: ({ data }) =>
+    http.post(`/api/v3/OS25@Min`, JSON.stringify(data), {
+      // headers: {
+      //   Authorization: `Bearer ${token}`
+      // }
+    }),
+  getSheduleClassList: ({ data, Token = '' }) => {
+    return http.post(`/api/v3/OSC@ClassList`, JSON.stringify(data), {
+      headers: {
+        Authorization: `Bearer ${Token}`
+      }
+    })
+  },
+  getSheduleOsList: ({ data, Token = '' }) => {
+    return http.post(`/api/v3/OSC@ClassMemberList`, JSON.stringify(data), {
+      headers: {
+        Authorization: `Bearer ${Token}`
+      }
+    })
+  },
+  addEditSheduleOs: ({ data, Token = '' }) => {
+    return http.post(`/api/v3/OSC@ClassMemberEDIT`, JSON.stringify(data), {
+      headers: {
+        Authorization: `Bearer ${Token}`
+      }
+    })
+  },
+  addEditSheduleUpdateOs: ({ data, Token = '' }) => {
+    return http.post(`/api/v3/OS25@UpdateList`, JSON.stringify(data), {
+      headers: {
+        Authorization: `Bearer ${Token}`
+      }
+    })
+  },
+  bookContact: data => {
+    return http.post('/api/v3/contact23@send', JSON.stringify(data))
   }
 }
 

@@ -425,3 +425,12 @@
   color: #718096;
   font-size: 18px;
 }
+
+
+.react-datepicker__day--disabled, 
+.react-datepicker__month-text--disabled, 
+.react-datepicker__quarter-text--disabled, 
+.react-datepicker__year-text--disabled {
+    cursor: default !important;
+    color: #ccc !important;
+}

@@ -39,11 +39,13 @@ function ListStocks({ formikProps, ListStocks, loading }) {
 
   return (
     <div className="bg-white mt-3px pt-15px pl-15px pr-15px pb-5px location">
-      <div className="fw-700 text-uppercase mb-10px">{t('booking.CHON_CO_SO')}</div>
+      <div className="fw-700 text-uppercase mb-10px">
+        {t('booking.CHON_CO_SO')}
+      </div>
       <div className="p-0 container-fluid">
         {!loading && (
           <>
-            {window?.GlobalConfig?.APP?.ByProvince && (
+            {window?.top?.GlobalConfig?.APP?.ByProvince && (
               <div className="mb-8px">
                 {values.StockID ? (
                   <div>
@@ -58,7 +60,11 @@ function ListStocks({ formikProps, ListStocks, loading }) {
                   className="cursor-pointer text-primary mt-2px text-underline"
                   onClick={() => setVisible(true)}
                 >
-                  {values.StockID ? <>{t('booking.THAY_DOI_CO_SO')}?</> : <>{t('booking.CHON_CO_SO')}?</>}
+                  {values.StockID ? (
+                    <>{t('booking.THAY_DOI_CO_SO')}?</>
+                  ) : (
+                    <>{t('booking.CHON_CO_SO')}?</>
+                  )}
                 </div>
 
                 {errors.StockID && touched.StockID && (
@@ -79,7 +85,7 @@ function ListStocks({ formikProps, ListStocks, loading }) {
                 />
               </div>
             )}
-            {!window?.GlobalConfig?.APP?.ByProvince && (
+            {!window?.top?.GlobalConfig?.APP?.ByProvince && (
               <div className="row mx--6px">
                 {ListStocks &&
                   ListStocks.map((item, index) => (
