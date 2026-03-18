@@ -1390,6 +1390,18 @@ function TimekeepingHome(props) {
 
           let newInfo = { ...(WorkTrack?.Info || {}) }
 
+          newInfo['Ratio'] = {
+            CreateDate: moment().format('HH:mm DD/MM/YYYY'),
+            workDays:
+              newInfo?.CountWork && newInfo?.CountWork !== ''
+                ? newInfo?.CountWork
+                : '',
+            TimekeepingTypeValue: newInfo?.TimekeepingTypeValue || '',
+            TimekeepingTypeValueOut:
+              newInfo?.CheckOut?.TimekeepingTypeValue || '',
+            ratio
+          }
+
           if (newInfo?.CountWork) {
             newInfo['CountWork'] = Number(newInfo?.CountWork) * ratio
           }
@@ -1401,12 +1413,12 @@ function TimekeepingHome(props) {
             newInfo.CheckOut['TimekeepingTypeValue'] =
               Number(newInfo?.CheckOut?.TimekeepingTypeValue) * ratio
           }
+
           newDate.WorkTrack.Info = newInfo
           newDates.push(newDate)
         }
         newMember.Dates = newDates
       }
-
       result.push(newMember)
     }
     resetForm({ list: result })
@@ -1936,7 +1948,11 @@ function TimekeepingHome(props) {
                 </div>
                 <div className="gap-2 card-footer d-flex justify-content-end align-items-center">
                   {window.top?.GlobalConfig?.Admin?.roster && (
-                    <PickerAutoMarkOffday filters={filters} refetch={refetch} StocksList={StocksList}>
+                    <PickerAutoMarkOffday
+                      filters={filters}
+                      refetch={refetch}
+                      StocksList={StocksList}
+                    >
                       {({ open }) => (
                         <button
                           onClick={open}
@@ -1950,7 +1966,6 @@ function TimekeepingHome(props) {
                       )}
                     </PickerAutoMarkOffday>
                   )}
-
                   {adminTools_byStock?.hasRight && (
                     <PickerRatio
                       filters={filters}
