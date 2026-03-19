@@ -38,7 +38,8 @@ function PickerAutoMarkOffday({ children, filters, refetch, StocksList }) {
 
   const rosterMutation = useMutation({
     mutationFn: async body => {
-      let keyFind = window?.top?.GlobalConfig?.Admin?.roster_phep || 'AL'
+      let keyFind = window?.top?.GlobalConfig?.Admin?.roster_phep || 'AL,SL'
+      let keyFinds = keyFind.split(',')
 
       const days = getDaysOfMonth(body?.filter?.Mon)
       let list = []
@@ -88,7 +89,7 @@ function PickerAutoMarkOffday({ children, filters, refetch, StocksList }) {
                   x =>
                     x.WorkShiftType &&
                     x.WorkShiftType.length > 0 &&
-                    x.WorkShiftType.some(k => k?.Symbol === keyFind)
+                    x.WorkShiftType.some(k => keyFinds.includes(k?.Symbol))
                 )
               : []
             if (newDates && newDates.length > 0) {
@@ -149,7 +150,7 @@ function PickerAutoMarkOffday({ children, filters, refetch, StocksList }) {
         }
       },
       {
-        onSuccess: rs => {
+        onSettled: rs => {
           if (!rs || rs.length === 0) {
             window?.top?.toastr &&
               window?.top?.toastr.error(
@@ -206,7 +207,9 @@ function PickerAutoMarkOffday({ children, filters, refetch, StocksList }) {
             },
             CountWork: '',
             Desc: '',
-            Note: 'Tự động chấm công',
+            Note: `Tự động chấm công (${d.WorkShiftType.map(x => x.value).join(
+              ', '
+            )})`,
             TimekeepingType: '',
             TimekeepingTypeValue: '',
             Type: '',
@@ -217,7 +220,7 @@ function PickerAutoMarkOffday({ children, filters, refetch, StocksList }) {
         })
       }
     }
-
+    
     saveTimeKeepMutation.mutate(
       {
         edit
