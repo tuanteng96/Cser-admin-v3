@@ -191,7 +191,7 @@ function AutoBouns({ OrderInfo, onSubmit, loading }) {
                                 border: "1px solid #B8D9FF",
                               }}
                             >
-                              {x.fullName} ({formatVND(x.total)})
+                              {x.fullName} ({isHiddenPrice ? '********' : formatVND(x.total)})
                             </span>
                           ))
                         ) : (
@@ -216,7 +216,7 @@ function AutoBouns({ OrderInfo, onSubmit, loading }) {
                                 border: "1px solid #99F6E4",
                               }}
                             >
-                              {x.fullName} ({formatVND(x.total)})
+                              {x.fullName} ({isHiddenPrice ? '********' : formatVND(x.total)})
                             </span>
                           ))
                         ) : (
@@ -458,7 +458,7 @@ function AutoBouns({ OrderInfo, onSubmit, loading }) {
                                 border: "1px solid #B8D9FF",
                               }}
                             >
-                              {x.fullName} ({formatVND(x.total)})
+                              {x.fullName} ({isHiddenPrice ? '********' : formatVND(x.total)})
                             </span>
                           ))
                         ) : (
@@ -487,7 +487,7 @@ function AutoBouns({ OrderInfo, onSubmit, loading }) {
                                 border: "1px solid #99F6E4",
                               }}
                             >
-                              {x.fullName} ({formatVND(x.total)})
+                              {x.fullName} ({isHiddenPrice ? '********' : formatVND(x.total)})
                             </span>
                           ))
                         ) : (

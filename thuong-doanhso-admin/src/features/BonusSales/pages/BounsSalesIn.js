@@ -392,9 +392,6 @@ function BounsSalesIn({
                   return Number.isFinite(parsed) ? parsed : 0;
                 };
 
-                const formatAmount = (value) =>
-                  new Intl.NumberFormat("vi-VN").format(Number(value) || 0);
-
                 return dateKeys.map((dateKey) => {
                   const getTotalByUser = (fieldName) => {
                     const totals = new Map();
@@ -487,7 +484,7 @@ function BounsSalesIn({
                                       border: "1px solid #B8D9FF",
                                     }}
                                   >
-                                    {x.fullName} ({formatAmount(x.total)})
+                                    {x.fullName} ({isHiddenPrice ? '********' : formatVND(x.total)})
                                   </span>
                                 ))
                               ) : (
@@ -512,7 +509,7 @@ function BounsSalesIn({
                                       border: "1px solid #99F6E4",
                                     }}
                                   >
-                                    {x.fullName} ({formatAmount(x.total)})
+                                    {x.fullName} ({isHiddenPrice ? '********' : formatVND(x.total)})
                                   </span>
                                 ))
                               ) : (
@@ -1061,7 +1058,7 @@ function BounsSalesIn({
                                           border: "1px solid #B8D9FF",
                                         }}
                                       >
-                                        {x.fullName} ({formatVND(x.total)}đ)
+                                        {x.fullName} ({isHiddenPrice ? '********' : formatVND(x.total)})
                                       </span>
                                     ))
                                   ) : (
@@ -1090,7 +1087,7 @@ function BounsSalesIn({
                                           border: "1px solid #99F6E4",
                                         }}
                                       >
-                                        {x.fullName} ({formatVND(x.total)}đ)
+                                        {x.fullName} ({isHiddenPrice ? '********' : formatVND(x.total)})
                                       </span>
                                     ))
                                   ) : (
