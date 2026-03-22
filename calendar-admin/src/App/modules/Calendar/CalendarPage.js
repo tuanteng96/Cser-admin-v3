@@ -2992,16 +2992,16 @@ function CalendarPage(props) {
                         "d-none"}">${extendedProps?.BookCount?.Done ||
                         0}/${extendedProps?.BookCount?.Total || 0}</span></div>
                     <div class="d-flex">
-                      <div class="w-80px">${moment(
+                      <div class="${!window?.top?.GlobalConfig?.Admin?.hideEndBookCalendar ? 'w-[85px]' : 'w-[38px]'}">${moment(
                         extendedProps?.BookDate,
-                      ).format("HH:mm")} - ${moment(extendedProps?.BookDate)
+                      ).format("HH:mm")} ${!window?.top?.GlobalConfig?.Admin?.hideEndBookCalendar ? `- ${moment(extendedProps?.BookDate)
                         .add(
                           extendedProps?.RootMinutes ||
                             extendedProps?.os?.RootMinutes ||
                             60,
                           "minutes",
                         )
-                        .format("HH:mm")} </div>
+                        .format("HH:mm")}` : ``} </div>
                       <div class="flex-1 text-truncate pl-5px">(${extendedProps?.RootMinutes ||
                         extendedProps?.os?.RootMinutes ||
                         60}p) ${extendedProps?.RootTitles ? `- ${extendedProps?.RootTitles}` : ""}</div>
