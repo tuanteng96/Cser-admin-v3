@@ -1,4 +1,10 @@
-import React, { forwardRef, useEffect, useImperativeHandle, useState } from "react";
+import React, {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import resourceTimelinePlugin from "@fullcalendar/resource-timeline";
 import scrollGridPlugin from "@fullcalendar/scrollgrid";
@@ -23,6 +29,9 @@ const PickerCalendarClass = forwardRef(
     const { AuthCrStockID } = useSelector(({ Auth }) => ({
       AuthCrStockID: Auth.CrStockID,
     }));
+
+    const calendarRef = useRef(null);
+    const wrapperRef = useRef(null);
 
     const [visible, setVisible] = useState(false);
 
@@ -170,23 +179,23 @@ const PickerCalendarClass = forwardRef(
                           moment(newObj.DateFrom).set({
                             hour: moment(newObj.TimeFrom, "HH:mm").get("hour"),
                             minute: moment(newObj.TimeFrom, "HH:mm").get(
-                              "minute"
+                              "minute",
                             ),
                             second: moment(newObj.TimeFrom, "HH:mm").get(
-                              "second"
+                              "second",
                             ),
                           }),
                           moment(newObj.DateFrom).set({
                             hour: moment(newObj.TimeFrom, "HH:mm").get("hour"),
                             minute: moment(newObj.TimeFrom, "HH:mm").get(
-                              "minute"
+                              "minute",
                             ),
                             second: moment(newObj.TimeFrom, "HH:mm").get(
-                              "second"
+                              "second",
                             ),
                           }),
                           null,
-                          "[]"
+                          "[]",
                         )
                       );
                     });
@@ -206,7 +215,22 @@ const PickerCalendarClass = forwardRef(
                     }
                     newObj.ClassInfo = Items[index];
                   }
-                  Events.push(newObj);
+
+                  if (moment(newObj.DateFrom).isBefore(moment(), "day")) {
+                    if (index > -1) {
+                      Events.push(newObj);
+                    } else {
+                      //Ngày dự kiến đã qua nếu lop_hoc_an_ngay_du_kien = true
+                      if (
+                        !window?.top?.GlobalConfig?.Admin
+                          ?.lop_hoc_an_ngay_du_kien
+                      ) {
+                        Events.push(newObj);
+                      }
+                    }
+                  } else {
+                    Events.push(newObj);
+                  }
                 }
               }
             }
@@ -217,6 +241,79 @@ const PickerCalendarClass = forwardRef(
       enabled: visible && Boolean(filters.CrDate),
       keepPreviousData: true,
     });
+
+    const animateVerticalScroll = (elements, to, duration = 500) => {
+      const scrollers = elements.filter(Boolean);
+      if (!scrollers.length) return;
+
+      const starts = scrollers.map((el) => el.scrollTop);
+      const changes = scrollers.map((el, i) => to - starts[i]);
+      const startTime = performance.now();
+
+      const easeInOutCubic = (t) =>
+        t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+      const step = (now) => {
+        const progress = Math.min((now - startTime) / duration, 1);
+        const eased = easeInOutCubic(progress);
+
+        scrollers.forEach((el, i) => {
+          el.scrollTop = starts[i] + changes[i] * eased;
+        });
+
+        if (progress < 1) requestAnimationFrame(step);
+      };
+
+      requestAnimationFrame(step);
+    };
+
+    const getScrollTopToShowTarget = (scroller, target, padding = 12) => {
+      const scrollerRect = scroller.getBoundingClientRect();
+      const targetRect = target.getBoundingClientRect();
+
+      const nextScrollTop =
+        targetRect.top - scrollerRect.top + scroller.scrollTop - padding;
+
+      const maxScrollTop = scroller.scrollHeight - scroller.clientHeight;
+
+      return Math.max(0, Math.min(nextScrollTop, maxScrollTop));
+    };
+
+    useEffect(() => {
+      if (!visible || !data?.Resources?.length) return;
+
+      const timer = setTimeout(() => {
+        const root = wrapperRef.current;
+        if (!root) return;
+
+        const today = moment(filters.CrDate).format("YYYY-MM-DD");
+        const resourceToday = data.Resources.find(
+          (x) => x.Day === today || x?.extendedProps?.Day === today,
+        );
+
+        if (!resourceToday?.id) return;
+
+        const targetCell = root.querySelector(
+          `[data-resource-id="${resourceToday.id}"][data-resource-field="Class"]`,
+        );
+
+        if (!targetCell) return;
+
+        const verticalScrollers = [
+          ...root.querySelectorAll(".fc-scroller"),
+        ].filter((el) => el.scrollHeight > el.clientHeight);
+
+        if (!verticalScrollers.length) return;
+
+        const leftScroller =
+          targetCell.closest(".fc-scroller") || verticalScrollers[0];
+        const nextTop = getScrollTopToShowTarget(leftScroller, targetCell);
+
+        animateVerticalScroll(verticalScrollers, nextTop, 600);
+      }, 200);
+
+      return () => clearTimeout(timer);
+    }, [visible, data?.Resources]);
 
     const addMutation = useMutation({
       mutationFn: async (body) => {
@@ -451,7 +548,10 @@ const PickerCalendarClass = forwardRef(
                   }}
                 </Formik>
               </div>
-              <div className="relative p-4 grow [&>*]:h-full lg:h-[calc(100%-73px)]">
+              <div
+                className="relative p-4 grow [&>*]:h-full lg:h-[calc(100%-73px)]"
+                ref={wrapperRef}
+              >
                 <PickerClassManage
                   TimeOpen={TimeOpen}
                   TimeClose={TimeClose}
@@ -459,11 +559,11 @@ const PickerCalendarClass = forwardRef(
                 >
                   {({ open }) => (
                     <FullCalendar
+                      ref={calendarRef}
                       resourceOrder={"Index"}
                       viewClassNames="fc-setting-book-online"
                       firstDay={1}
                       handleWindowResize={true}
-                      //ref={calendarRef}
                       themeSystem="unthemed"
                       //locale={viLocales}
                       initialDate={new Date()}
@@ -493,13 +593,13 @@ const PickerCalendarClass = forwardRef(
                                 <div className="capitalize">
                                   {moment(
                                     fieldValue || groupValue,
-                                    "YYYY-MM-DD"
+                                    "YYYY-MM-DD",
                                   ).format("dddd")}
                                 </div>
                                 <div>
                                   {moment(
                                     fieldValue || groupValue,
-                                    "YYYY-MM-DD"
+                                    "YYYY-MM-DD",
                                   ).format("DD-MM-YYYY")}
                                 </div>
                               </div>
@@ -515,6 +615,13 @@ const PickerCalendarClass = forwardRef(
                               resource?._resource?.extendedProps?.Day ===
                                 moment().format("YYYY-MM-DD") && "bg-[#fffdf4]"
                             );
+                          },
+                          cellDidMount: (arg) => {
+                            arg.el.setAttribute(
+                              "data-resource-id",
+                              arg.resource.id,
+                            );
+                            arg.el.setAttribute("data-resource-field", "Class");
                           },
                         },
                       ]}
@@ -611,7 +718,7 @@ const PickerCalendarClass = forwardRef(
                             preConfirm: () => {
                               return new Promise(async (resolve, reject) => {
                                 let rs = await recheckMutation.mutateAsync(
-                                  filters
+                                  filters,
                                 );
                                 let index = rs?.findIndex((x) => {
                                   return (
@@ -620,20 +727,20 @@ const PickerCalendarClass = forwardRef(
                                       .set({
                                         hour: moment(
                                           extendedProps.TimeFrom,
-                                          "HH:mm"
+                                          "HH:mm",
                                         ).get("hour"),
                                         minute: moment(
                                           extendedProps.TimeFrom,
-                                          "HH:mm"
+                                          "HH:mm",
                                         ).get("minute"),
                                         second: moment(
                                           extendedProps.TimeFrom,
-                                          "HH:mm"
+                                          "HH:mm",
                                         ).get("second"),
                                       })
                                       .format("DD-MM-YYYY HH:mm") ===
                                       moment(x.TimeBegin).format(
-                                        "DD-MM-YYYY HH:mm"
+                                        "DD-MM-YYYY HH:mm",
                                       )
                                   );
                                 });
@@ -651,15 +758,15 @@ const PickerCalendarClass = forwardRef(
                                           .set({
                                             hour: moment(
                                               extendedProps?.TimeFrom,
-                                              "HH:mm"
+                                              "HH:mm",
                                             ).get("hour"),
                                             minute: moment(
                                               extendedProps?.TimeFrom,
-                                              "HH:mm"
+                                              "HH:mm",
                                             ).get("minute"),
                                             second: moment(
                                               extendedProps?.TimeFrom,
-                                              "HH:mm"
+                                              "HH:mm",
                                             ).get("second"),
                                           })
                                           .format("YYYY-MM-DD HH:mm:ss")
@@ -773,15 +880,15 @@ const PickerCalendarClass = forwardRef(
                             .set({
                               hour: moment(
                                 extendedProps?.TimeFrom,
-                                "HH:mm"
+                                "HH:mm",
                               ).get("hour"),
                               minute: moment(
                                 extendedProps?.TimeFrom,
-                                "HH:mm"
+                                "HH:mm",
                               ).get("minute"),
                               second: moment(
                                 extendedProps?.TimeFrom,
-                                "HH:mm"
+                                "HH:mm",
                               ).get("second"),
                             })
                             .add(extendedProps?.Class?.Minutes, "minutes")
@@ -795,10 +902,10 @@ const PickerCalendarClass = forwardRef(
                           ${
                             extendedProps?.ClassInfo
                               ? `<div class="mt-2">Điểm danh đến: ${extendedProps?.ClassInfo?.Member?.Lists?.filter(
-                                  (x) => x.Status === "DIEM_DANH_DEN"
+                                  (x) => x.Status === "DIEM_DANH_DEN",
                                 ).length ||
                                   0} / Vắng : ${extendedProps?.ClassInfo?.Member?.Lists?.filter(
-                                  (x) => x.Status === "DIEM_DANH_KHONG_DEN"
+                                  (x) => x.Status === "DIEM_DANH_KHONG_DEN",
                                 ).length || 0}</div>`
                               : ""
                           }
@@ -847,11 +954,11 @@ const PickerCalendarClass = forwardRef(
                 )}
               </div>
             </div>,
-            document.body
+            document.body,
           )}
       </>
     );
-  }
+  },
 );
 
 export default PickerCalendarClass;

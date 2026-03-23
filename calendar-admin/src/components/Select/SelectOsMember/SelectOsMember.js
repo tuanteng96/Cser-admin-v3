@@ -22,10 +22,12 @@ function SelectOsMember({
         Date: DateFrom ? moment(DateFrom).format("YYYY-MM-DD") : null,
       });
       return lst
-        ? lst.map((x) => ({
-            label: x.Prod.Title,
-            value: x.OS?.ID,
-          }))
+        ? lst
+            .map((x) => ({
+              label: x.Prod?.Title,
+              value: x.OS?.ID,
+            }))
+            .filter((x) => x.label)
         : [];
     },
     enabled: Boolean(Member?.value && DateFrom),
