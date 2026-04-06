@@ -25,6 +25,12 @@ const AdminAPI = {
         Authorization: `Bearer ${window.top.token}`,
       },
     }),
+  PointsAdd: ({ data }) =>
+    http.post(`/api/v3/MemberPoint27@update`, JSON.stringify(data), {
+      headers: {
+        Authorization: `Bearer ${window.top.token}`,
+      },
+    }),
 };
 
 export default AdminAPI;

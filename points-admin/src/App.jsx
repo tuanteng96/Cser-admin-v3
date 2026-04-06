@@ -6,7 +6,11 @@ import InfiniteScroll from "react-infinite-scroll-component";
 import moment from "moment";
 import clsx from "clsx";
 import Swal from "sweetalert2";
-import { PickerEditPoint, PickerExchangePoint } from "./components";
+import {
+  PickerAddPoint,
+  PickerEditPoint,
+  PickerExchangePoint,
+} from "./components";
 
 function App() {
   const queryString = window.location.search;
@@ -155,13 +159,13 @@ function App() {
                           <div
                             className={clsx(
                               "font-semibold",
-                              item.Point > 0 ? "text-success" : "text-danger"
+                              item.Point > 0 ? "text-success" : "text-danger",
                             )}
                           >
                             {item.Point}
                           </div>
                         </div>
-                        <div className="flex justify-between px-4 py-3.5 border-b last:border-0">
+                        <div className="flex justify-between px-4 py-3.5 border-b last:border-0 empty:hidden">
                           {item.RefOrderID > 0 &&
                             item.Point > 0 &&
                             `Tích điểm đơn hàng : #${item.RefOrderID} - ${item.Title}`}
@@ -718,6 +722,20 @@ function App() {
           điểm
         </div>
         <div>
+          {adminTools_byStock?.hasRight && (
+            <PickerAddPoint MemberID={urlParams.get("memberid")}>
+              {({ open }) => (
+                <button
+                  onClick={open}
+                  type="button"
+                  className="h-12 px-5 mr-3 border rounded border-primary text-primary"
+                >
+                  Cộng điểm
+                </button>
+              )}
+            </PickerAddPoint>
+          )}
+
           <PickerExchangePoint
             MemberID={urlParams.get("memberid")}
             Points={
