@@ -697,14 +697,14 @@ function PickerRatingServiceAddEdit({ children, rowData, isRating = true, isRigh
                                     )}
                                   </div>
                                 ))}
-                              {!isRating &&
+                              {(!isRights && !isRating) &&
                                 (!values.PhotoJSON ||
                                   values.PhotoJSON.length === 0) && (
                                   <div className="col-span-4 mt-1.5 text-muted text-[14px]">
                                     Không có hình ảnh.
                                   </div>
                                 )}
-                              {isRating && (
+                              {(isRights || isRating) && (
                                 <UploadImages
                                   isError={Boolean(
                                     errors.PhotoJSON && touched.PhotoJSON
