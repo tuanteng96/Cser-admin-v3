@@ -60,6 +60,8 @@ function PickerClassAddEdit({ children, rowData }) {
     Minutes: "",
     TimeSlot: defaultWeekdays,
     Order: "",
+    HUY_LOP: "",
+    MO_LOP: "",
   });
 
   useEffect(() => {
@@ -97,6 +99,8 @@ function PickerClassAddEdit({ children, rowData }) {
             }))
           : defaultWeekdays,
         Order: rowData?.Order,
+        HUY_LOP: rowData?.HUY_LOP || "",
+        MO_LOP: rowData?.MO_LOP || "",
       });
     } else {
       setInitialValues({
@@ -110,6 +114,8 @@ function PickerClassAddEdit({ children, rowData }) {
         Minutes: "",
         TimeSlot: ListClassRooms?.data || defaultWeekdays,
         Order: "",
+        HUY_LOP: "",
+        MO_LOP: "",
       });
     }
 
@@ -185,7 +191,7 @@ function PickerClassAddEdit({ children, rowData }) {
           });
           onHide();
         },
-      }
+      },
     );
   };
 
@@ -239,7 +245,7 @@ function PickerClassAddEdit({ children, rowData }) {
                               "form-control !text-[14px] !rounded-[4px]",
                               errors?.Title &&
                                 touched?.Title &&
-                                "is-invalid solid-invalid"
+                                "is-invalid solid-invalid",
                             )}
                             placeholder="Nhập tên lớp"
                             onChange={handleChange}
@@ -264,7 +270,7 @@ function PickerClassAddEdit({ children, rowData }) {
                           onChange={(option) => {
                             setFieldValue(
                               "StockID",
-                              option ? option.value : ""
+                              option ? option.value : "",
                             );
                           }}
                           menuPosition="fixed"
@@ -283,7 +289,7 @@ function PickerClassAddEdit({ children, rowData }) {
                             "form-control !text-[14px] !rounded-[4px]",
                             errors?.MemberTotal &&
                               touched?.MemberTotal &&
-                              "is-invalid solid-invalid"
+                              "is-invalid solid-invalid",
                           )}
                           placeholder="Nhập số học viên"
                           onValueChange={(val) =>
@@ -304,11 +310,53 @@ function PickerClassAddEdit({ children, rowData }) {
                             "form-control !text-[14px] !rounded-[4px]",
                             errors?.Minutes &&
                               touched?.Minutes &&
-                              "is-invalid solid-invalid"
+                              "is-invalid solid-invalid",
                           )}
                           placeholder="Nhập số phút"
                           onValueChange={(val) =>
                             setFieldValue("Minutes", val.floatValue)
+                          }
+                          autoComplete="off"
+                        />
+                      </div>
+                      <div className="mb-3.5 last:mb-0">
+                        <div className="mb-px text-gray-700">
+                          Đặt lịch trước ( Số phút )
+                        </div>
+                        <NumericFormat
+                          allowLeadingZeros
+                          name="MO_LOP"
+                          value={values.MO_LOP}
+                          className={clsx(
+                            "form-control !text-[14px] !rounded-[4px]",
+                            errors?.MO_LOP &&
+                              touched?.MO_LOP &&
+                              "is-invalid solid-invalid",
+                          )}
+                          placeholder="Nhập số phút"
+                          onValueChange={(val) =>
+                            setFieldValue("MO_LOP", val.floatValue)
+                          }
+                          autoComplete="off"
+                        />
+                      </div>
+                      <div className="mb-3.5 last:mb-0">
+                        <div className="mb-px text-gray-700">
+                          Huỷ lịch trước ( Số phút )
+                        </div>
+                        <NumericFormat
+                          allowLeadingZeros
+                          name="HUY_LOP"
+                          value={values.HUY_LOP}
+                          className={clsx(
+                            "form-control !text-[14px] !rounded-[4px]",
+                            errors?.HUY_LOP &&
+                              touched?.HUY_LOP &&
+                              "is-invalid solid-invalid",
+                          )}
+                          placeholder="Nhập số phút"
+                          onValueChange={(val) =>
+                            setFieldValue("HUY_LOP", val.floatValue)
                           }
                           autoComplete="off"
                         />
@@ -371,11 +419,11 @@ function PickerClassAddEdit({ children, rowData }) {
                                                       onChange={(date) => {
                                                         setFieldValue(
                                                           `TimeSlot[${i}].Items[${k}].from`,
-                                                          date
+                                                          date,
                                                         );
                                                       }}
                                                       className={clsx(
-                                                        "!h-10 form-control !text-[13px] !rounded-[4px]"
+                                                        "!h-10 form-control !text-[13px] !rounded-[4px]",
                                                       )}
                                                       shouldCloseOnSelect={
                                                         false
@@ -397,7 +445,7 @@ function PickerClassAddEdit({ children, rowData }) {
                                                             ? moment(time.from)
                                                                 .add(
                                                                   60,
-                                                                  "minutes"
+                                                                  "minutes",
                                                                 )
                                                                 .toDate()
                                                             : "",
@@ -442,14 +490,14 @@ function PickerClassAddEdit({ children, rowData }) {
                                                     </div>
                                                   </div>
                                                 </div>
-                                              )
+                                              ),
                                             )}
                                           </div>
                                           {values.TimeSlot[i].Items.length ===
                                             0 && (
                                             <div
                                               className={clsx(
-                                                "bg-success inline-block text-white cursor-pointer rounded-[3px] text-[12px] px-2 py-px"
+                                                "bg-success inline-block text-white cursor-pointer rounded-[3px] text-[12px] px-2 py-px",
                                               )}
                                               onClick={() =>
                                                 dayHelpers.push({
@@ -480,7 +528,7 @@ function PickerClassAddEdit({ children, rowData }) {
                             "form-control !text-[14px] !rounded-[4px]",
                             errors?.Order &&
                               touched?.Order &&
-                              "is-invalid solid-invalid"
+                              "is-invalid solid-invalid",
                           )}
                           placeholder="Nhập vị trí"
                           onValueChange={(val) =>
@@ -517,7 +565,7 @@ function PickerClassAddEdit({ children, rowData }) {
               }}
             </Formik>
           </Modal>,
-          document.body
+          document.body,
         )}
     </>
   );
