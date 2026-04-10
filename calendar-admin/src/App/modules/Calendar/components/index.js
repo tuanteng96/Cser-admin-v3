@@ -23,6 +23,7 @@ import PickerReportMassageV2 from "./PickerReportMassageV2";
 import PickerCalendarStaffsSort from "./PickerCalendarStaffsSort";
 import PickerRatingService from "./PickerRatingService";
 import PickerRatingServiceAddEdit from "./PickerRatingServiceAddEdit";
+import PickerClassBan from "./PickerClassBan";
 
 export {
   PickerSettingBookOnline,
@@ -49,5 +50,6 @@ export {
   PickerReportMassageV2,
   PickerCalendarStaffsSort,
   PickerRatingService,
-  PickerRatingServiceAddEdit
+  PickerRatingServiceAddEdit,
+  PickerClassBan
 };

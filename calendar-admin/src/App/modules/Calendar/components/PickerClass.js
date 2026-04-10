@@ -9,6 +9,7 @@ import moment from "moment";
 import { Form, Formik } from "formik";
 import PickerClassAddEdit from "./PickerClassAddEdit";
 import Swal from "sweetalert2";
+import PickerClassBan from "./PickerClassBan";
 
 let formatArray = {
   useInfiniteQuery: (page, key = "data") => {
@@ -179,7 +180,7 @@ function PickerClass({ children, TimeOpen, TimeClose }) {
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
+    [],
   );
 
   const deleteMutation = useMutation({
@@ -323,6 +324,17 @@ function PickerClass({ children, TimeOpen, TimeClose }) {
                         )}
                       </button>
                       <div className="h-11 w-[1px] bg-gray-300"></div>
+                      <PickerClassBan>
+                        {({ open }) => (
+                          <button
+                            onClick={open}
+                            type="button"
+                            className="rounded-[4px] px-4 text-danger bg-danger-light"
+                          >
+                            Cài đặt cấm lịch
+                          </button>
+                        )}
+                      </PickerClassBan>
                       <PickerClassAddEdit>
                         {({ open }) => (
                           <button
@@ -414,7 +426,7 @@ function PickerClass({ children, TimeOpen, TimeClose }) {
               </AutoResizer>
             </div>
           </div>,
-          document.body
+          document.body,
         )}
     </>
   );

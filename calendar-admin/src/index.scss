@@ -17,3 +17,8 @@ body {
 .font-title {
     font-family: "Inter", sans-serif;
 }
+
+.react-datepicker__day--disabled {
+  background: transparent !important;
+  opacity: .2 !important;
+}

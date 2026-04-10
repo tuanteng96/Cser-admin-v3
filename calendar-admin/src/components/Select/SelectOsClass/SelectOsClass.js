@@ -3,7 +3,7 @@ import Select from "react-select";
 import CalendarCrud from "../../../App/modules/Calendar/_redux/CalendarCrud";
 import { useQuery } from "react-query";
 
-function SelectOsClass({ enabled = true, StockID = "", ...props }) {
+function SelectOsClass({ enabled = true, StockID = "", options, ...props }) {
   const { isLoading, data } = useQuery({
     queryKey: ["OsClass", StockID],
     queryFn: async () => {
@@ -16,10 +16,12 @@ function SelectOsClass({ enabled = true, StockID = "", ...props }) {
       });
 
       return data?.Items
-        ? data?.Items.map((x) => ({
-            label: x.Title,
-            value: x.ID,
-          }))
+        ? options.concat(
+            data?.Items.map((x) => ({
+              label: x.Title,
+              value: x.ID,
+            })),
+          )
         : [];
     },
     enabled: enabled,
