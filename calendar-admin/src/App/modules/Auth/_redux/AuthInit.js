@@ -29,7 +29,7 @@ function AuthInit({ isConfig, children }) {
         window.Info = {
           AllGroups: [
             {
-              StockID: 12658,
+              StockID: 12676,
               Users: [
                 {
                   ID: 11407,
@@ -62,7 +62,7 @@ function AuthInit({ isConfig, children }) {
               ParentID: 0,
             },
             {
-              ID: 12658,
+              ID: 12676,
               Title: "Cser Hà Nội",
             },
             {
@@ -84,7 +84,7 @@ function AuthInit({ isConfig, children }) {
           ],
           StockRights: [
             {
-              ID: 12658,
+              ID: 12676,
               Title: "Cser Hà Nội",
             },
             {
@@ -104,7 +104,7 @@ function AuthInit({ isConfig, children }) {
               Title: "Cơ sở B",
             },
           ],
-          CrStockID: 12658, //8975
+          CrStockID: 12676, //8975
           rightsSum: {
             pos: {
               hasRight: true,
@@ -164,7 +164,7 @@ function AuthInit({ isConfig, children }) {
             },
           },
           token:
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMjQ2MTAxMDE5MDAwMDEiLCJuYmYiOjE3NzI4NzA4OTMsImV4cCI6MTg1OTI3MDg5MywiaWF0IjoxNzcyODcwODkzfQ.mYRtE3IL7KIDkrXu7voEQdsCPQcQABfZTgUeianiAwI",
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMjQ2MTAxMDE5MDAwMDEiLCJuYmYiOjE3NzU3MDgwNjMsImV4cCI6MTg2MjEwODA2MywiaWF0IjoxNzc1NzA4MDYzfQ.cz3mo8_rEaEaYbE71fGf8bCsRyGQOyGMLCVCHI_m7_Y",
           rightTree: {
             groups: [
               {
@@ -210,7 +210,7 @@ function AuthInit({ isConfig, children }) {
                         text: "Pos quản lý",
                         stocksList: [
                           {
-                            ID: 12658,
+                            ID: 12676,
                             Title: "Cser Hà Nội",
                           },
                           {
@@ -268,6 +268,7 @@ function AuthInit({ isConfig, children }) {
             lop_hoc_pt: true,
             _checkout_time: "05:00;06:00",
             PosStatus: ["KHACH_DEN"],
+            PosCalendarSlotHeight: "",
           },
         };
       }

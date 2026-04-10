@@ -2287,7 +2287,13 @@ function CalendarPage(props) {
   // }
 
   return (
-    <div className={`ezs-calendar`}>
+    <div
+      className={`ezs-calendar`}
+      style={{
+        "--fc-timegrid-slot-height":
+          window.GlobalConfig?.Admin?.PosCalendarSlotHeight || "40px",
+      }}
+    >
       <div className="px-0 container-fluid h-100">
         <div className="d-flex flex-column flex-xl-row h-100">
           <SidebarCalendar
@@ -3026,6 +3032,11 @@ function CalendarPage(props) {
                           : ""
                       }</div>
                     </div>
+                    ${
+                      window.top?.GlobalConfig?.Admin?.PosCalendarSlotHeight
+                        ? `<div class="line-clamp-2 mt-1.5"><i class="fas fa-comment-alt-edit text-white text-[14px] mr-[4px]"></i>${newDesc}</div>`
+                        : ``
+                    }
                   </div>`;
                     } else {
                       italicEl.innerHTML = `<div class="fc-title">
@@ -3050,6 +3061,11 @@ function CalendarPage(props) {
                         !extendedProps?.isBook) &&
                         "d-none"}">- ${extendedProps?.BookCount?.Done ||
                         0}/${extendedProps?.BookCount?.Total || 0}</span></div>
+                        ${
+                          window.top?.GlobalConfig?.Admin?.PosCalendarSlotHeight
+                            ? `<div class="line-clamp-2 mt-1.5"><i class="fas fa-comment-alt-edit text-white text-[14px] mr-[4px]"></i>${newDesc}</div>`
+                            : ``
+                        }
                   </div>`;
                     }
                   } else {

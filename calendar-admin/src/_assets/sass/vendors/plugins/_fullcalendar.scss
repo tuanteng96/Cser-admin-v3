@@ -3,7 +3,7 @@
 //
 // Base
 .fc .fc-timegrid-slot {
-    height: 40px!important;
+    height: var(--fc-timegrid-slot-height, 40px)!important;
 }
 
 .fc-massage .fc .fc-timegrid-slot {
