@@ -47,7 +47,7 @@ function ClassPage(props) {
       ProdIDs: '',
       Events: '',
       EventsList: '',
-      MemberID: null, //{ ID: '43351', FullName: '', MobilePhone: '' }
+      MemberID: { ID: '43538', FullName: '', MobilePhone: '' }, //{ ID: '43351', FullName: '', MobilePhone: '' }
       Date: null,
       Key: '',
       Class: null,
@@ -297,6 +297,19 @@ function ClassPage(props) {
     enabled: Boolean(watchDate && ProdIDs && StockID)
   })
 
+  const BanBlock = useQuery({
+    queryKey: ['BanBlock'],
+    queryFn: async () => {
+      let { data } = await bookingApi.getConfigName('camlophoc')
+      let rs = null
+
+      if (data?.data && data?.data?.length > 0) {
+        rs = data.data[0]?.Value ? JSON.parse(data.data[0].Value) : null
+      }
+      return rs || []
+    }
+  })
+  
   useEffect(() => {
     if (Key !== null) {
       if (Key) {
@@ -719,6 +732,74 @@ function ClassPage(props) {
       Class: null,
       Books: null
     })
+  }
+
+  const isBan = (item, values, checkMode = 'overlap') => {
+    // overlap : chỉ cần thời gian có phần nào trùng với khung giờ bị cấm thì sẽ bị chặn
+    // inside: chỉ khi thời gian hoàn toàn nằm trong khung giờ bị cấm thì mới bị chặn
+    
+    const hasNoMember =
+      !item?.ClassInfo || item?.ClassInfo?.Member?.Lists?.length === 0
+
+    if (!hasNoMember) return false
+    
+    const stockId = Number(values?.StockID)
+    const block = BanBlock?.data?.find(x => Number(x.StockID) === stockId)
+
+    if (!block) return false
+
+    const banTimes = block?.BanClasses || []
+    const itemDate = moment(item?.DateFrom).format('YYYY-MM-DD')
+
+    const timeOpen = {
+      start: item?.TimeFrom,
+      end: moment(item?.TimeFrom, 'HH:mm')
+        .add(item?.Class?.Minutes || 0, 'minute')
+        .format('HH:mm')
+    }
+
+    const checkTimeMatch = (times = []) => {
+      const startA = moment(timeOpen.start, 'HH:mm')
+      const endA = moment(timeOpen.end, 'HH:mm')
+
+      return times.some(t => {
+        const startB = moment(t.start, 'HH:mm')
+        const endB = moment(t.end, 'HH:mm')
+
+        if (checkMode === 'inside') {
+          return startA.isSameOrAfter(startB) && endA.isSameOrBefore(endB)
+        }
+
+        // mặc định: overlap
+        return startA.isBefore(endB) && endA.isAfter(startB)
+      })
+    }
+
+    for (const ban of banTimes) {
+      const isMatchClass =
+        ban?.Classes?.some(x => x.ID === item?.Class?.ID) ||
+        ban?.Classes?.some(x => x.ID === '-1')
+
+      if (!isMatchClass) continue
+
+      // Không có Dates => chặn toàn bộ
+      if (!ban?.Dates?.length) return true
+
+      for (const date of ban.Dates) {
+        const isAllDate = !date?.date
+        const isCurrentDate = date?.date === itemDate
+
+        if (!isAllDate && !isCurrentDate) continue
+
+        // Không có times => chặn cả ngày
+        if (!date?.times?.length) return true
+
+        // Có times => check theo mode
+        if (checkTimeMatch(date.times)) return true
+      }
+    }
+
+    return false
   }
 
   return (
@@ -1198,6 +1279,17 @@ function ClassPage(props) {
                                   window.top?.toastr &&
                                     window.top?.toastr.error(
                                       'Đã sát giờ học hoặc quá giờ học, vui lòng liên hệ cơ sở để được hỗ trợ.',
+                                      '',
+                                      {
+                                        timeOut: 1000
+                                      }
+                                    )
+                                  return
+                                }
+                                if (isBan(sub, watch())) {
+                                  window.top?.toastr &&
+                                    window.top?.toastr.error(
+                                      'Lớp học đã đóng lịch trong khung giờ này. Vui lòng liên hệ cơ sở để được hỗ trợ.',
                                       '',
                                       {
                                         timeOut: 1000
