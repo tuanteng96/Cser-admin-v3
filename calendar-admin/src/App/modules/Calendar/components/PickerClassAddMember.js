@@ -141,6 +141,7 @@ function PickerClassAddMember({
                   ID: values?.Service?.value,
                   Desc: "(Đã xếp lớp)",
                   UserID: 0,
+                  removeDesc: true,
                 },
               ],
             },

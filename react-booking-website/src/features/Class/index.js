@@ -519,7 +519,8 @@ function ClassPage(props) {
                 {
                   ID: ProdIDs?.OS?.ID,
                   Desc: '(Đã xếp lớp)',
-                  UserID: 0
+                  UserID: 0,
+                  removeDesc: true,
                 }
               ]
             }
@@ -617,7 +618,8 @@ function ClassPage(props) {
                 {
                   ID: ProdIDs?.OS?.ID,
                   Desc: '(Đã xếp lớp)',
-                  UserID: 0
+                  UserID: 0,
+                  removeDesc: true,
                 }
               ]
             }
