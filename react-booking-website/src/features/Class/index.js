@@ -47,7 +47,7 @@ function ClassPage(props) {
       ProdIDs: '',
       Events: '',
       EventsList: '',
-      MemberID: { ID: '43538', FullName: '', MobilePhone: '' }, //{ ID: '43351', FullName: '', MobilePhone: '' }
+      MemberID: null, //{ ID: '43351', FullName: '', MobilePhone: '' }
       Date: null,
       Key: '',
       Class: null,
@@ -309,7 +309,7 @@ function ClassPage(props) {
       return rs || []
     }
   })
-  
+
   useEffect(() => {
     if (Key !== null) {
       if (Key) {
@@ -327,6 +327,8 @@ function ClassPage(props) {
         setValue('Events', EventsList)
       }
     }
+
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [Key])
 
   const onSubmit = async values => {
@@ -520,7 +522,7 @@ function ClassPage(props) {
                   ID: ProdIDs?.OS?.ID,
                   Desc: '(Đã xếp lớp)',
                   UserID: 0,
-                  removeDesc: true,
+                  removeDesc: true
                 }
               ]
             }
@@ -619,7 +621,7 @@ function ClassPage(props) {
                   ID: ProdIDs?.OS?.ID,
                   Desc: '(Đã xếp lớp)',
                   UserID: 0,
-                  removeDesc: true,
+                  removeDesc: true
                 }
               ]
             }
@@ -739,12 +741,13 @@ function ClassPage(props) {
   const isBan = (item, values, checkMode = 'overlap') => {
     // overlap : chỉ cần thời gian có phần nào trùng với khung giờ bị cấm thì sẽ bị chặn
     // inside: chỉ khi thời gian hoàn toàn nằm trong khung giờ bị cấm thì mới bị chặn
-    
+    // start_in_range: chỉ chặn khi giờ bắt đầu nằm trong khung bị cấm
+
     const hasNoMember =
       !item?.ClassInfo || item?.ClassInfo?.Member?.Lists?.length === 0
 
     if (!hasNoMember) return false
-    
+
     const stockId = Number(values?.StockID)
     const block = BanBlock?.data?.find(x => Number(x.StockID) === stockId)
 
@@ -765,15 +768,23 @@ function ClassPage(props) {
       const endA = moment(timeOpen.end, 'HH:mm')
 
       return times.some(t => {
-        const startB = moment(t.start, 'HH:mm')
-        const endB = moment(t.end, 'HH:mm')
+        const startB = moment(t?.start, 'HH:mm')
+        const endB = moment(t?.end, 'HH:mm')
+
+        if (!startB.isValid() || !endB.isValid()) return false
 
         if (checkMode === 'inside') {
           return startA.isSameOrAfter(startB) && endA.isSameOrBefore(endB)
         }
 
-        // mặc định: overlap
-        return startA.isBefore(endB) && endA.isAfter(startB)
+        if (checkMode === 'overlap') {
+          return startA.isBefore(endB) && endA.isAfter(startB)
+        }
+
+        // mặc định: start_in_range
+        return startA.isSameOrAfter(startB) && startA.isBefore(endB)
+        // nếu muốn tính cả trường hợp bằng giờ kết thúc:
+        // return startA.isSameOrAfter(startB) && startA.isSameOrBefore(endB);
       })
     }
 
@@ -1263,7 +1274,8 @@ function ClassPage(props) {
                                   ((sub?.ClassInfo?.Member?.Lists?.length > 0 &&
                                     sub?.ClassInfo?.Member?.Lists?.length ===
                                       item.Class.MemberTotal) ||
-                                    isDisabled(sub)) &&
+                                    isDisabled(sub) ||
+                                    isBan(sub, watch())) &&
                                   '.6'
                               }}
                               key={i}
