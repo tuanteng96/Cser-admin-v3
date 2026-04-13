@@ -47,7 +47,7 @@ function ClassPage(props) {
       ProdIDs: '',
       Events: '',
       EventsList: '',
-      MemberID: null, //{ ID: '43351', FullName: '', MobilePhone: '' }
+      MemberID: { ID: '43550', FullName: '', MobilePhone: '' }, //{ ID: '43550', FullName: '', MobilePhone: '' }
       Date: null,
       Key: '',
       Class: null,
@@ -550,6 +550,9 @@ function ClassPage(props) {
             window.top?.toastr.error('Đặt lịch thành công.', '', {
               timeOut: 1000
             })
+          window.top?.onRefreshListClass && window.top.onRefreshListClass()
+          window.top?.onHideBooking && window.top.onHideBooking()
+
           setIsLoading(false)
         } else {
           window.top?.toastr &&
@@ -557,7 +560,6 @@ function ClassPage(props) {
               timeOut: 1000
             })
           setIsLoading(false)
-          window.top?.onHideBooking && window.top.onHideBooking()
         }
       } else {
         let ClassInfo = rs?.data?.Items[index]
@@ -649,6 +651,7 @@ function ClassPage(props) {
               timeOut: 1000
             })
           setIsLoading(false)
+          window.top?.onRefreshListClass && window.top.onRefreshListClass()
           window.top?.onHideBooking && window.top.onHideBooking()
         } else {
           window.top?.toastr &&
@@ -690,7 +693,9 @@ function ClassPage(props) {
       })
       return (
         moment(TimeStart).diff(moment(), 'minutes') <
-        (window?.GlobalConfig?.Admin?.lop_hoc_pt_phut || 0)
+        (Number(item?.Class?.MO_LOP) > 0
+          ? Number(item?.Class?.MO_LOP)
+          : window?.GlobalConfig?.Admin?.lop_hoc_pt_phut || 0)
       )
     }
 
@@ -738,7 +743,7 @@ function ClassPage(props) {
     })
   }
 
-  const isBan = (item, values, checkMode = 'overlap') => {
+  const isBan = (item, values, checkMode = 'start_in_range') => {
     // overlap : chỉ cần thời gian có phần nào trùng với khung giờ bị cấm thì sẽ bị chặn
     // inside: chỉ khi thời gian hoàn toàn nằm trong khung giờ bị cấm thì mới bị chặn
     // start_in_range: chỉ chặn khi giờ bắt đầu nằm trong khung bị cấm
