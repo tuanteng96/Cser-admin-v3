@@ -25,5 +25,9 @@ export const PriceHelper = {
         .toFixed(0)
         .replace(/(\d)(?=(\d\d\d)+(?!\d))/g, '$1.')
     }
+  },
+  roundNumber: (value, decimals = 0) => {
+    const factor = Math.pow(10, decimals)
+    return Math.round((value + Number.EPSILON) * factor) / factor
   }
 }

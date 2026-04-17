@@ -18,6 +18,8 @@ import {
   ArrowLeftOnRectangleIcon,
   ArrowRightOnRectangleIcon,
   BarsArrowDownIcon,
+  BriefcaseIcon,
+  MapPinIcon,
   PlusIcon
 } from '@heroicons/react/24/solid'
 import Portal from 'react-overlays/cjs/Portal'
@@ -45,8 +47,10 @@ import { useRoles } from 'src/hooks/useRoles'
 import ExcelHepers from 'src/helpers/ExcelHepers'
 import PickerRatio from './components/PickerRatio'
 import useFirebase from 'src/hooks/useFirebase'
-import { ref, onValue, off, remove } from 'firebase/database'
+import { ref, onValue } from 'firebase/database'
 import PickerAutoMarkOffday from './components/PickerAutoMarkOffday'
+import { AsyncPaginate } from 'react-select-async-paginate'
+import moreApi from 'src/api/more.api'
 
 moment.locale('vi')
 
@@ -54,6 +58,16 @@ const CalendarContainer = ({ children }) => {
   const el = document.getElementById('calendar-portal')
 
   return <Portal container={el}>{children}</Portal>
+}
+
+const safeParseJson = value => {
+  if (!value) return null
+  try {
+    return JSON.parse(value)
+  } catch (error) {
+    console.error('Failed to parse work time config:', error)
+    return null
+  }
 }
 
 const PopoverCustom = ({ children, isHidden }) => {
@@ -120,6 +134,203 @@ const PopoverCustom = ({ children, isHidden }) => {
   )
 }
 
+function capitalizeVietnamese(str) {
+  return str
+    .toLowerCase()
+    .split(' ')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ')
+}
+
+const listHoursWorkFn = () => {
+  let listHours = []
+  for (let i = 1; i <= 24; i++) {
+    listHours.push({
+      Title: `${i * 30} phút (${(i * 30) / 60} tiếng)`,
+      label: `CTV: ${i * 30} phút (${(i * 30) / 60} tiếng)`,
+      Value: (i * 30) / 60,
+      value: `CTV-` + (i * 30) / 60,
+      SubTitle: `(${(i * 30) / 60} giờ)`,
+      TimeTitle: `${i * 30} phút`,
+      hiddenTime: true,
+      CrValue: (i * 30) / 60
+    })
+  }
+  return listHours
+}
+
+var listHoursWork = listHoursWorkFn()
+
+const SelectWorkTime = ({ rowData, WorkTrack, ...props }) => {
+  async function loadOptions(search, loadedOptions, { page }) {
+    let { StockID, Dates, UserID } = rowData
+    let CrDate = moment(Dates?.[0]?.Date, 'YYYY-MM-DD HH:mm').toDate()
+    let AuthWorkTimeSetting = rowData?.WorkTimeSetting
+      ? JSON.parse(rowData?.WorkTimeSetting)
+      : null
+    let { data } = await moreApi.getNameConfig('calamviecconfig,congcaconfig')
+    let WorkOptionsRoster = null
+    // if (window.top?.GlobalConfig?.Admin?.roster) {
+    //   let { data: rsRoster } = await worksheetApi.getRoster({
+    //     pi: 1,
+    //     filter: {
+    //       Mon: moment(CrDate).format('YYYY-MM'),
+    //       Status: '',
+    //       StockID: StockID
+    //     }
+    //   })
+
+    //   if (rsRoster?.items && rsRoster?.items?.length > 0) {
+    //     let { Data } = rsRoster?.items[0]
+    //     let CrRoster = Data?.Users
+    //       ? Data?.Users?.find(x => x.UserID === UserID)
+    //       : null
+
+    //     let CrRosterDate = CrRoster?.Dates
+    //       ? CrRoster?.Dates?.find(
+    //           x =>
+    //             moment(x.Date, 'YYYY-MM-DD').format('YYYY-MM-DD') ===
+    //             moment(CrDate).format('YYYY-MM-DD')
+    //         )
+    //       : null
+    //     WorkOptionsRoster = CrRosterDate?.WorkShiftType || null
+    //   }
+    // }
+
+    let rsConfigs = {
+      WorkTimes:
+        data.data &&
+        data.data.filter(x => x.Name === 'calamviecconfig').length > 0
+          ? data.data.filter(x => x.Name === 'calamviecconfig')[0].Value
+          : null,
+      WorkShifts:
+        data.data && data.data.filter(x => x.Name === 'congcaconfig').length > 0
+          ? data.data.filter(x => x.Name === 'congcaconfig')[0].Value
+          : null,
+      WorkOptionsRoster
+    }
+
+    let WorkTimeSetting = safeParseJson(rsConfigs.WorkTimes)
+    let WorkShiftsSetting = safeParseJson(rsConfigs.WorkShifts)
+
+    let WorkTimeToday = null
+
+    if (WorkTimeSetting) {
+      let indexWorkTime = WorkTimeSetting.findIndex(
+        x => x.ID === AuthWorkTimeSetting?.ShiftID
+      )
+
+      if (indexWorkTime > -1) {
+        let { Days, flexible, Options } = WorkTimeSetting[indexWorkTime]
+        if (flexible) {
+          WorkTimeToday = {
+            flexible,
+            Options,
+            SalaryHours: AuthWorkTimeSetting?.SalaryHours || 0
+          }
+        } else if (Days && Days.length > 0) {
+          WorkTimeToday = {
+            Options: Days.map(x => ({
+              ...x,
+              label: x.Title,
+              value: x.Value
+            })),
+            SalaryHours: AuthWorkTimeSetting?.SalaryHours || 0
+          }
+        }
+      } else {
+        let flexibleIndex = WorkTimeSetting.findIndex(x => x.flexible)
+        if (flexibleIndex > -1) {
+          let { flexible, Options } = WorkTimeSetting[flexibleIndex]
+          WorkTimeToday = {
+            flexible,
+            Options,
+            SalaryHours: AuthWorkTimeSetting?.SalaryHours || 0
+          }
+        }
+      }
+    }
+
+    // if (
+    //   window.top?.GlobalConfig?.Admin?.roster &&
+    //   WorkTimeToday?.flexible &&
+    //   AuthWorkTimeSetting?.ShiftName &&
+    //   AuthWorkTimeSetting?.ShiftName.toUpperCase().includes('ROSTER')
+    // ) {
+    //   WorkTimeToday.Options = WorkOptionsRoster
+    // }
+
+    let Options = []
+
+    if (window.top?.GlobalConfig?.APP?.isTimekeepingHour) {
+      if (WorkTimeToday.Options && WorkTimeToday.Options.length > 0) {
+        Options.push({
+          label: AuthWorkTimeSetting?.ShiftName,
+          options: WorkTimeToday.Options.map(x => ({
+            ...x,
+            label:
+              capitalizeVietnamese(x.Title) + ` (${x.TimeFrom} - ${x.TimeTo})`,
+            value: x.Title + '-' + x.Value
+          }))
+        })
+      }
+
+      Options.push({
+        label: 'Cộng tác viên',
+        options: listHoursWork
+      })
+    } else {
+      if (WorkTimeToday.Options && WorkTimeToday.Options.length > 0) {
+        Options = [
+          {
+            label: AuthWorkTimeSetting?.ShiftName,
+            options: WorkTimeToday.Options.map(x => ({
+              ...x,
+              label:
+                capitalizeVietnamese(x.Title) +
+                ` (${x.TimeFrom} - ${x.TimeTo})`,
+              value: x.Title + '-' + x.Value
+            }))
+          }
+        ]
+      }
+    }
+
+    return {
+      options: Options,
+      hasMore: false,
+      additional: {
+        page: 1
+      }
+    }
+  }
+
+  return (
+    <AsyncPaginate
+      noOptionsMessage={() => 'Không thấy ca làm việc.'}
+      loadOptions={loadOptions}
+      additional={{
+        page: 1
+      }}
+      components={{
+        Control: ({ children, ...rest }) => (
+          <components.Control {...rest}>
+            <BriefcaseIcon className="!text-gray-300 w-5 ml-1" />
+            {children}
+          </components.Control>
+        )
+      }}
+      isClearable
+      menuPosition="fixed"
+      className="select-control"
+      classNamePrefix="select"
+      placeholder="Chọn ca"
+      menuPortalTarget={document.body}
+      {...props}
+    />
+  )
+}
+
 let isHidden =
   window.top?.Info?.Groups &&
   window.top?.Info?.Groups.length > 0 &&
@@ -129,13 +340,15 @@ let isHidden =
 
 function TimekeepingHome(props) {
   const navigate = useNavigate()
-  const { CrStockID, rightTree, FirebaseApp } = useSelector(({ auth }) => ({
-    Stocks: auth?.Info?.Stocks || [],
-    rightsSum: auth?.Info?.rightsSum?.cong_ca || {},
-    CrStockID: auth?.Info?.CrStockID,
-    rightTree: auth?.Info?.rightTree,
-    FirebaseApp: auth?.FirebaseApp
-  }))
+  const { CrStockID, rightTree, FirebaseApp, Stocks } = useSelector(
+    ({ auth }) => ({
+      Stocks: auth?.Info?.Stocks || [],
+      rightsSum: auth?.Info?.rightsSum?.cong_ca || {},
+      CrStockID: auth?.Info?.CrStockID,
+      rightTree: auth?.Info?.rightTree,
+      FirebaseApp: auth?.FirebaseApp
+    })
+  )
 
   const firebase = useFirebase(FirebaseApp)
 
@@ -164,6 +377,7 @@ function TimekeepingHome(props) {
   useEffect(() => {
     if (cong_ca?.hasRight) {
       let newStocks = cong_ca?.StockRoles
+
       if (cong_ca?.IsStocks) {
         newStocks = [
           {
@@ -205,6 +419,125 @@ function TimekeepingHome(props) {
     }))
   }, [CrDate])
 
+  const Configs = useQuery({
+    queryKey: ['ConfigsTimekeeping'],
+    queryFn: async () => {
+      let { data } = await moreApi.getNameConfig('calamviecconfig,congcaconfig')
+      let rsConfigs = {
+        WorkTimes:
+          data.data &&
+          data.data.filter(x => x.Name === 'calamviecconfig').length > 0
+            ? data.data.filter(x => x.Name === 'calamviecconfig')[0].Value
+            : null,
+        WorkShifts:
+          data.data &&
+          data.data.filter(x => x.Name === 'congcaconfig').length > 0
+            ? data.data.filter(x => x.Name === 'congcaconfig')[0].Value
+            : null,
+        WorkOptionsRoster: null
+      }
+      return {
+        ...rsConfigs,
+        WorkTimes: safeParseJson(rsConfigs.WorkTimes),
+        WorkShifts: safeParseJson(rsConfigs.WorkShifts) || {
+          DI_MUON: [],
+          DI_SOM: [],
+          VE_MUON: [],
+          VE_SOM: []
+        },
+        WorkOptionsRoster: safeParseJson(rsConfigs.WorkOptionsRoster)
+      }
+    }
+  })
+
+  const isConfigsFetched = Configs.isFetched
+
+  const getDayIndex = date => {
+    return moment(date).isoWeekday() - 1
+  }
+
+  const getShiftWork = ({ WorkToday, WorkTimeSetting, date }) => {
+    if (WorkToday?.hiddenTime) {
+      let Value = WorkToday.CrValue
+      if (WorkToday?.TotalTime > 0) {
+        Value = WorkToday?.TotalTime / 60
+      }
+      return {
+        Title: `${Value * 60} phút (${Value} tiếng)`,
+        label: `CTV: ${Value * 60} phút (${Value} tiếng)`,
+        Value: Value,
+        value: `CTV-` + Value,
+        SubTitle: `(${Value} giờ)`,
+        TimeTitle: `${Value * 60} phút`,
+        hiddenTime: true,
+        CrValue: Value
+      }
+    }
+    if (Configs?.data?.WorkTimes) {
+      let index = Configs?.data?.WorkTimes.findIndex(
+        x => x.ID === WorkTimeSetting?.ShiftID
+      )
+      if (index > -1) {
+        if (Configs?.data?.WorkTimes[index].flexible) {
+          if (WorkToday) {
+            let i = Configs?.data?.WorkTimes[index].Options?.findIndex(
+              item =>
+                item.Title === WorkToday?.Title &&
+                item.TimeTo === WorkToday?.TimeTo &&
+                item.TimeFrom === WorkToday?.TimeFrom
+            )
+
+            if (i > -1) {
+              return {
+                ...Configs?.data?.WorkTimes[index]?.Options[i],
+                label:
+                  capitalizeVietnamese(
+                    Configs?.data?.WorkTimes[index]?.Options[i]?.Title
+                  ) +
+                  ` (${Configs?.data?.WorkTimes[index]?.Options[i]?.TimeFrom} - ${Configs?.data?.WorkTimes[index]?.Options[i]?.TimeTo})`,
+                value:
+                  Configs?.data?.WorkTimes[index]?.Options[i]?.Title +
+                  '-' +
+                  Configs?.data?.WorkTimes[index]?.Options[i]?.Value
+              }
+            }
+          }
+        } else {
+          let datIndex = WorkToday?.index || getDayIndex(date.Date)
+
+          let i = Configs?.data?.WorkTimes[index]?.Days?.findIndex(
+            item => Number(item.index) === Number(datIndex)
+          )
+
+          if (i > -1) {
+            return {
+              ...Configs?.data?.WorkTimes[index]?.Days[i],
+              label:
+                capitalizeVietnamese(
+                  Configs?.data?.WorkTimes[index]?.Days[i]?.Title
+                ) +
+                ` (${Configs?.data?.WorkTimes[index]?.Days[i]?.TimeFrom} - ${Configs?.data?.WorkTimes[index]?.Days[i]?.TimeTo})`,
+              value:
+                Configs?.data?.WorkTimes[index]?.Days[i]?.Title +
+                '-' +
+                Configs?.data?.WorkTimes[index]?.Days[i]?.Value,
+              isDisabled: true
+            }
+          }
+        }
+      } else {
+        //Chưa setup công ca
+        return {
+          isDisabled: true
+        }
+      }
+    }
+    return null
+  }
+
+  let CrStock = Stocks?.find(x => x.ID === Number(CrStockID))
+  const formikRef = useRef(null)
+
   const { isLoading, isFetching, refetch, ...ListWorkSheet } = useQuery({
     queryKey: ['ListWorkSheet', filters],
     queryFn: async () => {
@@ -219,117 +552,160 @@ function TimekeepingHome(props) {
 
       return data?.list
         ? {
-            list: data.list.map(item => ({
-              ...item,
-              Dates: item.Dates
-                ? item.Dates.map(date => ({
-                    ...date,
-                    WorkTrack: date?.WorkTrack
-                      ? {
-                          ...date?.WorkTrack,
-                          Info: date?.WorkTrack?.Info
-                            ? {
-                                ...date?.WorkTrack?.Info,
-                                TimekeepingType:
-                                  CheckInOutHelpers.getTimekeepingType(
-                                    date?.WorkTrack?.Info
-                                  ).Option,
-                                TimekeepingTypeValue:
-                                  CheckInOutHelpers.getTimekeepingType(
-                                    date?.WorkTrack?.Info
-                                  ).Value,
-                                Type: date?.WorkTrack?.Info?.Type
-                                  ? {
-                                      label:
-                                        date?.WorkTrack?.Info?.Type ===
-                                        'CA_NHAN'
-                                          ? 'Việc cá nhân'
-                                          : 'Việc công ty',
-                                      value: date?.WorkTrack?.Info?.Type
-                                    }
-                                  : '',
-                                Desc: date?.WorkTrack?.Info?.Desc || '',
-                                CountWork: date?.WorkTrack?.Info?.WorkToday
-                                  ?.hiddenTime
-                                  ? 0
-                                  : date?.WorkTrack?.Info?.CheckOut?.WorkToday
-                                  ? date?.WorkTrack?.Info?.CheckOut?.WorkToday
-                                      ?.Value
-                                  : date?.WorkTrack?.Info?.WorkToday?.Value ||
-                                    0,
-                                Note: date?.WorkTrack?.Info?.Note || '',
-                                CheckOut: {
+            list: data.list.map(item => {
+              let WorkTimeSetting = item?.WorkTimeSetting
+                ? JSON.parse(item?.WorkTimeSetting)
+                : null
+              return {
+                ...item,
+                Dates: item.Dates
+                  ? item.Dates.map(date => ({
+                      ...date,
+                      WorkTrack: date?.WorkTrack
+                        ? {
+                            ...date?.WorkTrack,
+                            Stock: date?.WorkTrack?.StockID
+                              ? {
+                                  label: date?.WorkTrack?.StockTitle,
+                                  value: date?.WorkTrack?.StockID
+                                }
+                              : null,
+                            Info: date?.WorkTrack?.Info
+                              ? {
+                                  ...date?.WorkTrack?.Info,
                                   TimekeepingType:
                                     CheckInOutHelpers.getTimekeepingType(
-                                      date?.WorkTrack?.Info?.CheckOut
+                                      date?.WorkTrack?.Info
                                     ).Option,
                                   TimekeepingTypeValue:
                                     CheckInOutHelpers.getTimekeepingType(
-                                      date?.WorkTrack?.Info?.CheckOut
+                                      date?.WorkTrack?.Info
                                     ).Value,
-                                  Type: date?.WorkTrack?.Info?.CheckOut?.Type
+                                  Type: date?.WorkTrack?.Info?.Type
                                     ? {
                                         label:
-                                          date?.WorkTrack?.Info?.CheckOut
-                                            ?.Type === 'CA_NHAN'
+                                          date?.WorkTrack?.Info?.Type ===
+                                          'CA_NHAN'
                                             ? 'Việc cá nhân'
                                             : 'Việc công ty',
-                                        value:
-                                          date?.WorkTrack?.Info?.CheckOut?.Type
+                                        value: date?.WorkTrack?.Info?.Type
                                       }
                                     : '',
-                                  Desc:
-                                    date?.WorkTrack?.Info?.CheckOut?.Desc || ''
+                                  Desc: date?.WorkTrack?.Info?.Desc || '',
+                                  CountWork: date?.WorkTrack?.Info?.WorkToday
+                                    ?.hiddenTime
+                                    ? 0
+                                    : date?.WorkTrack?.Info?.CheckOut?.WorkToday
+                                    ? date?.WorkTrack?.Info?.CheckOut?.WorkToday
+                                        ?.Value
+                                    : date?.WorkTrack?.Info?.WorkToday?.Value ||
+                                      0,
+                                  Note: date?.WorkTrack?.Info?.Note || '',
+                                  CheckOut: {
+                                    TimekeepingType:
+                                      CheckInOutHelpers.getTimekeepingType(
+                                        date?.WorkTrack?.Info?.CheckOut
+                                      ).Option,
+                                    TimekeepingTypeValue:
+                                      CheckInOutHelpers.getTimekeepingType(
+                                        date?.WorkTrack?.Info?.CheckOut
+                                      ).Value,
+                                    Type: date?.WorkTrack?.Info?.CheckOut?.Type
+                                      ? {
+                                          label:
+                                            date?.WorkTrack?.Info?.CheckOut
+                                              ?.Type === 'CA_NHAN'
+                                              ? 'Việc cá nhân'
+                                              : 'Việc công ty',
+                                          value:
+                                            date?.WorkTrack?.Info?.CheckOut
+                                              ?.Type
+                                        }
+                                      : '',
+                                    Desc:
+                                      date?.WorkTrack?.Info?.CheckOut?.Desc ||
+                                      ''
+                                  },
+                                  WorkToday: {
+                                    ...date?.WorkTrack?.Info?.WorkToday
+                                  },
+                                  ShiftWork: getShiftWork({
+                                    WorkToday: date?.WorkTrack?.Info?.WorkToday,
+                                    WorkTimeSetting,
+                                    date
+                                  })
                                 }
-                              }
-                            : {
-                                TimekeepingType: '',
-                                TimekeepingTypeValue: '',
-                                Type: '',
-                                Desc: '',
-                                CountWork: '',
-                                Note: '',
-                                CheckOut: {
+                              : {
                                   TimekeepingType: '',
                                   TimekeepingTypeValue: '',
                                   Type: '',
-                                  Desc: ''
+                                  Desc: '',
+                                  CountWork: '',
+                                  Note: '',
+                                  CheckOut: {
+                                    TimekeepingType: '',
+                                    TimekeepingTypeValue: '',
+                                    Type: '',
+                                    Desc: ''
+                                  },
+                                  WorkToday: {
+                                    Value: ''
+                                  },
+                                  ShiftWork: getShiftWork({
+                                    WorkToday: date?.WorkTrack?.Info?.WorkToday,
+                                    WorkTimeSetting,
+                                    date
+                                  })
                                 }
-                              }
-                        }
-                      : {
-                          CheckIn: '',
-                          CheckOut: '',
-                          Info: {
-                            TimekeepingType: '',
-                            TimekeepingTypeValue: '',
-                            Type: '',
-                            Desc: '',
-                            CountWork: '',
-                            Note: '',
-                            CheckOut: {
+                          }
+                        : {
+                            CheckIn: '',
+                            CheckOut: '',
+                            Info: {
                               TimekeepingType: '',
                               TimekeepingTypeValue: '',
                               Type: '',
-                              Desc: ''
-                            }
-                          }
-                        },
-                    isFinish:
-                      (item?.End &&
-                        item?.End?.Info &&
-                        Boolean(item?.End?.Info?.LUONG)) ||
-                      false
-                  }))
-                : []
-            }))
+                              Desc: '',
+                              CountWork: '',
+                              Note: '',
+                              CheckOut: {
+                                TimekeepingType: '',
+                                TimekeepingTypeValue: '',
+                                Type: '',
+                                Desc: ''
+                              },
+                              ShiftWork: getShiftWork({
+                                WorkToday: null,
+                                WorkTimeSetting,
+                                date
+                              })
+                            },
+                            Stock: CrStock
+                              ? {
+                                  ...CrStock,
+                                  label: CrStock?.Title,
+                                  value: CrStock?.ID
+                                }
+                              : null
+                          },
+                      isFinish:
+                        (item?.End &&
+                          item?.End?.Info &&
+                          Boolean(item?.End?.Info?.LUONG)) ||
+                        false
+                    }))
+                  : []
+              }
+            })
           }
         : { list: [] }
     },
     onSuccess: () => {
       setChanged(false)
     },
-    enabled: Boolean(filters.StockID && filters.From && filters.To),
+    enabled: Boolean(
+      isConfigsFetched && filters.StockID && filters.From && filters.To
+    ),
     keepPreviousData: true
   })
 
@@ -348,8 +724,6 @@ function TimekeepingHome(props) {
         isInitial = false
         return
       }
-
-      //console.log(snapshot.val())
 
       // Debounce: chỉ gọi refetch sau 500ms kể từ thay đổi cuối
       if (debounceTimer) clearTimeout(debounceTimer)
@@ -454,15 +828,21 @@ function TimekeepingHome(props) {
                   </Fragment>
                 ))}
               </NavLink>
+
               {rowData.Dates.map((date, i) => (
                 <PickerChangeStock key={i} rowData={rowData} refetch={refetch}>
                   {({ open }) => (
                     <div onClick={() => !isHidden && open()}>
-                      {date.WorkTrack?.StockID &&
-                      date.WorkTrack?.StockID !== rowData.StockID ? (
+                      {(date.WorkTrack?.StockID &&
+                        date.WorkTrack?.StockID !== rowData.StockID) ||
+                      (date.WorkTrack?.StockID &&
+                        date.WorkTrack?.Stock?.value &&
+                        date.WorkTrack?.Stock?.value !== rowData.StockID) ? (
                         <div className="text-danger text-[13px] font-medium mt-1 cursor-pointer">
                           <span className="pr-2">Khác điểm :</span>
-                          {date.WorkTrack?.StockTitle || 'Không xác định'}
+                          {date.WorkTrack?.StockTitle ||
+                            date.WorkTrack?.Stock?.label ||
+                            'Không xác định'}
                         </div>
                       ) : (
                         <>
@@ -542,39 +922,6 @@ function TimekeepingHome(props) {
                 </div>
               )}
             </PopoverCustom>
-
-            {/* <Dropdown>
-              <Dropdown.Toggle
-                className="border !w-8 !h-8 md:!w-11 md:!h-11 !rounded-full flex items-center justify-center after:hidden !p-0 !text-[#7e8299] relative"
-                id="dropdown-basic"
-              >
-                <i className="fa-regular fa-gear text-[13px] md:text-[15px]"></i>
-              </Dropdown.Toggle>
-
-              <Dropdown.Menu
-                renderOnMount={true}
-                popperConfig={{
-                  strategy: 'fixed',
-                  onFirstUpdate: () =>
-                    window.dispatchEvent(new CustomEvent('scroll'))
-                }}
-              >
-                {
-                  <PickerTypeShift item={rowData}>
-                    {({ open }) => (
-                      <Dropdown.Item onClick={open}>Loại công ca</Dropdown.Item>
-                    )}
-                  </PickerTypeShift>
-                }
-                {
-                  <PickerMachineCode item={rowData}>
-                    {({ open }) => (
-                      <Dropdown.Item onClick={open}>Mã máy</Dropdown.Item>
-                    )}
-                  </PickerMachineCode>
-                }
-              </Dropdown.Menu>
-            </Dropdown> */}
           </div>
         ),
         headerRenderer: () => {
@@ -607,7 +954,100 @@ function TimekeepingHome(props) {
         }
       },
       {
-        width: width > 767 ? 180 : 140,
+        width: 300,
+        title: 'Cơ sở / Loại ca',
+        sortable: false,
+        key: 'Stock/Type',
+        cellRenderer: ({ rowData, rowIndex }) => {
+          let StocksNew = StocksList.filter(x => x.value)
+          return (
+            <>
+              <FieldArray
+                name={`list[${rowIndex}].Dates`}
+                render={() => (
+                  <>
+                    {rowData.Dates.map((date, index) => (
+                      <div className="w-full" key={index}>
+                        <div className="w-full relative mb-2 last:!mb-0">
+                          <FastField
+                            name={`list[${rowIndex}].Dates[${index}].WorkTrack.Stock`}
+                            meta={{
+                              update: date?.isFinish
+                            }}
+                            shouldUpdate={() => (nextProps, currentProps) =>
+                              nextProps.meta?.update !==
+                              currentProps.meta?.update}
+                          >
+                            {({ field, form, meta }) => (
+                              <Select
+                                components={{
+                                  Control: ({ children, ...rest }) => (
+                                    <components.Control {...rest}>
+                                      <MapPinIcon className="!text-gray-300 w-5 ml-1" />
+                                      {children}
+                                    </components.Control>
+                                  )
+                                }}
+                                isDisabled={date?.isFinish}
+                                isClearable={false}
+                                menuPortalTarget={document.body}
+                                options={StocksNew}
+                                className="select-control"
+                                classNamePrefix="select"
+                                placeholder="Chọn cơ sở"
+                                menuPosition="fixed"
+                                value={field.value}
+                                onChange={otp =>
+                                  form.setFieldValue(
+                                    `list[${rowIndex}].Dates[${index}].WorkTrack.Stock`,
+                                    otp
+                                  )
+                                }
+                              />
+                            )}
+                          </FastField>
+                        </div>
+                        <div className="w-full relative mb-2 last:!mb-0">
+                          <FastField
+                            name={`list[${rowIndex}].Dates[${index}].WorkTrack.Info.ShiftWork`}
+                            meta={{
+                              update: date?.isFinish
+                            }}
+                            shouldUpdate={() => (nextProps, currentProps) =>
+                              nextProps.meta?.update !==
+                              currentProps.meta?.update}
+                          >
+                            {({ field, form, meta }) => (
+                              <SelectWorkTime
+                                rowData={rowData}
+                                WorkTrack={date?.WorkTrack}
+                                isDisabled={
+                                  date?.isFinish ||
+                                  date?.WorkTrack?.Info?.ShiftWork?.isDisabled
+                                }
+                                value={field.value?.value ? field.value : null}
+                                onChange={otp =>
+                                  form.setFieldValue(
+                                    `list[${rowIndex}].Dates[${index}].WorkTrack.Info.ShiftWork`,
+                                    otp
+                                  )
+                                }
+                              />
+                            )}
+                          </FastField>
+                        </div>
+                      </div>
+                    ))}
+                  </>
+                )}
+              />
+            </>
+          )
+        },
+        hidden: window.top?.GlobalConfig?.Timekeeping?.Version === 1
+      },
+      {
+        width: width > 767 ? 130 : 140,
         title: 'Vào / Ra',
         key: 'CheckIn/CheckOut',
         sortable: false,
@@ -713,8 +1153,9 @@ function TimekeepingHome(props) {
           </>
         )
       },
+
       {
-        width: width > 767 ? 250 : 220,
+        width: width > 767 ? 220 : 220,
         title: 'Loại',
         key: 'TimeKeepingType',
         sortable: false,
@@ -799,7 +1240,10 @@ function TimekeepingHome(props) {
                         >
                           {({ field, form, meta }) => (
                             <Select
-                              isDisabled={date?.isFinish}
+                              isDisabled={
+                                date?.isFinish ||
+                                date?.WorkTrack?.Info?.WorkToday?.hiddenTime
+                              }
                               isClearable
                               components={{
                                 Control: ({ children, ...rest }) => (
@@ -823,7 +1267,17 @@ function TimekeepingHome(props) {
                               className="select-control"
                               classNamePrefix="select"
                               placeholder="Loại ra"
-                              value={field.value}
+                              value={
+                                field.value
+                                  ? {
+                                      ...field.value,
+                                      label: date?.WorkTrack?.Info?.WorkToday
+                                        ?.hiddenTime
+                                        ? 'Theo giờ'
+                                        : field.value.label
+                                    }
+                                  : null
+                              }
                               onChange={otp =>
                                 form.setFieldValue(
                                   `list[${rowIndex}].Dates[${index}].WorkTrack.Info.CheckOut.TimekeepingType`,
@@ -844,7 +1298,7 @@ function TimekeepingHome(props) {
         )
       },
       {
-        width: 250,
+        width: 200,
         title: 'Tiền Thưởng / Phạt',
         key: 'TimekeepingTypeValue',
         sortable: false,
@@ -929,7 +1383,7 @@ function TimekeepingHome(props) {
         )
       },
       {
-        width: 250,
+        width: 240,
         title: 'Lý do',
         key: 'Type',
         sortable: false,
@@ -1193,11 +1647,100 @@ function TimekeepingHome(props) {
             />
           </>
         )
+      },
+      {
+        width: 140,
+        title: '',
+        key: 'Auto',
+        cellRenderer: ({ rowData, rowIndex }) => {
+          return (
+            <>
+              <button
+                onClick={() => onAutoSalaryRow(rowIndex)}
+                className="btn btn-primary disabled:opacity-30"
+                type="button"
+                disabled={
+                  !rowData?.Dates?.[0]?.WorkTrack?.Info?.ShiftWork?.value ||
+                  !rowData.Dates?.[0]?.WorkTrack?.CheckIn ||
+                  rowData.Dates[0]?.isFinish
+                }
+              >
+                Tự động tính
+              </button>
+            </>
+          )
+        },
+        hidden: window.top?.GlobalConfig?.Timekeeping?.Version === 1
       }
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [width, CrDate, usrmng, isHidden]
   )
+
+  const onAutoSalaryRow = rowIndex => {
+    const formik = formikRef.current
+    const values = formik?.values
+
+    if (!formik || !values?.list?.[rowIndex]) return
+
+    const member = values.list[rowIndex]
+    const workTimeSetting = member?.WorkTimeSetting
+      ? JSON.parse(member?.WorkTimeSetting)
+      : null
+
+    let newDates = (member?.Dates || []).map(date => {
+      if (!date?.WorkTrack?.CheckIn) return date
+
+      let rowData = WorksHelpers.getConfirmOutIn({
+        WorkShiftsSetting: Configs?.data?.WorkShifts,
+        WorkTimeToday: date?.WorkTrack?.Info?.ShiftWork,
+        rowData: date,
+        workTimeSetting,
+        Case: 0
+      })
+
+      return {
+        ...date,
+        ...rowData
+      }
+    })
+
+    if (window?.top?.GlobalConfig?.Timekeeping?.Version === 1) {
+      // Áp dụng riêng cho queenpearl.ezs.vn
+      newDates = (member?.Dates || []).map(date => {
+        if (!date?.WorkTrack?.CheckIn) return date
+        let newDate = { ...date }
+        let { WorkTrack } = date
+
+        let newInfo = WorksHelpers.getConfirmOutInDivide({
+          WorkTrack,
+          WorkTimeSetting: workTimeSetting
+        })
+
+        newDate.WorkTrack.Info = newInfo
+        newDates.push(newDate)
+
+        return {
+          ...date,
+          WorkTrack: {
+            ...(date?.WorkTrack || {}),
+            Info: newInfo
+          }
+        }
+      })
+    }
+
+    const newList = [...values.list]
+    newList[rowIndex] = {
+      ...member,
+      Dates: newDates
+    }
+
+    formik.setValues({
+      ...values,
+      list: newList
+    })
+  }
 
   const saveTimeKeepMutation = useMutation({
     mutationFn: body => worksheetApi.checkinWorkSheet(body)
@@ -1211,7 +1754,6 @@ function TimekeepingHome(props) {
     for (let user of values.list || []) {
       let { UserID, Dates } = user
       let { WorkTrack, Date } = Dates[0]
-
       let obj = {
         UserID: UserID,
         CreateDate: moment(Date).format('YYYY-MM-DD'),
@@ -1238,6 +1780,10 @@ function TimekeepingHome(props) {
       }
       if (WorkTrack.StockID) {
         obj.StockID = WorkTrack.StockID
+      }
+      if (WorkTrack.Stock) {
+        //Update Change Stock
+        obj.StockID = WorkTrack.Stock?.value
       }
       if (WorkTrack.Info.TimekeepingType) {
         if (
@@ -1307,6 +1853,32 @@ function TimekeepingHome(props) {
           Value: WorkTrack.Info.CountWork
         }
       }
+      if (WorkTrack?.Info?.ShiftWork?.value) {
+        if (obj.CheckIn) {
+          obj.Info.WorkToday = {
+            ...obj.Info.WorkToday,
+            TimeFrom: WorkTrack?.Info?.ShiftWork?.TimeFrom,
+            TimeTo: WorkTrack?.Info?.ShiftWork?.TimeTo,
+            Title: WorkTrack?.Info?.ShiftWork?.Title,
+            CrValue: WorkTrack?.Info?.ShiftWork?.Value,
+            hiddenTime: WorkTrack?.Info?.ShiftWork?.hiddenTime || false
+          }
+        }
+
+        if (obj.CheckOut && obj.Info.CheckOut?.WorkToday) {
+          obj.Info.CheckOut.WorkToday = {
+            ...obj.Info.CheckOut.WorkToday,
+            TimeFrom: WorkTrack?.Info?.ShiftWork?.TimeFrom,
+            TimeTo: WorkTrack?.Info?.ShiftWork?.TimeTo,
+            Title: WorkTrack?.Info?.ShiftWork?.Title,
+            CrValue: WorkTrack?.Info?.ShiftWork?.Value,
+            hiddenTime: WorkTrack?.Info?.ShiftWork?.hiddenTime || false
+          }
+        }
+
+        delete obj?.Info?.ShiftWork
+      }
+
       newValues.edit.push(obj)
     }
 
@@ -1352,7 +1924,12 @@ function TimekeepingHome(props) {
           let newDate = { ...date }
           let { WorkTrack } = date
 
-          let newInfo = WorksHelpers.getConfirmOutInDivide({ WorkTrack })
+          let newInfo = WorksHelpers.getConfirmOutInDivide({
+            WorkTrack,
+            WorkTimeSetting: member?.WorkTimeSetting
+              ? JSON.parse(member?.WorkTimeSetting)
+              : null
+          })
 
           newDate.WorkTrack.Info = newInfo
           newDates.push(newDate)
@@ -1684,6 +2261,7 @@ function TimekeepingHome(props) {
   return (
     <>
       <Formik
+        innerRef={formikRef}
         initialValues={ListWorkSheet.data}
         onSubmit={onSubmit}
         enableReinitialize={true}
@@ -1920,7 +2498,7 @@ function TimekeepingHome(props) {
                             data={values?.list || []}
                             rowHeight={115}
                             ignoreFunctionInColumnCompare={false}
-                            disabled={isLoading}
+                            disabled={isLoading || Configs.isLoading}
                             onEndReachedThreshold={300}
                             rowClassName={rowClassName}
                             // emptyRenderer={() =>
@@ -1934,7 +2512,7 @@ function TimekeepingHome(props) {
                             //   )
                             // }
                             overlayRenderer={() =>
-                              isLoading || isFetching ? (
+                              isLoading || isFetching || Configs.isLoading ? (
                                 <div className="top-0 flex justify-center overlay-layer bg-dark-o-10 h-100 zindex-1001 overlay-block">
                                   <div className="spinner spinner-primary"></div>
                                 </div>

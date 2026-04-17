@@ -70,15 +70,15 @@ function AuthInit(props) {
               ParentID: 0
             },
             {
-              ID: 12658,
+              ID: 12676,
               Title: 'Cser Hà Nội'
             },
             {
-              ID: 11621,
+              ID: 12677,
               Title: 'Cser Hồ Chí Minh'
             },
             {
-              ID: 11623,
+              ID: 12678,
               Title: '11622.Cser Đà Nẵng'
             },
             {
@@ -92,15 +92,15 @@ function AuthInit(props) {
           ],
           StockRights: [
             {
-              ID: 12658,
+              ID: 12676,
               Title: 'Cser Hà Nội'
             },
             {
-              ID: 11621,
+              ID: 12677,
               Title: 'Cser Hồ Chí Minh'
             },
             {
-              ID: 11623,
+              ID: 12678,
               Title: '11622.Cser Đà Nẵng'
             },
             {
@@ -112,14 +112,14 @@ function AuthInit(props) {
               Title: 'Cơ sở B'
             }
           ],
-          CrStockID: 12658, //8975
+          CrStockID: 12678, //8975
           rightsSum: {
             cong_ca: {
               hasRight: true,
               stocks: [
-                { ID: 11594, Title: 'Cser Hà Nội' },
-                { ID: 11425, Title: 'Cser Hồ Chí Minh' },
-                { ID: 11395, Title: 'Cser Đà nẵng' }
+                { ID: 12676, Title: 'Cser Hà Nội' },
+                { ID: 12677, Title: 'Cser Hồ Chí Minh' },
+                { ID: 12678, Title: 'Cser Đà nẵng' }
               ],
               IsAllStock: true
             }
@@ -143,7 +143,7 @@ function AuthInit(props) {
                         text: 'Quản lý nhân viên',
                         stocksList: [
                           {
-                            ID: 11450,
+                            ID: 12676,
                             Title: 'Cser Hà Nội'
                           }
                         ]
@@ -168,15 +168,15 @@ function AuthInit(props) {
                         text: 'Công ca',
                         stocksList: [
                           {
-                            ID: 12658,
+                            ID: 12676,
                             Title: 'Cser Hà Nội'
                           },
                           {
-                            ID: 11594,
+                            ID: 12677,
                             Title: 'Cser Hồ Chí Minh'
                           },
                           {
-                            ID: 11595,
+                            ID: 12678,
                             Title: 'Cser Đà nẵng'
                           }
                         ]
@@ -189,7 +189,7 @@ function AuthInit(props) {
           }
         }
         window.token =
-          'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMjQ2MTAxMDE5MDAwMDEiLCJuYmYiOjE3NzI4NzA4OTMsImV4cCI6MTg1OTI3MDg5MywiaWF0IjoxNzcyODcwODkzfQ.mYRtE3IL7KIDkrXu7voEQdsCPQcQABfZTgUeianiAwI'
+          'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMjQ2MTAxMDE5MDAwMDEiLCJuYmYiOjE3NzYwOTQ2ODUsImV4cCI6MTg2MjQ5NDY4NSwiaWF0IjoxNzc2MDk0Njg1fQ.h8GBD2TMs4ZOZOfBfVDHnVJnQcL5jOZWTMOJWxNOg64'
         window.GlobalConfig = {
           Admin: {
             roster: true
