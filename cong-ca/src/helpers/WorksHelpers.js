@@ -385,10 +385,13 @@ const WorksHelpers = {
         PriceHelper.roundNumber(
           (workTimeSetting?.SalaryHours || 0) * Math.abs(duration / 60)
         )
+      rowValues.WorkTrack.Info.CheckOut['Type'] = {
+        label: 'Việc công ty',
+        value: 'CONG_TY'
+      }
       if (rowValues.WorkTrack.Info?.CheckOut?.WorkToday.Value) {
         rowValues.WorkTrack.Info.CheckOut.WorkToday.Value = 0
       }
-      rowValues.WorkTrack.Info.CheckOut['Type'] = ''
 
       //In
       rowValues.WorkTrack.Info.TimekeepingType = ''
@@ -510,7 +513,7 @@ const WorksHelpers = {
                 Math.abs(duration) >= Number(x.FromMinute) &&
                 Math.abs(duration) <= Number(x.ToMinute)
             )
-
+            
             if (indexShift === -1) {
               if (rowValues?.WorkTrack?.Info?.CheckOut?.TimekeepingType) {
                 rowValues.WorkTrack.Info.CheckOut.TimekeepingType = ''
@@ -527,7 +530,7 @@ const WorksHelpers = {
               const currentValue = Number(currentShift.Value)
 
               const currentWorkDayOut = rowValues?.WorkTrack?.Info?.CountWork
-
+              
               let shiftKeyOption = CheckInOutHelpers.getTimekeepingType({
                 [shiftKey]: {
                   Value: null
@@ -535,7 +538,7 @@ const WorksHelpers = {
               })?.Option
               rowValues.WorkTrack.Info.CheckOut['TimekeepingType'] =
                 shiftKeyOption
-
+              
               if (currentValue < 0) {
                 if (currentValue === -60 && workTimeSetting?.SalaryHours) {
                   rowValues.WorkTrack.Info.CheckOut['TimekeepingTypeValue'] =
@@ -572,13 +575,15 @@ const WorksHelpers = {
                   rowValues.WorkTrack.Info.CheckOut['TimekeepingTypeValue'] =
                     Math.round(Math.abs(duration * currentValue))
                 }
-
+                    
+                    
                 if (
                   (shiftKeyOption.value === 'VE_SOM' &&
-                    Type?.value === 'CONG_TY') ||
+                    Info?.CheckOut?.Type?.value === 'CONG_TY') ||
                   (shiftKeyOption.value === 'VE_MUON' &&
-                    Type?.value === 'CA_NHAN')
+                    Info?.CheckOut?.Type?.value === 'CA_NHAN')
                 ) {
+                  
                   rowValues.WorkTrack.Info.CheckOut['TimekeepingTypeValue'] = 0
                   rowValues.WorkTrack.Info.CountWork = currentWorkDayOut
                   rowValues.WorkTrack.Info.CheckOut.WorkToday.Value =
