@@ -91,7 +91,10 @@ function BookingPage() {
     }),
   );
 
-  const { adminTools_byStock } = useRoles(["adminTools_byStock"]);
+  const { adminTools_byStock, pos_mng } = useRoles([
+    "adminTools_byStock",
+    "pos_mng",
+  ]);
 
   useEffect(() => {
     if (Book.ID > 0) {
@@ -774,6 +777,11 @@ function BookingPage() {
                     timeIntervals={15}
                   />
                   <SelectStocks
+                    isDisabled={
+                      Book?.ID &&
+                      !pos_mng?.StockRoles?.some((x) => x.ID === Book.StockID)
+                    }
+                    StockRoles={pos_mng?.StockRoles || []}
                     className={`select-control mt-2 ${
                       errors.StockID && touched.StockID
                         ? "is-invalid solid-invalid"
