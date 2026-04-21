@@ -128,7 +128,18 @@ function PickerSettingBookOnline({ children, TimeOpen, TimeClose }) {
         Tags: "",
       });
       let newBooks = [
-        ...(books || []),
+        ...(books || [])
+          .map((item) => {
+            return {
+              ...item,
+              BookCountNum: getBookCount(item.Desc),
+            };
+          })
+          .flatMap((item) =>
+            Array(item.BookCountNum || 1)
+              .fill(null)
+              .map(() => ({ ...item })),
+          ),
         ...(osList || []).map((x) => ({
           ...x,
           BookDate: x.os.BookDate,
@@ -364,20 +375,6 @@ function PickerSettingBookOnline({ children, TimeOpen, TimeClose }) {
           }
         }
       }
-
-      Lists = Lists.map((item) => {
-        if (item.display === "background") {
-          return item;
-        }
-        return {
-          ...item,
-          BookCountNum: getBookCount(item.Desc),
-        };
-      }).flatMap((item) =>
-        Array(item.BookCountNum || 1)
-          .fill(null)
-          .map(() => ({ ...item })),
-      );
 
       return {
         Resources,
