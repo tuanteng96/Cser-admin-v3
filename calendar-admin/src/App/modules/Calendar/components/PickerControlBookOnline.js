@@ -56,7 +56,7 @@ function PickerSettingBookOnline({ children, TimeOpen, TimeClose }) {
     ({ Auth, JsonConfig }) => ({
       AuthCrStockID: Auth.CrStockID,
       SettingBookOnlineMinutes: JsonConfig?.Admin?.SettingBookOnlineMinutes,
-    })
+    }),
   );
 
   const calendarRef = useRef("");
@@ -88,6 +88,21 @@ function PickerSettingBookOnline({ children, TimeOpen, TimeClose }) {
       calendarApi.gotoDate(filters.CrDate);
     }
   }, [filters.CrDate, calendarRef]);
+
+  const getBookCount = (Desc) => {
+    if (!Desc) return 0;
+
+    let descSplit = Desc.split("\n");
+    let AmountPeople = 0;
+    for (let i of descSplit) {
+      if (i.includes("Số lượng khách:")) {
+        let SL = Number(i.match(/\d+/)[0]);
+        AmountPeople = Number(SL);
+      }
+    }
+
+    return AmountPeople;
+  };
 
   const { data, isLoading, isFetching, refetch } = useQuery({
     queryKey: ["SettingControlOnline", filters],
@@ -124,7 +139,7 @@ function PickerSettingBookOnline({ children, TimeOpen, TimeClose }) {
         })),
       ]
         .sort((left, right) =>
-          moment.utc(left.BookDate).diff(moment.utc(right.BookDate))
+          moment.utc(left.BookDate).diff(moment.utc(right.BookDate)),
         )
         .map((x) => ({ ...x, Index: x.Status === "CHUA_XAC_NHAN" ? 0 : 1 }))
         .sort((a, b) => b.Index - a.Index);
@@ -142,7 +157,7 @@ function PickerSettingBookOnline({ children, TimeOpen, TimeClose }) {
             display: "background",
             resourceIds: Array.from(
               { length: item.Config.MaxBook },
-              (_, i) => i + 1
+              (_, i) => i + 1,
             ),
             className: ["fc-event-active"],
           };
@@ -181,21 +196,21 @@ function PickerSettingBookOnline({ children, TimeOpen, TimeClose }) {
               !x.display &&
               moment(
                 moment(book.BookDate, "YYYY-MM-DD HH:mm").format("HH:mm"),
-                "HH:mm"
+                "HH:mm",
               ).isBetween(
                 moment(
                   moment(x.start, "YYYY-MM-DD HH:mm").format("HH:mm"),
-                  "HH:mm"
+                  "HH:mm",
                 ),
                 moment(
                   moment(x.end, "YYYY-MM-DD HH:mm")
                     .subtract(SettingBookOnlineMinutes || 0, "minutes")
                     .format("HH:mm"),
-                  "HH:mm"
+                  "HH:mm",
                 ),
                 null,
-                "[)"
-              )
+                "[)",
+              ),
           );
 
           if (book.Status === "CHUA_XAC_NHAN") {
@@ -204,39 +219,39 @@ function PickerSettingBookOnline({ children, TimeOpen, TimeClose }) {
                 !x.display &&
                 (moment(
                   moment(x.start, "YYYY-MM-DD HH:mm").format("HH:mm"),
-                  "HH:mm"
+                  "HH:mm",
                 ).isBetween(
                   moment(
                     moment(book.BookDate, "YYYY-MM-DD HH:mm").format("HH:mm"),
-                    "HH:mm"
+                    "HH:mm",
                   ),
                   moment(
                     moment(book.BookDate, "YYYY-MM-DD HH:mm")
                       .add(book.RootMinutes || 60, "minutes")
                       .subtract(SettingBookOnlineMinutes || 0, "minutes")
                       .format("HH:mm"),
-                    "HH:mm"
+                    "HH:mm",
                   ),
                   null,
-                  "[)"
+                  "[)",
                 ) ||
                   moment(
                     moment(book.BookDate, "YYYY-MM-DD HH:mm").format("HH:mm"),
-                    "HH:mm"
+                    "HH:mm",
                   ).isBetween(
                     moment(
                       moment(x.start, "YYYY-MM-DD HH:mm").format("HH:mm"),
-                      "HH:mm"
+                      "HH:mm",
                     ),
                     moment(
                       moment(x.end, "YYYY-MM-DD HH:mm")
                         .subtract(SettingBookOnlineMinutes || 0, "minutes")
                         .format("HH:mm"),
-                      "HH:mm"
+                      "HH:mm",
                     ),
                     null,
-                    "[)"
-                  ))
+                    "[)",
+                  )),
             );
           }
 
@@ -245,7 +260,7 @@ function PickerSettingBookOnline({ children, TimeOpen, TimeClose }) {
 
             let missNumber = missingItems(
               crList.map((x) => x.resourceIds[0]),
-              Resources.length
+              Resources.length,
             );
 
             let resourceId = ArrMaxBook + 1;
@@ -269,7 +284,7 @@ function PickerSettingBookOnline({ children, TimeOpen, TimeClose }) {
                 title: book.RootTitles,
                 className: `fc-event-solid-${getStatusClass(
                   book.Status,
-                  book
+                  book,
                 )}`,
                 resourceIds: [resourceId],
                 MemberCurrent: {
@@ -302,7 +317,7 @@ function PickerSettingBookOnline({ children, TimeOpen, TimeClose }) {
                 title: book.RootTitles,
                 className: `fc-event-solid-${getStatusClass(
                   book.Status,
-                  book
+                  book,
                 )}`,
                 resourceIds: [resourceId],
                 MemberCurrent: {
@@ -349,6 +364,21 @@ function PickerSettingBookOnline({ children, TimeOpen, TimeClose }) {
           }
         }
       }
+
+      Lists = Lists.map((item) => {
+        if (item.display === "background") {
+          return item;
+        }
+        return {
+          ...item,
+          BookCountNum: getBookCount(item.Desc),
+        };
+      }).flatMap((item) =>
+        Array(item.BookCountNum || 1)
+          .fill(null)
+          .map(() => ({ ...item })),
+      );
+
       return {
         Resources,
         Lists,
@@ -527,18 +557,18 @@ function PickerSettingBookOnline({ children, TimeOpen, TimeClose }) {
                       let Items = data?.filter(
                         (x) =>
                           moment(x.CreateDate, "YYYY-MM-DD HH:mm").format(
-                            "DD-MM-YYYY"
+                            "DD-MM-YYYY",
                           ) ===
                           moment(
                             event?._def?.extendedProps?.CreateDate,
-                            "YYYY-MM-DD HH:mm"
-                          ).format("DD-MM-YYYY")
+                            "YYYY-MM-DD HH:mm",
+                          ).format("DD-MM-YYYY"),
                       );
                       open({
                         StockID: AuthCrStockID,
                         CreateDate: moment(
                           event?._def?.extendedProps?.CreateDate,
-                          "YYYY-MM-DD HH:mm"
+                          "YYYY-MM-DD HH:mm",
                         ).toDate(),
                         arr:
                           Items && Items.length > 0
@@ -547,11 +577,11 @@ function PickerSettingBookOnline({ children, TimeOpen, TimeClose }) {
                                 Config: {
                                   from: moment(
                                     item?.Config?.from,
-                                    "YYYY-MM-DD HH:mm"
+                                    "YYYY-MM-DD HH:mm",
                                   ).toDate(),
                                   to: moment(
                                     item?.Config?.to,
-                                    "YYYY-MM-DD HH:mm"
+                                    "YYYY-MM-DD HH:mm",
                                   ).toDate(),
                                   MaxBook: item?.Config?.MaxBook || "",
                                 },
@@ -573,16 +603,16 @@ function PickerSettingBookOnline({ children, TimeOpen, TimeClose }) {
                       let Items = data?.filter(
                         (x) =>
                           moment(x.CreateDate, "YYYY-MM-DD HH:mm").format(
-                            "DD-MM-YYYY"
+                            "DD-MM-YYYY",
                           ) ===
                           moment(
-                            resource?._resource?.extendedProps?.date
-                          ).format("DD-MM-YYYY")
+                            resource?._resource?.extendedProps?.date,
+                          ).format("DD-MM-YYYY"),
                       );
                       open({
                         StockID: AuthCrStockID,
                         CreateDate: moment(
-                          resource?._resource?.extendedProps?.date
+                          resource?._resource?.extendedProps?.date,
                         ).toDate(),
                         arr:
                           Items && Items.length > 0
@@ -591,11 +621,11 @@ function PickerSettingBookOnline({ children, TimeOpen, TimeClose }) {
                                 Config: {
                                   from: moment(
                                     item?.Config?.from,
-                                    "YYYY-MM-DD HH:mm"
+                                    "YYYY-MM-DD HH:mm",
                                   ).toDate(),
                                   to: moment(
                                     item?.Config?.to,
-                                    "YYYY-MM-DD HH:mm"
+                                    "YYYY-MM-DD HH:mm",
                                   ).toDate(),
                                   MaxBook: item?.Config?.MaxBook || "",
                                 },
@@ -651,13 +681,15 @@ function PickerSettingBookOnline({ children, TimeOpen, TimeClose }) {
                             ?.MemberCurrent?.MobilePhone ||
                             "Chưa xác định"} - ${extendedProps.ID ||
                             extendedProps?.os
-                              ?.ID}</span></div><span class="${(window?.top?.GlobalConfig?.Admin?.toi_uu_bang_lich || !extendedProps?.isBook) &&
+                              ?.ID}</span></div><span class="${(window?.top
+                            ?.GlobalConfig?.Admin?.toi_uu_bang_lich ||
+                            !extendedProps?.isBook) &&
                             "d-none"}">${extendedProps?.BookCount?.Done ||
                             0}/${extendedProps?.BookCount?.Total ||
                             0}</span></div>
                                           <div class="d-flex">
                                             <div class="w-35px">${moment(
-                                              extendedProps?.BookDate
+                                              extendedProps?.BookDate,
                                             ).format("HH:mm")} </div>
                                             <div class="flex-1 text-truncate pl-5px"> - ${
                                               extendedProps?.RootTitles
@@ -690,7 +722,9 @@ function PickerSettingBookOnline({ children, TimeOpen, TimeClose }) {
                                 60
                               : 30
                           }p - ${extendedProps?.RootTitles ||
-                            "Không xác định"}</span> <span class="${(window?.top?.GlobalConfig?.Admin?.toi_uu_bang_lich || !extendedProps?.isBook) &&
+                            "Không xác định"}</span> <span class="${(window?.top
+                            ?.GlobalConfig?.Admin?.toi_uu_bang_lich ||
+                            !extendedProps?.isBook) &&
                             "d-none"}">- ${extendedProps?.BookCount?.Done ||
                             0}/${extendedProps?.BookCount?.Total ||
                             0}</span></div>
@@ -743,7 +777,7 @@ function PickerSettingBookOnline({ children, TimeOpen, TimeClose }) {
               )}
             </div>
           </div>,
-          document.body
+          document.body,
         )}
     </>
   );
