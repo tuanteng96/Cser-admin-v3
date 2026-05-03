@@ -3000,9 +3000,9 @@ function CalendarPage(props) {
                       } ${
                         extendedProps?.Star ? `(${extendedProps.Star})` : ""
                       } ${extendedProps?.MemberCurrent?.FullName ||
-                        "Chưa xác định"}</span><span class="d-none d-md-inline"> - ${extendedProps
+                        "Chưa xác định"}</span>${!window?.top?.GlobalConfig?.Admin?.PosHidePhoneCalendar ? `<span class="d-none d-md-inline"> - ${extendedProps
                         ?.MemberCurrent?.MobilePhone ||
-                        "Chưa xác định"}</span></div><span class="${(window?.top
+                        "Chưa xác định"}</span>` : ``}</div><span class="${(window?.top
                         ?.GlobalConfig?.Admin?.toi_uu_bang_lich ||
                         !extendedProps?.isBook) &&
                         "d-none"}">${extendedProps?.BookCount?.Done ||
@@ -3051,9 +3051,9 @@ function CalendarPage(props) {
                       } ${
                         extendedProps?.Star ? `(${extendedProps.Star})` : ""
                       } ${extendedProps?.MemberCurrent.FullName ||
-                        "Chưa xác định"}</span><span class="d-none d-md-inline"> - ${extendedProps
+                        "Chưa xác định"}</span>${!window?.top?.GlobalConfig?.Admin?.PosHidePhoneCalendar ? `<span class="d-none d-md-inline"> - ${extendedProps
                         ?.MemberCurrent?.MobilePhone ||
-                        "Chưa xác định"}</span><span> - ${extendedProps?.RootMinutes ||
+                        "Chưa xác định"}</span><span>` : ``} - ${extendedProps?.RootMinutes ||
                         extendedProps?.os?.RootMinutes ||
                         60}p - ${extendedProps?.RootTitles ||
                         "Không xác định"}</span> <span class="${(window?.top
