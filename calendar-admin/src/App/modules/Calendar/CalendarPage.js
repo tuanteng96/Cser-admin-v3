@@ -3007,8 +3007,8 @@ function CalendarPage(props) {
                         !extendedProps?.isBook) &&
                         "d-none"}">${extendedProps?.BookCount?.Done ||
                         0}/${extendedProps?.BookCount?.Total || 0}</span></div>
-                    <div class="d-flex">
-                      <div class="${
+                    <div class="${!window?.top?.GlobalConfig?.Admin?.PosCalendarHideTruncate ? 'd-flex' : ''}">
+                      <span class="${
                         !window?.top?.GlobalConfig?.Admin?.hideEndBookCalendar
                           ? "w-[85px]"
                           : "w-[38px]"
@@ -3023,14 +3023,14 @@ function CalendarPage(props) {
                               )
                               .format("HH:mm")}`
                           : ``
-                      } </div>
-                      <div class="flex-1 text-truncate pl-5px">(${extendedProps?.RootMinutes ||
+                      } </span>
+                      <span class="${!window?.top?.GlobalConfig?.Admin?.PosCalendarHideTruncate ? 'flex-1 text-truncate pl-5px' : ''}">(${extendedProps?.RootMinutes ||
                         extendedProps?.os?.RootMinutes ||
                         60}p) ${
                         extendedProps?.RootTitles
                           ? `- ${extendedProps?.RootTitles}`
                           : ""
-                      }</div>
+                      }</span>
                     </div>
                     ${
                       window.top?.GlobalConfig?.Admin?.PosCalendarSlotHeight
@@ -3051,9 +3051,9 @@ function CalendarPage(props) {
                       } ${
                         extendedProps?.Star ? `(${extendedProps.Star})` : ""
                       } ${extendedProps?.MemberCurrent.FullName ||
-                        "Chưa xác định"}</span>${!window?.top?.GlobalConfig?.Admin?.PosHidePhoneCalendar ? `<span class="d-none d-md-inline"> - ${extendedProps
+                        "Chưa xác định"}</span><span class="d-none d-md-inline"> - ${extendedProps
                         ?.MemberCurrent?.MobilePhone ||
-                        "Chưa xác định"}</span><span>` : ``} - ${extendedProps?.RootMinutes ||
+                        "Chưa xác định"}</span><span> - ${extendedProps?.RootMinutes ||
                         extendedProps?.os?.RootMinutes ||
                         60}p - ${extendedProps?.RootTitles ||
                         "Không xác định"}</span> <span class="${(window?.top

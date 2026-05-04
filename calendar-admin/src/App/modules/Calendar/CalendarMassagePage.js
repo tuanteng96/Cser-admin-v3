@@ -2641,14 +2641,9 @@ function CalendarMassagePage(props) {
                     } ${
                           extendedProps?.Star ? `(${extendedProps.Star})` : ""
                         } ${extendedProps?.MemberCurrent.FullName ||
-                          "Chưa xác định"}</span>${
-                          !window?.top?.GlobalConfig?.Admin
-                            ?.PosHidePhoneCalendar
-                            ? `<span class="d-none d-md-inline"> - ${extendedProps
-                                ?.MemberCurrent?.MobilePhone ||
-                                "Chưa xác định"}</span>`
-                            : ``
-                        }<span> - ${
+                          "Chưa xác định"}</span><span class="d-none d-md-inline"> - ${extendedProps
+                          ?.MemberCurrent?.MobilePhone ||
+                          "Chưa xác định"}</span><span> - ${
                           extendedProps?.RootTitles
                             ? extendedProps?.RootMinutes ??
                               extendedProps?.os?.RootMinutes ??

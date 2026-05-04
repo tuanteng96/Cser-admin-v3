@@ -29,7 +29,7 @@ function AuthInit({ isConfig, children }) {
         window.Info = {
           AllGroups: [
             {
-              StockID: 12676,
+              StockID: 12692,
               Users: [
                 {
                   ID: 11407,
@@ -62,7 +62,7 @@ function AuthInit({ isConfig, children }) {
               ParentID: 0,
             },
             {
-              ID: 12676,
+              ID: 12692,
               Title: "Cser Hà Nội",
             },
             {
@@ -84,7 +84,7 @@ function AuthInit({ isConfig, children }) {
           ],
           StockRights: [
             {
-              ID: 12676,
+              ID: 12692,
               Title: "Cser Hà Nội",
             },
             {
@@ -104,7 +104,7 @@ function AuthInit({ isConfig, children }) {
               Title: "Cơ sở B",
             },
           ],
-          CrStockID: 12676, //8975
+          CrStockID: 12692, //8975
           rightsSum: {
             pos: {
               hasRight: true,
@@ -164,7 +164,7 @@ function AuthInit({ isConfig, children }) {
             },
           },
           token:
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMjQ2MTAxMDE5MDAwMDEiLCJuYmYiOjE3NzU3MDgwNjMsImV4cCI6MTg2MjEwODA2MywiaWF0IjoxNzc1NzA4MDYzfQ.cz3mo8_rEaEaYbE71fGf8bCsRyGQOyGMLCVCHI_m7_Y",
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMjQ2MTAxMDE5MDAwMDEiLCJuYmYiOjE3NzcyMTk3MzksImV4cCI6MTg2MzYxOTczOSwiaWF0IjoxNzc3MjE5NzM5fQ.UC_UUoboKtE0WOWXg2RjRQi6vYARHEbuHEDpIsbvGOw",
           rightTree: {
             groups: [
               {
@@ -210,7 +210,7 @@ function AuthInit({ isConfig, children }) {
                         text: "Pos quản lý",
                         stocksList: [
                           {
-                            ID: 12676,
+                            ID: 12692,
                             Title: "Cser Hà Nội",
                           },
                           {
