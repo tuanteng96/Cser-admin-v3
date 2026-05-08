@@ -489,9 +489,18 @@ const WorksHelpers = {
                 }
               } else {
                 rowValues.WorkTrack.Info['TimekeepingTypeValue'] = Math.round(
-                  Math.abs(duration) *
-                    ((workTimeSetting?.SalaryHours || 0) / 60)
+                  currentValue * (workTimeSetting?.SalaryHours || 0)
                 )
+                if (
+                  (shiftKeyOption.value === 'DI_SOM' &&
+                    Type?.value === 'CA_NHAN') ||
+                  (shiftKeyOption.value === 'DI_MUON' &&
+                    Type?.value === 'CONG_TY')
+                ) {
+                  rowValues.WorkTrack.Info['TimekeepingTypeValue'] = 0
+                  rowValues.WorkTrack.Info.CountWork = 1
+                  rowValues.WorkTrack.Info.CheckOut.WorkToday.Value = 1
+                }
               }
             }
           }
@@ -513,7 +522,7 @@ const WorksHelpers = {
                 Math.abs(duration) >= Number(x.FromMinute) &&
                 Math.abs(duration) <= Number(x.ToMinute)
             )
-            
+
             if (indexShift === -1) {
               if (rowValues?.WorkTrack?.Info?.CheckOut?.TimekeepingType) {
                 rowValues.WorkTrack.Info.CheckOut.TimekeepingType = ''
@@ -530,7 +539,7 @@ const WorksHelpers = {
               const currentValue = Number(currentShift.Value)
 
               const currentWorkDayOut = rowValues?.WorkTrack?.Info?.CountWork
-              
+
               let shiftKeyOption = CheckInOutHelpers.getTimekeepingType({
                 [shiftKey]: {
                   Value: null
@@ -538,7 +547,7 @@ const WorksHelpers = {
               })?.Option
               rowValues.WorkTrack.Info.CheckOut['TimekeepingType'] =
                 shiftKeyOption
-              
+
               if (currentValue < 0) {
                 if (currentValue === -60 && workTimeSetting?.SalaryHours) {
                   rowValues.WorkTrack.Info.CheckOut['TimekeepingTypeValue'] =
@@ -575,15 +584,13 @@ const WorksHelpers = {
                   rowValues.WorkTrack.Info.CheckOut['TimekeepingTypeValue'] =
                     Math.round(Math.abs(duration * currentValue))
                 }
-                    
-                    
+
                 if (
                   (shiftKeyOption.value === 'VE_SOM' &&
                     Info?.CheckOut?.Type?.value === 'CONG_TY') ||
                   (shiftKeyOption.value === 'VE_MUON' &&
                     Info?.CheckOut?.Type?.value === 'CA_NHAN')
                 ) {
-                  
                   rowValues.WorkTrack.Info.CheckOut['TimekeepingTypeValue'] = 0
                   rowValues.WorkTrack.Info.CountWork = currentWorkDayOut
                   rowValues.WorkTrack.Info.CheckOut.WorkToday.Value =
@@ -591,10 +598,19 @@ const WorksHelpers = {
                 }
               } else {
                 rowValues.WorkTrack.Info.CheckOut['TimekeepingTypeValue'] =
-                  Math.round(
-                    Math.abs(duration) *
-                      ((workTimeSetting?.SalaryHours || 0) / 60)
-                  )
+                  Math.round(currentValue * (workTimeSetting?.SalaryHours || 0))
+
+                if (
+                  (shiftKeyOption.value === 'VE_SOM' &&
+                    Info?.CheckOut?.Type?.value === 'CONG_TY') ||
+                  (shiftKeyOption.value === 'VE_MUON' &&
+                    Info?.CheckOut?.Type?.value === 'CA_NHAN')
+                ) {
+                  rowValues.WorkTrack.Info.CheckOut['TimekeepingTypeValue'] = 0
+                  rowValues.WorkTrack.Info.CountWork = currentWorkDayOut
+                  rowValues.WorkTrack.Info.CheckOut.WorkToday.Value =
+                    currentWorkDayOut
+                }
               }
             }
           }

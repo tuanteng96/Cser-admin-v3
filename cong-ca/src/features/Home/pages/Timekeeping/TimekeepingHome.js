@@ -1699,9 +1699,32 @@ function TimekeepingHome(props) {
         Case: 0
       })
 
+      let newRowData = { ...rowData }
+
+      if (rowData?.WorkTrack?.Info?.TimekeepingTypeValue) {
+        if (
+          rowData?.WorkTrack?.Info?.TimekeepingType?.value === 'DI_MUON' &&
+          rowData?.WorkTrack?.Info?.Type?.value === 'CA_NHAN'
+        ) {
+          newRowData.WorkTrack.Info.TimekeepingTypeValue =
+            newRowData?.WorkTrack?.Info?.TimekeepingTypeValue * -1
+        }
+      }
+
+      if (rowData?.WorkTrack?.Info?.CheckOut?.TimekeepingTypeValue) {
+        if (
+          rowData?.WorkTrack?.Info?.CheckOut?.TimekeepingType?.value ===
+            'VE_SOM' &&
+          rowData?.WorkTrack?.Info?.CheckOut?.Type?.value === 'CA_NHAN'
+        ) {
+          newRowData.WorkTrack.Info.CheckOut.TimekeepingTypeValue =
+            newRowData?.WorkTrack?.Info?.CheckOut?.TimekeepingTypeValue * -1
+        }
+      }
+
       return {
         ...date,
-        ...rowData
+        ...newRowData
       }
     })
 
