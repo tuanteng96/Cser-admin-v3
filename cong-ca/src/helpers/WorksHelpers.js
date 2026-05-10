@@ -491,8 +491,10 @@ const WorksHelpers = {
                 rowValues.WorkTrack.Info['TimekeepingTypeValue'] = Math.round(
                   currentValue > 100
                     ? currentValue
-                    : Math.abs(
-                        currentValue * (workTimeSetting?.SalaryHours || 0)
+                    : Math.round(
+                        Math.abs(
+                          currentValue * (workTimeSetting?.SalaryHours || 0)
+                        )
                       )
                 )
                 if (
@@ -586,9 +588,7 @@ const WorksHelpers = {
                         )
                 } else {
                   rowValues.WorkTrack.Info.CheckOut['TimekeepingTypeValue'] =
-                    currentValue > 100
-                      ? currentValue
-                      : Math.round(Math.abs(duration * currentValue))
+                    Math.round(Math.abs(duration * currentValue))
                 }
 
                 if (
@@ -604,7 +604,13 @@ const WorksHelpers = {
                 }
               } else {
                 rowValues.WorkTrack.Info.CheckOut['TimekeepingTypeValue'] =
-                  Math.round(currentValue * (workTimeSetting?.SalaryHours || 0))
+                  currentValue > 100
+                    ? currentValue
+                    : Math.round(
+                        Math.abs(
+                          currentValue * (workTimeSetting?.SalaryHours || 0)
+                        )
+                      )
 
                 if (
                   (shiftKeyOption.value === 'VE_SOM' &&
