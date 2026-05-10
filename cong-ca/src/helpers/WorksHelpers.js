@@ -489,7 +489,11 @@ const WorksHelpers = {
                 }
               } else {
                 rowValues.WorkTrack.Info['TimekeepingTypeValue'] = Math.round(
-                  currentValue * (workTimeSetting?.SalaryHours || 0)
+                  currentValue > 100
+                    ? currentValue
+                    : Math.abs(
+                        currentValue * (workTimeSetting?.SalaryHours || 0)
+                      )
                 )
                 if (
                   (shiftKeyOption.value === 'DI_SOM' &&
@@ -582,7 +586,9 @@ const WorksHelpers = {
                         )
                 } else {
                   rowValues.WorkTrack.Info.CheckOut['TimekeepingTypeValue'] =
-                    Math.round(Math.abs(duration * currentValue))
+                    currentValue > 100
+                      ? currentValue
+                      : Math.round(Math.abs(duration * currentValue))
                 }
 
                 if (
