@@ -78,7 +78,7 @@ function AuthInit(props) {
               Title: 'Cser Hồ Chí Minh'
             },
             {
-              ID: 12361,
+              ID: 12692,
               Title: '11622.Cser Đà Nẵng'
             },
             {
@@ -100,7 +100,7 @@ function AuthInit(props) {
               Title: 'Cser Hồ Chí Minh'
             },
             {
-              ID: 12361,
+              ID: 12692,
               Title: '11622.Cser Đà Nẵng'
             },
             {
@@ -112,14 +112,14 @@ function AuthInit(props) {
               Title: 'Cơ sở B'
             }
           ],
-          CrStockID: 12361, //8975
+          CrStockID: 12692, //8975
           rightsSum: {
             cong_ca: {
               hasRight: true,
               stocks: [
                 { ID: 12676, Title: 'Cser Hà Nội' },
                 { ID: 12677, Title: 'Cser Hồ Chí Minh' },
-                { ID: 12361, Title: 'Cser Đà nẵng' }
+                { ID: 12692, Title: 'Cser Đà nẵng' }
               ],
               IsAllStock: true
             }
@@ -176,7 +176,7 @@ function AuthInit(props) {
                             Title: 'Cser Hồ Chí Minh'
                           },
                           {
-                            ID: 12361,
+                            ID: 12692,
                             Title: 'Cser Đà nẵng'
                           }
                         ]
@@ -189,7 +189,7 @@ function AuthInit(props) {
           }
         }
         window.token =
-          'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxMDY3MSIsIlRva2VuSWQiOiIxMTI2MDEwNDg0NzAwMDE5IiwibmJmIjoxNzc2MDk1ODc2LCJleHAiOjE4NjI0OTU4NzYsImlhdCI6MTc3NjA5NTg3Nn0.kUqxsoSko6DLPQDGrIC8Ify4ATu9UpEbA67AcvLN9_Y'
+          'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMjQ2MTAxMDE5MDAwMDEiLCJuYmYiOjE3NzcyMTk3MzksImV4cCI6MTg2MzYxOTczOSwiaWF0IjoxNzc3MjE5NzM5fQ.UC_UUoboKtE0WOWXg2RjRQi6vYARHEbuHEDpIsbvGOw'
         window.GlobalConfig = {
           Admin: {
             roster: true

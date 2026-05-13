@@ -529,6 +529,8 @@ const WorksHelpers = {
                 Math.abs(duration) <= Number(x.ToMinute)
             )
 
+            const currentWorkDayOut = rowValues?.WorkTrack?.Info?.CountWork
+
             if (indexShift === -1) {
               if (rowValues?.WorkTrack?.Info?.CheckOut?.TimekeepingType) {
                 rowValues.WorkTrack.Info.CheckOut.TimekeepingType = ''
@@ -539,12 +541,14 @@ const WorksHelpers = {
               if (rowValues?.WorkTrack?.Info?.CheckOut?.Type) {
                 rowValues.WorkTrack.Info.CheckOut.Type = ''
               }
+              if (rowValues?.WorkTrack?.Info?.CheckOut?.WorkToday?.Value) {
+                rowValues.WorkTrack.Info.CheckOut.WorkToday.Value =
+                  currentWorkDayOut
+              }
               errors.push('Không tìm thấy khoảng thời gian ra (OUT).')
             } else {
               const currentShift = WorkShiftDuration[indexShift]
               const currentValue = Number(currentShift.Value)
-
-              const currentWorkDayOut = rowValues?.WorkTrack?.Info?.CountWork
 
               let shiftKeyOption = CheckInOutHelpers.getTimekeepingType({
                 [shiftKey]: {
@@ -624,6 +628,11 @@ const WorksHelpers = {
                     currentWorkDayOut
                 }
               }
+            }
+          } else {
+            if (rowValues?.WorkTrack?.Info?.CheckOut?.WorkToday?.Value) {
+              rowValues.WorkTrack.Info.CheckOut.WorkToday.Value =
+                rowValues?.WorkTrack?.Info?.CountWork
             }
           }
         }
