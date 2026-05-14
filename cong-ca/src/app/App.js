@@ -1,5 +1,5 @@
 import { Provider } from 'react-redux'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Home from 'src/features/Home'
 import AuthInit from 'src/features/Auth/AuthInit'
 // import Worksheet from 'src/features/Home/pages/Worksheet'
@@ -17,8 +17,32 @@ import PayOffPage from 'src/features/Home/pages/Payoff'
 import MonthlyPayroll from 'src/features/Home/pages/MonthlyPayroll'
 import CalendarWork from 'src/features/Home/pages/CalendarWork'
 import TimekeepingMethod from 'src/features/Home/pages/Timekeeping/TimekeepingMethod'
+import { useRef } from 'react'
 
 function App({ store }) {
+  const { pathname } = useLocation()
+  const isFirstLoadRef = useRef(true)
+
+  const params = new URLSearchParams(window.top.location.search)
+
+  const page = params.get('page')
+
+  let defaultPath = ''
+
+  if (page) {
+    defaultPath = page
+  }
+
+  const redirectPath = defaultPath
+  const catalogueRedirectPath = redirectPath ? `/bang-cham-cong/${redirectPath}` : null
+
+  if (isFirstLoadRef.current && page && pathname !== catalogueRedirectPath) {
+    isFirstLoadRef.current = false
+    return <Navigate to={catalogueRedirectPath} replace />
+  }
+
+  isFirstLoadRef.current = false
+
   return (
     <Provider store={store}>
       <AuthInit>
