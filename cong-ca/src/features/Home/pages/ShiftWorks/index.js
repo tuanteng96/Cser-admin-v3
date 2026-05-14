@@ -279,9 +279,20 @@ function ShiftWorks(props) {
                                     </div>
                                   )}
                                 </PickerAddShift> */}
-                                <div className="flex items-center justify-between mb-7">
-                                  <div className="text-3xl font-bold cursor-pointer">
-                                    {item.Name}
+                                <div className="flex items-end justify-between mb-7">
+                                  <div>
+                                    <div className="text-3xl font-bold cursor-pointer">
+                                      {item.Name}
+                                    </div>
+                                    {item?.flexible && (
+                                      <div className="mt-1 font-light text-gray-500">
+                                        Ca linh hoạt là một giải pháp giúp chủ
+                                        spa không cần tạo cổ định lịch làm việc
+                                        của nhân viên. <br /> Mỗi khi chấm công
+                                        nhân viên sẽ tự chọn khung giờ làm để
+                                        chấm công.
+                                      </div>
+                                    )}
                                   </div>
                                   <div>
                                     <Dropdown>
@@ -314,6 +325,7 @@ function ShiftWorks(props) {
                                         </PickerAddShift>
                                         <Dropdown.Item
                                           onClick={() => {
+                                            setIndexActive(0)
                                             arrayHelpers.remove(index)
                                           }}
                                           className="text-danger"
@@ -1329,7 +1341,7 @@ function ShiftWorks(props) {
               <FieldArray
                 name="CONG_CA"
                 render={arrayHelpers => (
-                  <div className="flex items-center justify-between max-w-[1000px] mx-auto">
+                  <div className="flex items-center justify-between max-w-[1000px] mx-auto px-[20px]">
                     <PickerAddShift
                       onSubmit={(
                         { Title, flexible },
