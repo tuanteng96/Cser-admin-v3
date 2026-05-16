@@ -970,7 +970,11 @@ function TimekeepingHome(props) {
         sortable: false,
         key: 'Stock/Type',
         cellRenderer: ({ rowData, rowIndex }) => {
-          let StocksNew = StocksList.filter(x => x.value)
+          let StocksNew = StocksList.filter(x => x.value).filter(x =>
+            !window.top?.GlobalConfig?.Admin?.Chamcong_Coso_tong
+              ? Number(x.value) !== 778
+              : true
+          )
           return (
             <>
               <FieldArray
