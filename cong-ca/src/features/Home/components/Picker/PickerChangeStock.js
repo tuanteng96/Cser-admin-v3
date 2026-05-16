@@ -34,7 +34,7 @@ function PickerChangeStock({ children, rowData, refetch }) {
         newStocks.unshift({
           ...Stocks[index],
           value: Stocks[index].ID,
-          label: 'Hệ thống'
+          label: 'Cơ sở tổng ( Công ty )'
         })
       }
     }
@@ -42,8 +42,8 @@ function PickerChangeStock({ children, rowData, refetch }) {
   }, [Stocks, CrStockID, rightsSum])
 
   useEffect(() => {
-    let StockID = 0;
-    if(rowData && rowData.Dates && rowData.Dates.length > 0) {
+    let StockID = 0
+    if (rowData && rowData.Dates && rowData.Dates.length > 0) {
       StockID = rowData.Dates[0].WorkTrack.StockID
     }
     setInitialValues({
@@ -150,7 +150,7 @@ function PickerChangeStock({ children, rowData, refetch }) {
             window.top.toastr.success('Cập nhập thành công !', {
               timeOut: 1500
             })
-            setVisible(false)
+          setVisible(false)
         })
       },
       onError: error => console.log(error)

@@ -31,17 +31,18 @@ function TimekeepingMethod(props) {
 
       return data?.data?.all
         ? data?.data?.all
-            .filter(x => (IsAllStock ? true : x.ParentID !== 0))
-            .filter(x =>
-              x.ID === 778 ? IsAllStock : StockRights.some(o => o.ID === x.ID)
-            )
-        : []
+        : // .filter(x => (IsAllStock ? true : x.ParentID !== 0))
+          // .filter(x =>
+          //   x.ID === 778 ? IsAllStock : StockRights.some(o => o.ID === x.ID)
+          // )
+          []
     },
     onSuccess: data => {
       if (data) {
         setInitialValues(prevState => ({
           ...prevState,
           updated: data.map(x => ({
+            ...x,
             ID: x.ID,
             Lat: x.Lat || '',
             Lng: x.Lng || '',
@@ -150,111 +151,118 @@ function TimekeepingMethod(props) {
                       <div className="grid grid-cols-1 gap-4">
                         {values.updated &&
                           values.updated.length > 0 &&
-                          values.updated.map((item, index) => (
-                            <div
-                              className="border rounded shadow-sm"
-                              key={index}
-                            >
+                          values.updated
+                            .filter(x =>
+                              !window?.top?.GlobalConfig?.Admin
+                                ?.Chamcong_Coso_tong
+                                ? x.ParentID > 0
+                                : true
+                            )
+                            .map((item, index) => (
                               <div
-                                className="px-4 py-3 text-lg font-bold uppercase"
-                                style={{
-                                  borderBottom: '1px solid #ebedf3'
-                                }}
+                                className="border rounded shadow-sm"
+                                key={index}
                               >
-                                {item.Title === 'Quản lý cơ sở'
-                                  ? 'Cơ sở tổng ( Công ty )'
-                                  : item.Title}
-                              </div>
-                              <div
-                                className={clsx(
-                                  'p-4 grid',
-                                  !window.top?.GlobalConfig?.Admin
-                                    ?.an_cai_dai_dinh_vi
-                                    ? 'md:grid-cols-2 grid-cols-1 gap-4'
-                                    : 'grid-cols-1'
-                                )}
-                              >
-                                {!window.top?.GlobalConfig?.Admin
-                                  ?.an_cai_dai_dinh_vi && (
+                                <div
+                                  className="px-4 py-3 text-lg font-bold uppercase"
+                                  style={{
+                                    borderBottom: '1px solid #ebedf3'
+                                  }}
+                                >
+                                  {item.ID === 778
+                                    ? 'Cơ sở tổng ( Công ty )'
+                                    : item.Title}
+                                </div>
+                                <div
+                                  className={clsx(
+                                    'p-4 grid',
+                                    !window.top?.GlobalConfig?.Admin
+                                      ?.an_cai_dai_dinh_vi
+                                      ? 'md:grid-cols-2 grid-cols-1 gap-4'
+                                      : 'grid-cols-1'
+                                  )}
+                                >
+                                  {!window.top?.GlobalConfig?.Admin
+                                    ?.an_cai_dai_dinh_vi && (
+                                    <div className="grid grid-cols-2 gap-4">
+                                      <div>
+                                        <div className="text-[13px] text-muted mb-px">
+                                          Latitude
+                                        </div>
+                                        <input
+                                          className="form-control"
+                                          type="text"
+                                          name={`updated[${index}].Lat`}
+                                          onChange={e =>
+                                            setFieldValue(
+                                              `updated[${index}].Lat`,
+                                              e.target.value
+                                            )
+                                          }
+                                          value={item.Lat}
+                                        />
+                                      </div>
+                                      <div>
+                                        <div className="text-[13px] text-muted mb-px">
+                                          Longitude
+                                        </div>
+                                        <input
+                                          className="form-control"
+                                          type="text"
+                                          name={`updated[${index}].Lng`}
+                                          onChange={e =>
+                                            setFieldValue(
+                                              `updated[${index}].Lng`,
+                                              e.target.value
+                                            )
+                                          }
+                                          value={item.Lng}
+                                        />
+                                      </div>
+                                    </div>
+                                  )}
                                   <div className="grid grid-cols-2 gap-4">
                                     <div>
                                       <div className="text-[13px] text-muted mb-px">
-                                        Latitude
+                                        Tên Wifi
                                       </div>
                                       <input
                                         className="form-control"
                                         type="text"
-                                        name={`updated[${index}].Lat`}
+                                        name={`updated[${index}].WifiName`}
                                         onChange={e =>
                                           setFieldValue(
-                                            `updated[${index}].Lat`,
+                                            `updated[${index}].WifiName`,
                                             e.target.value
                                           )
                                         }
-                                        value={item.Lat}
+                                        value={item.WifiName}
                                       />
                                     </div>
                                     <div>
                                       <div className="text-[13px] text-muted mb-px">
-                                        Longitude
+                                        ID Wifi
                                       </div>
                                       <input
+                                        style={{
+                                          fontFamily: 'Roboto'
+                                        }}
                                         className="form-control"
                                         type="text"
-                                        name={`updated[${index}].Lng`}
+                                        name={`updated[${index}].WifiID`}
                                         onChange={e =>
                                           setFieldValue(
-                                            `updated[${index}].Lng`,
+                                            `updated[${index}].WifiID`,
                                             e.target.value
                                           )
                                         }
-                                        value={item.Lng}
+                                        value={item.WifiID}
                                       />
                                     </div>
                                   </div>
-                                )}
-                                <div className="grid grid-cols-2 gap-4">
-                                  <div>
-                                    <div className="text-[13px] text-muted mb-px">
-                                      Tên Wifi
-                                    </div>
-                                    <input
-                                      className="form-control"
-                                      type="text"
-                                      name={`updated[${index}].WifiName`}
-                                      onChange={e =>
-                                        setFieldValue(
-                                          `updated[${index}].WifiName`,
-                                          e.target.value
-                                        )
-                                      }
-                                      value={item.WifiName}
-                                    />
-                                  </div>
-                                  <div>
-                                    <div className="text-[13px] text-muted mb-px">
-                                      ID Wifi
-                                    </div>
-                                    <input
-                                      style={{
-                                        fontFamily: 'Roboto'
-                                      }}
-                                      className="form-control"
-                                      type="text"
-                                      name={`updated[${index}].WifiID`}
-                                      onChange={e =>
-                                        setFieldValue(
-                                          `updated[${index}].WifiID`,
-                                          e.target.value
-                                        )
-                                      }
-                                      value={item.WifiID}
-                                    />
-                                  </div>
                                 </div>
                               </div>
-                            </div>
-                          ))}
+                            ))}
                       </div>
                     )}
                   />

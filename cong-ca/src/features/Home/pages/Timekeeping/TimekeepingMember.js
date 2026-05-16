@@ -752,7 +752,12 @@ function TimekeepingMember(props) {
               {rowData?.WorkTrack?.StockID &&
               rowData?.WorkTrack?.StockID !== data.StockID ? (
                 <div className="text-danger text-[12px]">
-                  Khác điểm: {rowData?.WorkTrack?.StockTitle}
+                  Khác điểm:{' '}
+                  {rowData.WorkTrack?.StockID === 778
+                    ? 'Cơ sở tổng ( Công ty )'
+                    : rowData.WorkTrack?.StockTitle ||
+                      rowData.WorkTrack?.Stock?.label ||
+                      'Không xác định'}
                 </div>
               ) : (
                 ''
@@ -1001,7 +1006,12 @@ function TimekeepingMember(props) {
                       : '',
                     obj?.WorkTrack?.StockID
                       ? obj?.WorkTrack?.StockID !== data?.StockID
-                        ? 'Khác điểm ' + obj?.WorkTrack?.StockTitle
+                        ? 'Khác điểm ' +
+                          (obj?.WorkTrack?.StockID === 778
+                            ? 'Cơ sở tổng ( Công ty )'
+                            : obj?.WorkTrack?.StockTitle ||
+                              obj?.WorkTrack?.Stock?.label ||
+                              'Không xác định')
                         : 'Đúng điểm'
                       : '',
                     obj?.WorkTrack?.Info?.WorkToday?.hiddenTime
@@ -1028,7 +1038,12 @@ function TimekeepingMember(props) {
                     : '',
                   obj?.WorkTrack?.StockID
                     ? obj?.WorkTrack?.StockID !== data?.StockID
-                      ? 'Khác điểm ' + obj?.WorkTrack?.StockTitle
+                      ? 'Khác điểm ' +
+                        (obj?.WorkTrack?.StockID === 778
+                          ? 'Cơ sở tổng ( Công ty )'
+                          : obj?.WorkTrack?.StockTitle ||
+                            obj?.WorkTrack?.Stock?.label ||
+                            'Không xác định')
                       : 'Đúng điểm'
                     : '',
                   obj?.WorkTrack?.Info?.CheckOut?.TimekeepingType?.label || '',
@@ -1269,7 +1284,7 @@ function TimekeepingMember(props) {
               </div>
               {!isLoading && (
                 <span className="text-muted text-capitalize fw-500 font-size-sm pl-5px">
-                  {data?.StockTitle}
+                  {data?.StockTitle || 'Cơ sở tổng ( Công ty )'}
                 </span>
               )}
             </div>

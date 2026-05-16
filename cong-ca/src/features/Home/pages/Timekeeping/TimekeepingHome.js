@@ -405,7 +405,12 @@ function TimekeepingHome(props) {
         }))
       }
 
-      setStocksList(newStocks)
+      setStocksList(
+        newStocks.map(x => ({
+          ...x,
+          label: x.value === 778 ? 'Cơ sở tổng ( Công ty )' : x.label
+        }))
+      )
     }
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -566,7 +571,10 @@ function TimekeepingHome(props) {
                             ...date?.WorkTrack,
                             Stock: date?.WorkTrack?.StockID
                               ? {
-                                  label: date?.WorkTrack?.StockTitle,
+                                  label:
+                                    date?.WorkTrack?.StockID === 778
+                                      ? 'Cơ sở tổng ( Công ty )'
+                                      : date?.WorkTrack?.StockTitle,
                                   value: date?.WorkTrack?.StockID
                                 }
                               : null,
@@ -840,9 +848,12 @@ function TimekeepingHome(props) {
                         date.WorkTrack?.Stock?.value !== rowData.StockID) ? (
                         <div className="text-danger text-[13px] font-medium mt-1 cursor-pointer">
                           <span className="pr-2">Khác điểm :</span>
-                          {date.WorkTrack?.StockTitle ||
-                            date.WorkTrack?.Stock?.label ||
-                            'Không xác định'}
+
+                          {date.WorkTrack?.StockID === 778
+                            ? 'Cơ sở tổng ( Công ty )'
+                            : date.WorkTrack?.StockTitle ||
+                              date.WorkTrack?.Stock?.label ||
+                              'Không xác định'}
                         </div>
                       ) : (
                         <>
@@ -2089,7 +2100,12 @@ function TimekeepingHome(props) {
                         : '',
                       obj?.WorkTrack?.StockID
                         ? obj?.WorkTrack?.StockID !== data?.StockID
-                          ? 'Khác điểm ' + obj?.WorkTrack?.StockTitle
+                          ? 'Khác điểm ' +
+                            (obj?.WorkTrack?.StockID === 778
+                              ? 'Cơ sở tổng ( Công ty )'
+                              : obj?.WorkTrack?.StockTitle ||
+                                obj?.WorkTrack?.Stock?.label ||
+                                'Không xác định')
                           : 'Đúng điểm'
                         : '',
                       obj?.WorkTrack?.Info?.WorkToday?.hiddenTime
@@ -2119,7 +2135,12 @@ function TimekeepingHome(props) {
                       : '',
                     obj?.WorkTrack?.StockID
                       ? obj?.WorkTrack?.StockID !== data?.StockID
-                        ? 'Khác điểm ' + obj?.WorkTrack?.StockTitle
+                        ? 'Khác điểm ' +
+                          (obj?.WorkTrack?.StockID === 778
+                            ? 'Cơ sở tổng ( Công ty )'
+                            : obj?.WorkTrack?.StockTitle ||
+                              obj?.WorkTrack?.Stock?.label ||
+                              'Không xác định')
                         : 'Đúng điểm'
                       : '',
                     obj?.WorkTrack?.Info?.CheckOut?.TimekeepingType?.label ||

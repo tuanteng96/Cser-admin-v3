@@ -192,7 +192,8 @@ function AuthInit(props) {
           'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMjQ2MTAxMDE5MDAwMDEiLCJuYmYiOjE3NzcyMTk3MzksImV4cCI6MTg2MzYxOTczOSwiaWF0IjoxNzc3MjE5NzM5fQ.UC_UUoboKtE0WOWXg2RjRQi6vYARHEbuHEDpIsbvGOw'
         window.GlobalConfig = {
           Admin: {
-            roster: true
+            roster: true,
+            Chamcong_Coso_tong: true
           },
           APP: {
             Working: {
