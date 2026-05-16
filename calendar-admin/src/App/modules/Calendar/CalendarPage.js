@@ -417,6 +417,15 @@ function CalendarPage(props) {
   }, [topCalendar?.day, calendarRef]);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.top.location.search);
+    const action = params.get("action");
+
+    if (action === "cai-dat-khoa-lich") {
+      setIsModalLock(true);
+    }
+  }, []);
+
+  useEffect(() => {
     let params = {
       From: moment(moment(topCalendar?.day, "YYYY-MM-DD")),
       To: moment(moment(topCalendar?.day, "YYYY-MM-DD")),
@@ -3000,14 +3009,22 @@ function CalendarPage(props) {
                       } ${
                         extendedProps?.Star ? `(${extendedProps.Star})` : ""
                       } ${extendedProps?.MemberCurrent?.FullName ||
-                        "Chưa xác định"}</span>${!window?.top?.GlobalConfig?.Admin?.PosHidePhoneCalendar ? `<span class="d-none d-md-inline"> - ${extendedProps
-                        ?.MemberCurrent?.MobilePhone ||
-                        "Chưa xác định"}</span>` : ``}</div><span class="${(window?.top
-                        ?.GlobalConfig?.Admin?.toi_uu_bang_lich ||
+                        "Chưa xác định"}</span>${
+                        !window?.top?.GlobalConfig?.Admin?.PosHidePhoneCalendar
+                          ? `<span class="d-none d-md-inline"> - ${extendedProps
+                              ?.MemberCurrent?.MobilePhone ||
+                              "Chưa xác định"}</span>`
+                          : ``
+                      }</div><span class="${(window?.top?.GlobalConfig?.Admin
+                        ?.toi_uu_bang_lich ||
                         !extendedProps?.isBook) &&
                         "d-none"}">${extendedProps?.BookCount?.Done ||
                         0}/${extendedProps?.BookCount?.Total || 0}</span></div>
-                    <div class="${!window?.top?.GlobalConfig?.Admin?.PosCalendarHideTruncate ? 'd-flex' : ''}">
+                    <div class="${
+                      !window?.top?.GlobalConfig?.Admin?.PosCalendarHideTruncate
+                        ? "d-flex"
+                        : ""
+                    }">
                       <span class="${
                         !window?.top?.GlobalConfig?.Admin?.hideEndBookCalendar
                           ? "w-[85px]"
@@ -3024,7 +3041,12 @@ function CalendarPage(props) {
                               .format("HH:mm")}`
                           : ``
                       } </span>
-                      <span class="${!window?.top?.GlobalConfig?.Admin?.PosCalendarHideTruncate ? 'flex-1 text-truncate pl-5px' : ''}">(${extendedProps?.RootMinutes ||
+                      <span class="${
+                        !window?.top?.GlobalConfig?.Admin
+                          ?.PosCalendarHideTruncate
+                          ? "flex-1 text-truncate pl-5px"
+                          : ""
+                      }">(${extendedProps?.RootMinutes ||
                         extendedProps?.os?.RootMinutes ||
                         60}p) ${
                         extendedProps?.RootTitles
