@@ -18,6 +18,7 @@ function TimekeepingMethod(props) {
   const [initialValues, setInitialValues] = useState({
     updated: []
   })
+  const adminConfig = window?.top?.GlobalConfig?.Admin || {}
 
   let { StockRights, IsAllStock } = useSelector(({ auth }) => ({
     StockRights: auth?.Info?.rightsSum?.cong_ca?.stocks || [],
@@ -152,16 +153,19 @@ function TimekeepingMethod(props) {
                         {values.updated &&
                           values.updated.length > 0 &&
                           values.updated
-                            .filter(x =>
-                              !window?.top?.GlobalConfig?.Admin
-                                ?.Chamcong_Coso_tong
-                                ? x.ParentID > 0
+                            .map((item, originalIndex) => ({
+                              item,
+                              originalIndex
+                            }))
+                            .filter(({ item }) =>
+                              !adminConfig.Chamcong_Coso_tong
+                                ? item?.ParentID > 0
                                 : true
                             )
-                            .map((item, index) => (
+                            .map(({ item, originalIndex }) => (
                               <div
                                 className="border rounded shadow-sm"
-                                key={index}
+                                key={item.ID || originalIndex}
                               >
                                 <div
                                   className="px-4 py-3 text-lg font-bold uppercase"
@@ -176,14 +180,12 @@ function TimekeepingMethod(props) {
                                 <div
                                   className={clsx(
                                     'p-4 grid',
-                                    !window.top?.GlobalConfig?.Admin
-                                      ?.an_cai_dai_dinh_vi
+                                    !adminConfig.an_cai_dai_dinh_vi
                                       ? 'md:grid-cols-2 grid-cols-1 gap-4'
                                       : 'grid-cols-1'
                                   )}
                                 >
-                                  {!window.top?.GlobalConfig?.Admin
-                                    ?.an_cai_dai_dinh_vi && (
+                                  {!adminConfig.an_cai_dai_dinh_vi && (
                                     <div className="grid grid-cols-2 gap-4">
                                       <div>
                                         <div className="text-[13px] text-muted mb-px">
@@ -192,10 +194,10 @@ function TimekeepingMethod(props) {
                                         <input
                                           className="form-control"
                                           type="text"
-                                          name={`updated[${index}].Lat`}
+                                          name={`updated[${originalIndex}].Lat`}
                                           onChange={e =>
                                             setFieldValue(
-                                              `updated[${index}].Lat`,
+                                              `updated[${originalIndex}].Lat`,
                                               e.target.value
                                             )
                                           }
@@ -209,10 +211,10 @@ function TimekeepingMethod(props) {
                                         <input
                                           className="form-control"
                                           type="text"
-                                          name={`updated[${index}].Lng`}
+                                          name={`updated[${originalIndex}].Lng`}
                                           onChange={e =>
                                             setFieldValue(
-                                              `updated[${index}].Lng`,
+                                              `updated[${originalIndex}].Lng`,
                                               e.target.value
                                             )
                                           }
@@ -229,10 +231,10 @@ function TimekeepingMethod(props) {
                                       <input
                                         className="form-control"
                                         type="text"
-                                        name={`updated[${index}].WifiName`}
+                                        name={`updated[${originalIndex}].WifiName`}
                                         onChange={e =>
                                           setFieldValue(
-                                            `updated[${index}].WifiName`,
+                                            `updated[${originalIndex}].WifiName`,
                                             e.target.value
                                           )
                                         }
@@ -249,10 +251,10 @@ function TimekeepingMethod(props) {
                                         }}
                                         className="form-control"
                                         type="text"
-                                        name={`updated[${index}].WifiID`}
+                                        name={`updated[${originalIndex}].WifiID`}
                                         onChange={e =>
                                           setFieldValue(
-                                            `updated[${index}].WifiID`,
+                                            `updated[${originalIndex}].WifiID`,
                                             e.target.value
                                           )
                                         }
