@@ -472,7 +472,7 @@ function PayOffPage(props) {
     if (arg.CalculationType === 'THEO_SO_TIEN') {
       return (
         <>
-          <span>{capitalize(getByNameVi(arg.Type))}</span>p từ
+          <span>{capitalize(getByNameVi(arg.Type))}</span> từ
           <span className="px-1 font-medium text-danger">
             {arg.FromMinute}p
           </span>
@@ -489,7 +489,7 @@ function PayOffPage(props) {
     if (arg.CalculationType === 'LUONG_GIO') {
       return (
         <>
-          <span>{capitalize(getByNameVi(arg.Type))}</span>p từ
+          <span>{capitalize(getByNameVi(arg.Type))}</span> từ
           <span className="px-1 font-medium text-danger">
             {arg.FromMinute}p
           </span>
@@ -497,7 +497,7 @@ function PayOffPage(props) {
           <span className="px-1 font-medium text-danger">{arg.ToMinute}p</span>
           phút - {textType}
           <span className="px-1 font-medium text-danger">
-            {PriceHelper.formatVND(arg.Value)}
+            {arg.Value <= 100 ? arg.Value : PriceHelper.formatVND(arg.Value)}
           </span>
           x (Lương giờ của nhân viên).
         </>
@@ -506,7 +506,7 @@ function PayOffPage(props) {
     if (arg.CalculationType === 'NGAY_CONG') {
       return (
         <>
-          <span>{capitalize(getByNameVi(arg.Type))}</span>p từ
+          <span>{capitalize(getByNameVi(arg.Type))}</span> từ
           <span className="px-1 font-medium text-danger">
             {arg.FromMinute}p
           </span>
@@ -521,7 +521,7 @@ function PayOffPage(props) {
     if (arg.CalculationType === 'SO_PHUT') {
       return (
         <>
-          <span>{capitalize(getByNameVi(arg.Type))}</span>p từ
+          <span>{capitalize(getByNameVi(arg.Type))}</span> từ
           <span className="px-1 font-medium text-danger">
             {arg.FromMinute}p
           </span>
@@ -537,7 +537,7 @@ function PayOffPage(props) {
     if (arg.CalculationType === 'PHUT_NHAN_LUONG') {
       return (
         <>
-          <span>{capitalize(getByNameVi(arg.Type))}</span>p từ
+          <span>{capitalize(getByNameVi(arg.Type))}</span> từ
           <span className="px-1 font-medium text-danger">
             {arg.FromMinute}p
           </span>
