@@ -96,28 +96,46 @@ function ModalCalendarLock({
                                             key={index}
                                           >
                                             <div className="d-flex mb-5px">
-                                              <DatePicker
-                                                className="form-control font-size-sm"
-                                                selected={
-                                                  item.Date
-                                                    ? moment(
-                                                        item.Date,
-                                                        "DD/MM/YYYY"
-                                                      ).toDate()
-                                                    : ""
-                                                }
-                                                onChange={(date) => {
-                                                  setFieldValue(
-                                                    `ListLocks[${i}].ListDisable[${index}.Date]`,
-                                                    date
-                                                  );
-                                                }}
-                                                popperContainer={
-                                                  CalendarContainer
-                                                }
-                                                dateFormat="dd/MM/yyyy"
-                                                placeholderText="Chọn ngày"
-                                              />
+                                              <div className="relative flex-1 min-w-0">
+                                                <DatePicker
+                                                  className="form-control !text-[14px] !h-[44px] !rounded-[4px]"
+                                                  selected={
+                                                    item.Date
+                                                      ? moment(
+                                                          item.Date,
+                                                          "DD/MM/YYYY",
+                                                        ).toDate()
+                                                      : ""
+                                                  }
+                                                  onChange={(date) => {
+                                                    setFieldValue(
+                                                      `ListLocks[${i}].ListDisable[${index}.Date]`,
+                                                      date,
+                                                    );
+                                                  }}
+                                                  popperContainer={
+                                                    CalendarContainer
+                                                  }
+                                                  dateFormat="dd/MM/yyyy"
+                                                  placeholderText="Chọn ngày"
+                                                />
+                                                <div className="absolute top-0 right-0 flex items-center justify-center w-12 h-full pointer-events-none text-muted">
+                                                  <svg
+                                                    xmlns="http://www.w3.org/2000/svg"
+                                                    fill="none"
+                                                    viewBox="0 0 24 24"
+                                                    strokeWidth="1.5"
+                                                    stroke="currentColor"
+                                                    className="w-5"
+                                                  >
+                                                    <path
+                                                      strokeLinecap="round"
+                                                      strokeLinejoin="round"
+                                                      d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5m-9-6h.008v.008H12v-.008ZM12 15h.008v.008H12V15Zm0 2.25h.008v.008H12v-.008ZM9.75 15h.008v.008H9.75V15Zm0 2.25h.008v.008H9.75v-.008ZM7.5 15h.008v.008H7.5V15Zm0 2.25h.008v.008H7.5v-.008Zm6.75-4.5h.008v.008h-.008v-.008Zm0 2.25h.008v.008h-.008V15Zm0 2.25h.008v.008h-.008v-.008Zm2.25-4.5h.008v.008H16.5v-.008Zm0 2.25h.008v.008H16.5V15Z"
+                                                    />
+                                                  </svg>
+                                                </div>
+                                              </div>
                                               <button
                                                 type="button"
                                                 className="btn btn-light-success btn-sm ml-5px"
@@ -140,7 +158,7 @@ function ModalCalendarLock({
                                                 className="btn btn-light-danger btn-sm ml-5px"
                                                 onClick={() =>
                                                   ListDisableHelpers.remove(
-                                                    index
+                                                    index,
                                                   )
                                                 }
                                               >
@@ -171,60 +189,125 @@ function ModalCalendarLock({
                                                           } listtime-lock__item`}
                                                           key={idx}
                                                         >
-                                                          <div className="d-flex">
-                                                            <TimePicker.RangePicker
-                                                              onChange={(
-                                                                val
-                                                              ) => {
-                                                                setFieldValue(
-                                                                  `ListLocks[${i}].ListDisable[${index}].TimeClose[${idx}].Start`,
-                                                                  val &&
-                                                                    moment(
-                                                                      val[0]
-                                                                    ).format(
-                                                                      "HH:mm"
-                                                                    )
-                                                                );
-                                                                setFieldValue(
-                                                                  `ListLocks[${i}].ListDisable[${index}].TimeClose[${idx}].End`,
-                                                                  val &&
-                                                                    moment(
-                                                                      val[1]
-                                                                    ).format(
-                                                                      "HH:mm"
-                                                                    )
-                                                                );
-                                                              }}
-                                                              format="HH:mm"
-                                                              value={[
-                                                                time.Start
-                                                                  ? moment(
-                                                                      time.Start,
-                                                                      "HH:mm"
-                                                                    )
-                                                                  : "",
-                                                                time.End
-                                                                  ? moment(
-                                                                      time.End,
-                                                                      "HH:mm"
-                                                                    )
-                                                                  : "",
-                                                              ]}
-                                                              placeholder={[
-                                                                "Bắt đầu",
-                                                                "Kết thúc",
-                                                              ]}
-                                                              className="w-100"
-                                                            />
+                                                          <div className="d-flex gap-[5px]">
+                                                            <div className="relative flex-1 min-w-0">
+                                                              <DatePicker
+                                                                className="form-control !text-[14px] !h-[44px] !rounded-[4px]"
+                                                                selected={
+                                                                  time.Start
+                                                                    ? moment(
+                                                                        time.Start,
+                                                                        "HH:mm",
+                                                                      ).toDate()
+                                                                    : ""
+                                                                }
+                                                                onChange={(
+                                                                  date,
+                                                                ) => {
+                                                                  setFieldValue(
+                                                                    `ListLocks[${i}].ListDisable[${index}].TimeClose[${idx}].Start`,
+                                                                    date
+                                                                      ? moment(
+                                                                          date,
+                                                                        ).format(
+                                                                          "HH:mm",
+                                                                        )
+                                                                      : null,
+                                                                  );
+                                                                }}
+                                                                showTimeSelect
+                                                                showTimeSelectOnly
+                                                                timeIntervals={
+                                                                  5
+                                                                }
+                                                                timeCaption="Giờ"
+                                                                dateFormat="HH:mm"
+                                                                placeholderText="Bắt đầu"
+                                                                popperContainer={
+                                                                  CalendarContainer
+                                                                }
+                                                              />
+                                                              <div className="absolute top-0 right-0 flex items-center justify-center w-12 h-full pointer-events-none text-muted">
+                                                                <svg
+                                                                  xmlns="http://www.w3.org/2000/svg"
+                                                                  fill="none"
+                                                                  viewBox="0 0 24 24"
+                                                                  strokeWidth="1.5"
+                                                                  stroke="currentColor"
+                                                                  className="w-5"
+                                                                >
+                                                                  <path
+                                                                    strokeLinecap="round"
+                                                                    strokeLinejoin="round"
+                                                                    d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
+                                                                  />
+                                                                </svg>
+                                                              </div>
+                                                            </div>
+                                                            <div className="relative flex-1 min-w-0">
+                                                              <DatePicker
+                                                                className="form-control !text-[14px] !h-[44px] !rounded-[4px]"
+                                                                selected={
+                                                                  time.End
+                                                                    ? moment(
+                                                                        time.End,
+                                                                        "HH:mm",
+                                                                      ).toDate()
+                                                                    : ""
+                                                                }
+                                                                onChange={(
+                                                                  date,
+                                                                ) => {
+                                                                  setFieldValue(
+                                                                    `ListLocks[${i}].ListDisable[${index}].TimeClose[${idx}].End`,
+                                                                    date
+                                                                      ? moment(
+                                                                          date,
+                                                                        ).format(
+                                                                          "HH:mm",
+                                                                        )
+                                                                      : null,
+                                                                  );
+                                                                }}
+                                                                showTimeSelect
+                                                                showTimeSelectOnly
+                                                                timeIntervals={
+                                                                  5
+                                                                }
+                                                                timeCaption="Giờ"
+                                                                dateFormat="HH:mm"
+                                                                placeholderText="Kết thúc"
+                                                                popperContainer={
+                                                                  CalendarContainer
+                                                                }
+                                                              />
+                                                              <div className="absolute top-0 right-0 flex items-center justify-center w-12 h-full pointer-events-none text-muted">
+                                                                <svg
+                                                                  xmlns="http://www.w3.org/2000/svg"
+                                                                  fill="none"
+                                                                  viewBox="0 0 24 24"
+                                                                  strokeWidth="1.5"
+                                                                  stroke="currentColor"
+                                                                  className="w-5"
+                                                                >
+                                                                  <path
+                                                                    strokeLinecap="round"
+                                                                    strokeLinejoin="round"
+                                                                    d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
+                                                                  />
+                                                                </svg>
+                                                              </div>
+                                                            </div>
+
                                                             <button
                                                               type="button"
-                                                              className="btn btn-light-success btn-sm ml-5px"
+                                                              className="btn btn-light-success btn-sm"
                                                               onClick={() =>
                                                                 TimeCloseHelpers.push(
                                                                   {
                                                                     Start: "",
                                                                     End: "",
-                                                                  }
+                                                                  },
                                                                 )
                                                               }
                                                             >
@@ -232,10 +315,10 @@ function ModalCalendarLock({
                                                             </button>
                                                             <button
                                                               type="button"
-                                                              className="btn btn-light-danger btn-sm ml-5px"
+                                                              className="btn btn-light-danger btn-sm"
                                                               onClick={() =>
                                                                 TimeCloseHelpers.remove(
-                                                                  idx
+                                                                  idx,
                                                                 )
                                                               }
                                                             >
@@ -243,13 +326,13 @@ function ModalCalendarLock({
                                                             </button>
                                                           </div>
                                                         </div>
-                                                      )
+                                                      ),
                                                     )}
                                                 </div>
                                               )}
                                             />
                                           </div>
-                                        )
+                                        ),
                                       )
                                     ) : (
                                       <div>
