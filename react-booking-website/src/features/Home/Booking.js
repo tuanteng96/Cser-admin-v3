@@ -20,14 +20,7 @@ const perfectScrollbarOptions = {
 function Booking({ formikProps, nextStep, BookSet }) {
   const { t } = useTranslation()
 
-  const {
-    errors,
-    submitForm,
-    setErrors,
-    setFieldError,
-    setFieldTouched,
-    values
-  } = formikProps
+  const { setErrors, setFieldError, setFieldTouched, values } = formikProps
 
   const [loading, setLoading] = useState(false)
   const [ListsStocks, setListsStocks] = useState([])

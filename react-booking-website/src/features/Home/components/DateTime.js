@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import PropTypes from 'prop-types'
 import { Nav, Tab } from 'react-bootstrap'
 import DatePicker from 'react-datepicker'
@@ -54,77 +54,253 @@ const formatTimeOpenClose = ({ Text, InitialTime, Date }) => {
   return Times
 }
 
+const getActiveTabDate = ({ activeKey, selectedDate }) => {
+  if (selectedDate) {
+    return moment(selectedDate).toDate()
+  }
+
+  if (activeKey === 'tab-1') {
+    return moment().add(1, 'day').toDate()
+  }
+
+  return moment().toDate()
+}
+
 function DateTime({ formikProps, BookSet, ListStocks }) {
   const { t } = useTranslation()
 
   const [key, setKey] = useState('tab-0')
   const [ListChoose, setListChoose] = useState([])
-  const [DateChoose, setDateChoose] = useState()
+  const [DateChoose, setDateChoose] = useState('')
   const [ListLock, setListLock] = useState([])
+  const [isListLockLoaded, setIsListLockLoaded] = useState(false)
+  const lastChooseRequestRef = useRef('')
+  const ignoreNextEmptyBookSetRef = useRef(false)
   const { values, touched, errors, setFieldValue, setErrors } = formikProps
+
+  const clearSelectedBookDate = () => {
+    setFieldValue('BookDate', '', false)
+    setErrors({})
+  }
+
+  const clearExternalBookSetSilently = () => {
+    ignoreNextEmptyBookSetRef.current = true
+    BookSet.set('')
+  }
+
+  const resetLocalDateState = () => {
+    setDateChoose('')
+    setKey('tab-0')
+    lastChooseRequestRef.current = ''
+  }
+
+  const syncFromExternalBookSet = bookDate => {
+    if (
+      moment(bookDate).format('DD-MM-YYYY') === moment().format('DD-MM-YYYY')
+    ) {
+      setKey('tab-0')
+      setDateChoose('')
+      return
+    }
+
+    if (
+      moment(bookDate).format('DD-MM-YYYY') ===
+      moment().add(1, 'days').format('DD-MM-YYYY')
+    ) {
+      setKey('tab-1')
+      setDateChoose('')
+      return
+    }
+
+    setKey('tab-2')
+    setDateChoose(moment(bookDate).toDate())
+  }
+
+  const handleTabSelect = nextKey => {
+    clearSelectedBookDate()
+    clearExternalBookSetSilently()
+    setDateChoose('')
+    setKey(nextKey)
+    lastChooseRequestRef.current = ''
+  }
+
+  const handleCustomDateChange = date => {
+    clearSelectedBookDate()
+    clearExternalBookSetSilently()
+    setKey('tab-2')
+    setDateChoose(date)
+    lastChooseRequestRef.current = ''
+  }
 
   useEffect(() => {
     getListDisable()
-  }, [ListStocks, key])
+  }, [])
 
   useEffect(() => {
-    if (BookSet?.value) {
-      if (
-        moment(BookSet?.value).format('DD-MM-YYYY') ===
-        moment().format('DD-MM-YYYY')
-      ) {
-        setKey('tab-0')
-        setDateChoose('')
-      } else if (
-        moment(BookSet?.value).format('DD-MM-YYYY') ===
-        moment().add(1, 'days').format('DD-MM-YYYY')
-      ) {
-        setKey('tab-1')
-        setDateChoose('')
-      } else {
-        setKey('tab-2')
-        setDateChoose(moment(BookSet?.value).toDate())
+    if (!BookSet?.value) {
+      if (ignoreNextEmptyBookSetRef.current) {
+        ignoreNextEmptyBookSetRef.current = false
       }
-    } else {
-      setDateChoose('')
-      getListChoose()
+      return
     }
+
+    syncFromExternalBookSet(BookSet?.value)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [BookSet?.value])
 
   useEffect(() => {
+    if (!isListLockLoaded) {
+      return
+    }
+
+    if (values.StockID && (!ListStocks || ListStocks.length === 0)) {
+      return
+    }
+
+    const requestKey = JSON.stringify({
+      stockId: values.StockID || '',
+      activeKey: key,
+      dateChoose: DateChoose ? moment(DateChoose).format('YYYY-MM-DD') : '',
+      listLock: ListLock
+    })
+
+    if (lastChooseRequestRef.current === requestKey) {
+      return
+    }
+
+    lastChooseRequestRef.current = requestKey
     getListChoose(DateChoose)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [DateChoose, ListLock, values.StockID])
-
-  useEffect(() => {
-    if (DateChoose && !BookSet?.value) {
-      setFieldValue('BookDate', '', false)
-      setErrors({})
-      setKey('tab-2')
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [DateChoose, BookSet?.value])
+  }, [DateChoose, ListLock, ListStocks, values.StockID, key, isListLockLoaded])
 
   window.IframeTabs = () => {
-    setDateChoose('')
-    setKey('tab-0')
+    resetLocalDateState()
+  }
+
+  const getBookCount = Desc => {
+    if (!Desc) return 0
+
+    let descSplit = Desc.split('\n')
+    let AmountPeople = 0
+    for (let i of descSplit) {
+      if (i.includes('Số lượng khách:')) {
+        let SL = Number(i.match(/\d+/)[0])
+        AmountPeople = Number(SL)
+      }
+    }
+
+    return AmountPeople
   }
 
   const getListDisable = () => {
+    setIsListLockLoaded(false)
     bookingApi
       .getConfigName('giocam')
       .then(({ data }) => {
         if (data && data.data && data?.data.length > 0) {
           const result = JSON.parse(data.data[0].Value)
           setListLock(result)
+        } else {
+          setListLock([])
         }
+        lastChooseRequestRef.current = ''
+        setIsListLockLoaded(true)
       })
-      .catch(error => console.log(error))
+      .catch(error => {
+        console.log(error)
+        setListLock([])
+        lastChooseRequestRef.current = ''
+        setIsListLockLoaded(true)
+      })
   }
-  
-  const getListChoose = DateChoose => {
+
+  const checkScheduled = data => {
+    if (!data || !data?.Configs || data?.Configs.length === 0) {
+      return {
+        isOver: false,
+        MaxBook: 0,
+        RemainBook: 0,
+        CurrentBook: 0,
+        unlimited: true
+      }
+    }
+
+    let { Configs, Books = [], Date, DateBook } = data
+
+    if (moment(Date).format('DD/MM/YYYY') !== DateBook) {
+      return {
+        isOver: false,
+        MaxBook: 0,
+        RemainBook: 0,
+        CurrentBook: 0,
+        unlimited: true
+      }
+    }
+
+    const expectedMinutes =
+      window?.GlobalConfig?.Admin?.SettingBookOnlineExpectedMinutes || 60
+
+    const khoangLui = window?.GlobalConfig?.Admin?.SettingBookOnlineMinutes || 0
+
+    let newConfigs = Configs.filter(x =>
+      moment(
+        moment(Date).format('YYYY-MM-DD HH:mm'),
+        'YYYY-MM-DD HH:mm'
+      ).isBetween(
+        moment(x.Config.from, 'YYYY-MM-DD HH:mm'),
+        moment(x.Config.to, 'YYYY-MM-DD HH:mm'),
+        undefined,
+        '[)'
+      )
+    )
+
+    if (newConfigs.length === 0) {
+      return {
+        isOver: true,
+        MaxBook: 0,
+        RemainBook: 0,
+        CurrentBook: 0,
+        unlimited: true
+      }
+    }
+
+    let MaxBook = Math.max(...newConfigs.map(x => x.Config.MaxBook || 0))
+
+    const newStart = moment(Date, 'YYYY-MM-DD HH:mm')
+    const newEnd = newStart.clone().add(expectedMinutes, 'minutes')
+
+    const currentUsed = Books.filter(x => {
+      const oldStart = moment(x.BookDate, 'YYYY-MM-DD HH:mm')
+      const oldEnd = oldStart
+        .clone()
+        .add(x.RootMinutes || expectedMinutes, 'minutes')
+
+      const overlapStart = moment.max(newStart, oldStart)
+      const overlapEnd = moment.min(newEnd, oldEnd)
+      const overlapMinutes = overlapEnd.diff(overlapStart, 'minutes')
+
+      return overlapMinutes > khoangLui
+    }).length
+
+    const currentBook = currentUsed + 1
+    const remainBookBefore = Math.max(0, MaxBook - currentUsed)
+    const overBook = Math.max(0, currentBook - MaxBook)
+
+    return {
+      isOver: currentBook > MaxBook,
+      MaxBook: overBook,
+      RemainBook: remainBookBefore,
+      CurrentBook: currentBook,
+      unlimited: false
+    }
+  }
+
+  const getListChoose = async DateChoose => {
     const { TimeNext } = window?.top?.GlobalConfig?.APP?.Booking
+    const activeDate = getActiveTabDate({
+      activeKey: key,
+      selectedDate: DateChoose
+    })
 
     let TimeOpen = window?.top?.GlobalConfig?.APP?.Booking?.TimeOpen
       ? { ...window?.top?.GlobalConfig?.APP?.Booking?.TimeOpen }
@@ -134,6 +310,67 @@ function DateTime({ formikProps, BookSet, ListStocks }) {
       : ''
 
     //
+    let dataCheck = null
+
+    if (window?.top?.GlobalConfig?.Admin?.SettingBookOnline && values.StockID) {
+      let { data: dataConfig } = await bookingApi.getListBookConfig({
+        StockID: values.StockID,
+        From: moment(activeDate).format('YYYY-MM-DD'),
+        To: moment(activeDate).format('YYYY-MM-DD'),
+        pi: 1,
+        ps: 1000
+      })
+
+      let { data: Books } = await bookingApi.getBooking({
+        From: moment(activeDate).format('YYYY-MM-DD'),
+        To: moment(activeDate).format('YYYY-MM-DD'),
+        MemberID: '',
+        StockID: values.StockID,
+        Status: 'XAC_NHAN,DANG_THUC_HIEN,THUC_HIEN_XONG,CHUA_XAC_NHAN',
+        UserServiceIDs: '',
+        StatusMember: '',
+        StatusBook: '',
+        StatusAtHome: '',
+        Tags: ''
+      })
+
+      let { data: Stafss } = await bookingApi.getListStaff(values.StockID)
+
+      let { books, osList } = Books
+
+      let newBooks = [
+        ...(books || [])
+          .map(item => {
+            return {
+              ...item,
+              BookCountNum: getBookCount(item.Desc)
+            }
+          })
+          .flatMap(item =>
+            Array(item.BookCountNum || 1)
+              .fill(null)
+              .map(() => ({ ...item }))
+          ),
+        ...(osList || []).map(x => ({
+          ...x,
+          BookDate: x.os.BookDate,
+          RootTitles: x.os.ProdService2 || x.os.ProdService,
+          RootMinutes: x.os.RootMinutes,
+          Member: x.member,
+          Status: x.os.Status
+        }))
+      ]
+
+      dataCheck = {
+        Configs: dataConfig?.list || [],
+        Books: newBooks,
+        Staffs: Stafss?.data || []
+      }
+    }
+
+    //
+
+    //
     let indexCr = ListStocks
       ? ListStocks.findIndex(x => Number(x.ID) === Number(values.StockID))
       : -1
@@ -141,13 +378,7 @@ function DateTime({ formikProps, BookSet, ListStocks }) {
     if (indexCr > -1) {
       let StockI = ListStocks[indexCr].KeySEO
       if (StockI) {
-        let bookDate = moment().format('DD/MM/YYYY')
-        if (key === 'tab-1') {
-          bookDate = moment().add(1, 'day').format('DD/MM/YYYY')
-        }
-        if (DateChoose) {
-          bookDate = moment(DateChoose).format('DD/MM/YYYY')
-        }
+        let bookDate = moment(activeDate).format('DD/MM/YYYY')
         let TimesObj = formatTimeOpenClose({
           Text: StockI,
           InitialTime: {
@@ -183,10 +414,10 @@ function DateTime({ formikProps, BookSet, ListStocks }) {
       }
     }
     for (let index = 0; index < 3; index++) {
-      let day = moment().add(index, 'days').toDate()
-      if (DateChoose && index === 2) {
-        day = DateChoose
-      }
+      let day =
+        index === 2 && DateChoose
+          ? moment(activeDate).toDate()
+          : moment().add(index, 'days').toDate()
       let startDate = moment(day).set(TimeOpen)
       let closeDate = moment(day)
         .set(TimeClose)
@@ -247,7 +478,30 @@ function DateTime({ formikProps, BookSet, ListStocks }) {
                 window?.top?.GlobalConfig?.APP?.ScheduledMinutes || 0,
                 'minutes'
               )
-              .diff(datetime, 'minutes') > 0 || isDayOff
+              .diff(datetime, 'minutes') > 0 ||
+            isDayOff ||
+            checkScheduled({
+              ...dataCheck,
+              DateBook: moment(activeDate).format('DD/MM/YYYY'),
+              Date: moment(day)
+                .set({
+                  hour: moment(datetime).get('hour'),
+                  minute: moment(datetime).get('minute'),
+                  second: moment(datetime).get('second')
+                })
+                .toDate()
+            }).isOver,
+          maxPeople: checkScheduled({
+            ...dataCheck,
+            DateBook: moment(activeDate).format('DD/MM/YYYY'),
+            Date: moment(day)
+              .set({
+                hour: moment(datetime).get('hour'),
+                minute: moment(datetime).get('minute'),
+                second: moment(datetime).get('second')
+              })
+              .toDate()
+          })
         })
       }
 
@@ -297,32 +551,20 @@ function DateTime({ formikProps, BookSet, ListStocks }) {
 
   return (
     <div className="bg-white mt-1px pt-15px pl-15px pr-15px pb-10px date-time">
-      <div className="fw-700 text-uppercase mb-10px">{(t('booking.CHON_THOI_GIAN'))}</div>
+      <div className="fw-700 text-uppercase mb-10px">
+        {t('booking.CHON_THOI_GIAN')}
+      </div>
       <Tab.Container activeKey={key}>
         <div className="border-bottom pb-15px mb-15px">
           <div className="p-0 container-fluid">
-            <Nav
-              as="ul"
-              className="row mx--6px"
-              onSelect={_key => {
-                setFieldValue('BookDate', '', false)
-                setErrors({})
-                BookSet.set('')
-                setDateChoose('')
-                setKey(_key)
-              }}
-            >
+            <Nav as="ul" className="row mx--6px" onSelect={handleTabSelect}>
               {ListChoose &&
                 ListChoose.map((item, index) => (
                   <Nav.Item className="col-4 px-5px" as="li" key={index}>
                     {index === ListChoose.length - 1 ? (
                       <div className="position-relative">
                         <DatePicker
-                          onChange={date => {
-                            setFieldValue('BookDate', '', false)
-                            setErrors({})
-                            setDateChoose(date)
-                          }}
+                          onChange={handleCustomDateChange}
                           selected={DateChoose}
                           placeholderText={t('booking.CHON_KHUNG_GIO_KHAC')}
                           className={clsx(
@@ -340,9 +582,13 @@ function DateTime({ formikProps, BookSet, ListStocks }) {
                       >
                         {moment(item.day).calendar({
                           sameDay: now =>
-                            `[${t('booking.HOM_NAY')}] ${moment(item.day).format('DD/MM')}`,
+                            `[${t('booking.HOM_NAY')}] ${moment(
+                              item.day
+                            ).format('DD/MM')}`,
                           nextDay: now =>
-                            `[${t('booking.NGAY_MAI')}] ${moment(item.day).format('DD/MM')}`
+                            `[${t('booking.NGAY_MAI')}] ${moment(
+                              item.day
+                            ).format('DD/MM')}`
                         })}
                       </Nav.Link>
                     )}
@@ -355,15 +601,21 @@ function DateTime({ formikProps, BookSet, ListStocks }) {
           <div className="d-flex justify-content-between mb-15px">
             <div className="d-flex align-items-center">
               <div className="border rounded-sm box w-45px h-25px bg-stripes"></div>
-              <span className="fw-500 pl-8px note-text">{t('booking.HET_CHO')}</span>
+              <span className="fw-500 pl-8px note-text">
+                {t('booking.HET_CHO')}
+              </span>
             </div>
             <div className="d-flex align-items-center">
               <div className="bg-white border rounded-sm box w-45px h-25px"></div>
-              <span className="fw-500 pl-8px note-text">{t('booking.CON_CHO')}</span>
+              <span className="fw-500 pl-8px note-text">
+                {t('booking.CON_CHO')}
+              </span>
             </div>
             <div className="d-flex align-items-center">
               <div className="border rounded-sm box w-45px h-25px bg-ezs border-ezs"></div>
-              <span className="fw-500 pl-8px note-text">{t('booking.DANG_CHON')}</span>
+              <span className="fw-500 pl-8px note-text">
+                {t('booking.DANG_CHON')}
+              </span>
             </div>
           </div>
         )}
@@ -395,10 +647,15 @@ function DateTime({ formikProps, BookSet, ListStocks }) {
                                       touched.BookDate &&
                                       'border-danger'
                                   )}
-                                  onClick={() =>
+                                  onClick={() => {
                                     !time.Disable &&
-                                    setFieldValue('BookDate', time.Time)
-                                  }
+                                      setFieldValue('BookDate', time.Time)
+                                    setFieldValue('maxPeople', time.maxPeople)
+                                    setFieldValue('AmountPeople', {
+                                      label: '1 khách',
+                                      value: 1
+                                    })
+                                  }}
                                 >
                                   {moment(time.Time).format('HH:mm A')}
                                 </div>

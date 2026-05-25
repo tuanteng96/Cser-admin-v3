@@ -56,6 +56,25 @@ const bookingApi = {
   },
   bookContact: data => {
     return http.post('/api/v3/contact23@send', JSON.stringify(data))
+  },
+  getListBookConfig(data) {
+    return http.post(`/api/v3/MemberBookConfig@get`, JSON.stringify(data))
+  },
+  getBooking({
+    MemberID,
+    From,
+    To,
+    StockID,
+    Status,
+    UserServiceIDs,
+    StatusMember,
+    StatusBook,
+    StatusAtHome,
+    Tags = ''
+  }) {
+    return http.get(
+      `/api/v3/MBookApp?cmd=getbooks&memberid=${MemberID}&from=${From}&to=${To}&stockid=${StockID}&status=${Status}&UserServiceIDs=${UserServiceIDs}&StatusMember=${StatusMember}&StatusBook=${StatusBook}&StatusAtHome=${StatusAtHome}&Tags=${Tags}`
+    )
   }
 }
 

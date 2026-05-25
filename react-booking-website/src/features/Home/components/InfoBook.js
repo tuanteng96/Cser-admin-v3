@@ -11,12 +11,15 @@ InfoBook.propTypes = {
 
 function InfoBook({ formikProps }) {
   const { t } = useTranslation()
-  
+
   const { values, handleBlur, handleChange, setFieldValue, errors, touched } =
     formikProps
+
   return (
     <div className="bg-white mt-1px pt-15px pl-15px pr-15px pb-10px date-time">
-      <div className="fw-700 text-uppercase mb-10px">{t("booking.THONG_TIN_KHACH_HANG")}</div>
+      <div className="fw-700 text-uppercase mb-10px">
+        {t('booking.THONG_TIN_KHACH_HANG')}
+      </div>
       <div className="container p-0">
         <div className="row mx--6px">
           <div className="col-6 px-6px">
@@ -31,7 +34,7 @@ function InfoBook({ formikProps }) {
                     touched.FullName &&
                     'is-invalid solid-invalid'
                 )}
-                placeholder={t("booking.HO_VA_TEN")}
+                placeholder={t('booking.HO_VA_TEN')}
                 onChange={handleChange}
                 onBlur={handleBlur}
               />
@@ -43,7 +46,7 @@ function InfoBook({ formikProps }) {
                 allowNegative={false}
                 allowLeadingZeros
                 name="Phone"
-                placeholder={t("booking.SO_DIEN_THOAI")}
+                placeholder={t('booking.SO_DIEN_THOAI')}
                 className={clsx(
                   'form-control',
                   errors.Phone && touched.Phone && 'is-invalid solid-invalid'
@@ -70,14 +73,17 @@ function InfoBook({ formikProps }) {
                 options={Array(10)
                   .fill()
                   .map((_, x) => ({
-                    label: x + 1 + ' ' + t("booking.KHACH"),
-                    value: x + 1
+                    label: x + 1 + ' ' + t('booking.KHACH'),
+                    value: x + 1,
+                    isDisabled: values?.maxPeople?.unlimited
+                      ? !values?.maxPeople?.unlimited
+                      : x + 1 > values?.maxPeople?.RemainBook
                   }))}
                 menuPlacement="top"
-                placeholder={t("booking.CHON_SO_KHACH")}
+                placeholder={t('booking.CHON_SO_KHACH')}
                 value={values.AmountPeople}
                 onChange={value => setFieldValue('AmountPeople', value)}
-                noOptionsMessage={() => t("booking.KHONG_CO_DU_LIEU")}
+                noOptionsMessage={() => t('booking.KHONG_CO_DU_LIEU')}
               />
             )}
           </div>
@@ -85,7 +91,7 @@ function InfoBook({ formikProps }) {
             <textarea
               name="Desc"
               className="form-control mt-10px"
-              placeholder={t("booking.GHI_CHU")}
+              placeholder={t('booking.GHI_CHU')}
               rows="4"
               onChange={handleChange}
               onBlur={handleBlur}
