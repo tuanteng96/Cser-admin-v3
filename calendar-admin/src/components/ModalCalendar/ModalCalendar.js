@@ -245,22 +245,22 @@ function ModalCalendar({
             ? {
                 label:
                   rs?.MobilePhone === "0000000000"
-                    ? rs.FullName
-                    : rs.Member.FullName,
+                    ? rs?.FullName
+                    : rs?.Member?.FullName,
                 text:
                   rs?.MobilePhone === "0000000000"
-                    ? rs.FullName
-                    : rs.Member.FullName,
-                value: rs.Member.ID,
+                    ? rs?.FullName
+                    : rs?.Member?.FullName,
+                value: rs?.Member?.ID,
                 suffix:
                   rs?.MobilePhone === "0000000000"
-                    ? rs.Phone
-                    : rs.Member.MobilePhone,
+                    ? rs?.Phone
+                    : rs?.Member?.MobilePhone,
               }
             : null,
           FullName: rs?.FullName || "",
           Phone: rs?.Phone || "",
-          RootIdS: rs.Roots
+          RootIdS: rs?.Roots
             ? rs.Roots.map((item) => ({
                 ...item,
                 value: item.ID,
@@ -353,21 +353,21 @@ function ModalCalendar({
           MemberID: {
             label:
               initialValue?.Member?.MobilePhone === "0000000000"
-                ? initialValue.FullName
-                : initialValue.Member.FullName,
+                ? initialValue?.FullName
+                : initialValue?.Member?.FullName,
             text:
               initialValue?.Member?.MobilePhone === "0000000000"
-                ? initialValue.FullName
-                : initialValue.Member.FullName,
-            value: initialValue.Member.ID,
+                ? initialValue?.FullName
+                : initialValue?.Member?.FullName,
+            value: initialValue?.Member?.ID,
             suffix:
               initialValue?.Member?.MobilePhone === "0000000000"
-                ? initialValue.Phone
-                : initialValue.Member.MobilePhone,
+                ? initialValue?.Phone
+                : initialValue?.Member?.MobilePhone,
           },
           FullName: initialValue?.FullName || "",
           Phone: initialValue?.Phone || "",
-          RootIdS: initialValue.Roots
+          RootIdS: initialValue?.Roots
             ? initialValue.Roots.map((item) => ({
                 ...item,
                 value: item.ID,
