@@ -10,6 +10,7 @@ import uuid from 'react-uuid'
 import moreApi from 'src/api/more.api'
 import PickerAddShift from './PickerAddShift'
 import Dropdown from 'react-bootstrap/Dropdown'
+import { goBack } from 'src/helpers/NavigationHelpers'
 
 let getInitial = () => {
   let data = []
@@ -157,7 +158,7 @@ function ShiftWorks(props) {
                   <div className="d-flex align-items-baseline">
                     <div
                       className="cursor-pointer d-flex"
-                      onClick={() => navigate('/')}
+                      onClick={() => goBack(navigate)}
                     >
                       <div className="w-20px">
                         <i className="ml-0 fa-regular fa-chevron-left vertical-align-middle text-muted"></i>

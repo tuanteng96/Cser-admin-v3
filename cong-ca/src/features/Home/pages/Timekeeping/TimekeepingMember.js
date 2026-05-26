@@ -28,6 +28,7 @@ import useWindowSize from 'src/hooks/useWindowSize'
 import PickerTimekeeping from '../../components/Picker/PickerTimekeeping'
 import PickerSalary from '../../components/Picker/PickerSalary'
 import ExcelHepers from 'src/helpers/ExcelHepers'
+import { goBack } from 'src/helpers/NavigationHelpers'
 
 moment.locale('vi')
 
@@ -1275,7 +1276,7 @@ function TimekeepingMember(props) {
             <div className="d-flex align-items-baseline">
               <div
                 className="cursor-pointer d-flex"
-                onClick={() => navigate('/')}
+                onClick={() => goBack(navigate)}
               >
                 <div className="w-20px">
                   <i className="ml-0 fa-regular fa-chevron-left vertical-align-middle text-muted"></i>

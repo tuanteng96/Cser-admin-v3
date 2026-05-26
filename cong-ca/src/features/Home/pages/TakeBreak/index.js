@@ -14,35 +14,68 @@ import Swal from 'sweetalert2'
 import 'sweetalert2/src/sweetalert2.scss'
 import PickerTakeBreak from './components/PickerTakeBreak'
 import Text from 'react-texty'
+import { goBack } from 'src/helpers/NavigationHelpers'
 import { Dropdown, Modal } from 'react-bootstrap'
 import { BarsArrowDownIcon } from '@heroicons/react/24/solid'
+import { useRoles } from 'src/hooks/useRoles'
+import clsx from 'clsx'
+
+let Options = [
+  {
+    label: 'Chờ duyệt',
+    value: 'CHO_DUYET'
+  },
+  {
+    label: 'Đã duyệt',
+    value: 'DA_DUYET'
+  }
+]
 
 function TakeBreakPage(props) {
   const navigate = useNavigate()
 
-  const { Stocks, CrStockID } = useSelector(({ auth }) => ({
+  const handleGoBack = () => goBack(navigate)
+
+  const { Stocks, CrStockID, rightTree } = useSelector(({ auth }) => ({
     Stocks: auth?.Info?.Stocks || [],
-    CrStockID: auth?.Info?.CrStockID
+    CrStockID: auth?.Info?.CrStockID,
+    rightTree: auth?.Info?.rightTree
   }))
   const [StocksList, setStocksList] = useState([])
   const [visible, setVisible] = useState(false)
   const [filters, setFilters] = useState({
     StockID: '', // ID Stock
-    From: new Date(), // Ngày bắt đầu
-    To: new Date(), // Ngày kết thúc
+    From: moment().startOf('month').toDate(), // Ngày bắt đầu
+    To: moment().endOf('month').toDate(), // Ngày kết thúc
     pi: 1, // Trang hiện tại
-    ps: 20 // Số lượng item
+    ps: 20, // Số lượng item
+    Status: ''
+  })
+
+  const { cong_ca } = useRoles({
+    nameRoles: ['cong_ca'],
+    useAuth: { RightTree: rightTree, CrStocks: { ID: CrStockID } }
   })
 
   useEffect(() => {
-    const newStocks = Stocks.filter(stock => stock.ParentID !== 0).map(
-      stock => ({
-        ...stock,
-        value: stock.ID,
-        label: stock.Title
-      })
-    )
-    if (newStocks.length > 0) {
+    if (cong_ca?.hasRight) {
+      let newStocks = cong_ca?.StockRoles
+
+      if (cong_ca?.IsStocks) {
+        newStocks = [
+          {
+            label: 'Tất cả',
+            value: ''
+          },
+          {
+            label: 'Hệ thống',
+            value: 778,
+            ID: 778,
+            Title: 'Hệ thống'
+          },
+          ...newStocks
+        ]
+      }
       if (!CrStockID) {
         setFilters(prevState => ({
           ...prevState,
@@ -54,9 +87,17 @@ function TakeBreakPage(props) {
           StockID: newStocks.filter(o => o.ID === CrStockID)[0]
         }))
       }
+
+      setStocksList(
+        newStocks.map(x => ({
+          ...x,
+          label: x.value === 778 ? 'Cơ sở tổng ( Công ty )' : x.label
+        }))
+      )
     }
-    setStocksList(newStocks)
-  }, [Stocks, CrStockID])
+
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cong_ca?.hasRight])
 
   const { data, fetchNextPage, hasNextPage, refetch, isLoading, isFetching } =
     useInfiniteQuery({
@@ -66,8 +107,9 @@ function TakeBreakPage(props) {
           filter: {
             From: filters.From ? moment(filters.From).format('YYYY-MM-DD') : '',
             To: filters.To ? moment(filters.To).format('YYYY-MM-DD') : '',
-            StockID: filters.StockID ? filters.StockID.ID : '',
-            UserIDs: filters.UserID ? [filters.UserID.value] : ''
+            StockID: filters.StockID ? filters.StockID.value : '',
+            UserIDs: filters.UserID ? [filters.UserID.value] : '',
+            Status: filters.Status || ''
           },
           pi: pageParam,
           ps: filters.ps
@@ -141,17 +183,27 @@ function TakeBreakPage(props) {
         cellRenderer: ({ rowData }) => rowData?.Desc
       },
       {
-        width: 110,
+        width: 180,
         title: '#',
         key: '#',
         sortable: false,
         cellRenderer: ({ rowData }) => (
-          <div className="flex w-full justify-content-center">
+          <div className="flex w-full justify-content-center gap-1.5">
+            {rowData.Status !== 'DA_DUYET' && (
+              <button
+                onClick={() => onFinish(rowData)}
+                type="button"
+                className="btn btn-xs btn-success !py-1.5 !rounded-[4px] !px-[10px]"
+              >
+                Duyệt
+              </button>
+            )}
+
             <PickerTakeBreak item={rowData}>
               {({ open }) => (
                 <button
                   type="button"
-                  className="mx-1 btn btn-xs btn-primary"
+                  className="btn btn-xs btn-primary !py-1.5 !rounded-[4px] !px-[10px]"
                   onClick={open}
                 >
                   Sửa
@@ -161,7 +213,7 @@ function TakeBreakPage(props) {
 
             <button
               type="button"
-              className="mx-1 btn btn-xs btn-danger"
+              className="btn btn-xs btn-danger !py-1.5 !rounded-[4px] !px-[10px]"
               onClick={() => onDelete(rowData)}
             >
               Xoá
@@ -178,6 +230,13 @@ function TakeBreakPage(props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   )
+
+  const updateMutation = useMutation({
+    mutationFn: async body => {
+      let rs = await worksheetApi.deleteWorkOff(body)
+      return rs
+    }
+  })
 
   const deleteMutation = useMutation({
     mutationFn: body => worksheetApi.deleteWorkOff(body)
@@ -215,6 +274,55 @@ function TakeBreakPage(props) {
     })
   }
 
+  const onFinish = values => {
+    let newValues = {
+      ID: values.ID || 0,
+      From: values.From && moment(values.From).format('YYYY-MM-DD HH:mm:ss'),
+      To: values.To && moment(values.To).format('YYYY-MM-DD HH:mm:ss'),
+      UserID: values.UserID,
+      Desc: values?.Desc || '',
+      CreateDate: values.CreateDate
+        ? moment(values.CreateDate, 'YYYY-MM-DD HH:mm').format(
+            'YYYY-MM-DD HH:mm'
+          )
+        : moment().format('YYYY-MM-DD HH:mm'),
+      Status: 'DA_DUYET'
+    }
+    Swal.fire({
+      title: 'Xác nhận duyệt lịch nghỉ này',
+      text: `Bạn đang muốn thực hiện duyệt lịch nghỉ của nhân viên ${
+        values?.User?.FullName
+      } từ ${moment(values.From).format('HH:mm DD-MM-YYYY')} đến ${moment(
+        values.From
+      ).format('HH:mm DD-MM-YYYY')} ?`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#3085d6',
+      cancelButtonColor: '#d33',
+      confirmButtonText: 'Duyệt nghỉ',
+      cancelButtonText: 'Hủy',
+      showLoaderOnConfirm: true,
+      preConfirm: login =>
+        new Promise((resolve, reject) => {
+          updateMutation.mutate(
+            { edit: [newValues] },
+            {
+              onSettled: () => {
+                refetch().then(() => resolve())
+              }
+            }
+          )
+        })
+    }).then(result => {
+      if (result.isConfirmed) {
+        window.top.toastr &&
+          window.top.toastr.success('Duyệt thành công', {
+            timeOut: 1500
+          })
+      }
+    })
+  }
+
   const TableCell = ({ className, cellData }) => (
     <Text tooltipMaxWidth={280} className={className}>
       {cellData}
@@ -233,10 +341,7 @@ function TakeBreakPage(props) {
         <div className="d-flex justify-content-between">
           <h3 className="text-uppercase">
             <div className="d-flex align-items-baseline">
-              <div
-                className="cursor-pointer d-flex"
-                onClick={() => navigate('/')}
-              >
+              <div className="cursor-pointer d-flex" onClick={handleGoBack}>
                 <div className="w-20px">
                   <i className="ml-0 fa-regular fa-chevron-left vertical-align-middle text-muted"></i>
                 </div>
@@ -245,7 +350,7 @@ function TakeBreakPage(props) {
             </div>
           </h3>
           <div className="flex">
-            <div className="hidden lg:flex">
+            <div className="hidden lg:flex gap-2.5">
               <div className="w-225px">
                 <SelectStaffs
                   className="select-control select-control-solid"
@@ -258,7 +363,7 @@ function TakeBreakPage(props) {
                   isClearable={true}
                 />
               </div>
-              <div className="w-225px mx-15px">
+              <div className="w-225px">
                 <Select
                   options={StocksList}
                   className="select-control select-control-solid"
@@ -273,7 +378,26 @@ function TakeBreakPage(props) {
                   }
                 />
               </div>
-              <div className="position-relative w-250px">
+              <div className="w-[170px]">
+                <Select
+                  isClearable
+                  placeholder="Chọn trạng thái"
+                  classNamePrefix="select"
+                  noOptionsMessage={({ inputValue }) => 'Không có dữ liệu'}
+                  options={Options}
+                  className={clsx('select-control select-control-solid')}
+                  menuPosition="fixed"
+                  name="Status"
+                  onChange={otp => {
+                    setFilters(prevState => ({
+                      ...prevState,
+                      Status: otp?.value || ''
+                    }))
+                  }}
+                  value={Options.filter(x => x.value === filters.Status)}
+                />
+              </div>
+              <div className="position-relative w-[220px]">
                 <DatePicker
                   onChange={dates => {
                     const [start, end] = dates
@@ -336,6 +460,10 @@ function TakeBreakPage(props) {
             <Table
               fixed
               components={{ TableCell, TableHeaderCell }}
+              rowHeight={60}
+              rowClassName={({ rowData }) => {
+                return rowData?.Status !== 'DA_DUYET' ? '!bg-[#fffae0]' : ''
+              }}
               rowKey="ID"
               width={width}
               height={height}

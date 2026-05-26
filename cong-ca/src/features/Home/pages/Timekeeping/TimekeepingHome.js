@@ -10,7 +10,7 @@ import { FastField, FieldArray, Form, Formik } from 'formik'
 import clsx from 'clsx'
 import 'react-base-table/styles.css'
 import { useMutation, useQuery } from 'react-query'
-import { Dropdown, Modal } from 'react-bootstrap'
+import { Dropdown, Modal, OverlayTrigger, Tooltip } from 'react-bootstrap'
 import PickerMachineCode from '../../components/Picker/PickerMachineCode'
 import PickerTypeShift from '../../components/Picker/PickerTypeShift'
 import Table, { AutoResizer } from 'react-base-table'
@@ -19,8 +19,7 @@ import {
   ArrowRightOnRectangleIcon,
   BarsArrowDownIcon,
   BriefcaseIcon,
-  MapPinIcon,
-  PlusIcon
+  MapPinIcon
 } from '@heroicons/react/24/solid'
 import Portal from 'react-overlays/cjs/Portal'
 import { CheckInOutHelpers } from 'src/helpers/CheckInOutHelpers'
@@ -817,7 +816,7 @@ function TimekeepingHome(props) {
               >
                 <div>{rowData.FullName}</div>
 
-                {rowData.Dates.map((date, i) => (
+                {/* {rowData.Dates.map((date, i) => (
                   <Fragment key={i}>
                     {date.WorkTrack?.Info?.WorkToday?.Title && (
                       <div className="text-[12px] text-muted">
@@ -834,7 +833,7 @@ function TimekeepingHome(props) {
                       </div>
                     )}
                   </Fragment>
-                ))}
+                ))} */}
               </NavLink>
 
               {rowData.Dates.map((date, i) => (
@@ -857,13 +856,13 @@ function TimekeepingHome(props) {
                         </div>
                       ) : (
                         <>
-                          {date.WorkTrack?.CheckIn ? (
+                          {/* {date.WorkTrack?.CheckIn ? (
                             <div className="text-muted text-[13px] font-medium mt-1 cursor-pointer">
                               Đúng điểm
                             </div>
                           ) : (
                             ''
-                          )}
+                          )} */}
                         </>
                       )}
                     </div>
@@ -874,15 +873,9 @@ function TimekeepingHome(props) {
             <PopoverCustom isHidden={isHidden}>
               {({ onClose }) => (
                 <div className="bg-white shadow-lg py-2.5 min-w-[250px]">
-                  <div className="px-3 border-bottom pb-2.5 mb-2.5">
+                  <div className="px-3 border-bottom pb-2.5 mb-2.5 pt-1.5">
                     <div className="mb-2 font-semibold">
-                      Thông tin đăng nhập
-                    </div>
-                    <div className="mb-1.5">
-                      <div className="font-light text-muted">Tên miền Spa</div>
-                      <div className="font-medium">
-                        {window.top.location.hostname}
-                      </div>
+                      Thông tin đăng nhập (#{rowData?.UserID})
                     </div>
                     <div>
                       <div className="font-light text-muted">Tài khoản</div>
@@ -939,7 +932,7 @@ function TimekeepingHome(props) {
           return (
             <div className="flex items-center justify-between w-full h-full">
               <div className="uppercase">Nhân viên</div>
-              <div
+              {/* <div
                 onClick={() => {
                   if (!usrmng?.hasRight) {
                     window.top.toastr.error('Bạn không có quyền.', '', {
@@ -959,7 +952,7 @@ function TimekeepingHome(props) {
                 )}
               >
                 <PlusIcon className="w-6" />
-              </div>
+              </div> */}
             </div>
           )
         }
@@ -994,31 +987,46 @@ function TimekeepingHome(props) {
                               currentProps.meta?.update}
                           >
                             {({ field, form, meta }) => (
-                              <Select
-                                components={{
-                                  Control: ({ children, ...rest }) => (
-                                    <components.Control {...rest}>
-                                      <MapPinIcon className="!text-gray-300 w-5 ml-1" />
-                                      {children}
-                                    </components.Control>
-                                  )
-                                }}
-                                isDisabled={date?.isFinish}
-                                isClearable={false}
-                                menuPortalTarget={document.body}
-                                options={StocksNew}
-                                className="select-control"
-                                classNamePrefix="select"
-                                placeholder="Chọn cơ sở"
-                                menuPosition="fixed"
-                                value={field.value}
-                                onChange={otp =>
-                                  form.setFieldValue(
-                                    `list[${rowIndex}].Dates[${index}].WorkTrack.Stock`,
-                                    otp
+                              <OverlayTrigger
+                                placement="top"
+                                overlay={
+                                  field.value ? (
+                                    <Tooltip id="tooltip">
+                                      <strong>{field.value?.label}</strong>
+                                    </Tooltip>
+                                  ) : (
+                                    <></>
                                   )
                                 }
-                              />
+                              >
+                                <div>
+                                  <Select
+                                    components={{
+                                      Control: ({ children, ...rest }) => (
+                                        <components.Control {...rest}>
+                                          <MapPinIcon className="!text-gray-300 w-5 ml-1" />
+                                          {children}
+                                        </components.Control>
+                                      )
+                                    }}
+                                    isDisabled={date?.isFinish}
+                                    isClearable={false}
+                                    menuPortalTarget={document.body}
+                                    options={StocksNew}
+                                    className="select-control"
+                                    classNamePrefix="select"
+                                    placeholder="Chọn cơ sở"
+                                    menuPosition="fixed"
+                                    value={field.value}
+                                    onChange={otp =>
+                                      form.setFieldValue(
+                                        `list[${rowIndex}].Dates[${index}].WorkTrack.Stock`,
+                                        otp
+                                      )
+                                    }
+                                  />
+                                </div>
+                              </OverlayTrigger>
                             )}
                           </FastField>
                         </div>
@@ -1033,21 +1041,39 @@ function TimekeepingHome(props) {
                               currentProps.meta?.update}
                           >
                             {({ field, form, meta }) => (
-                              <SelectWorkTime
-                                rowData={rowData}
-                                WorkTrack={date?.WorkTrack}
-                                isDisabled={
-                                  date?.isFinish ||
-                                  date?.WorkTrack?.Info?.ShiftWork?.isDisabled
-                                }
-                                value={field.value?.value ? field.value : null}
-                                onChange={otp =>
-                                  form.setFieldValue(
-                                    `list[${rowIndex}].Dates[${index}].WorkTrack.Info.ShiftWork`,
-                                    otp
+                              <OverlayTrigger
+                                placement="top"
+                                overlay={
+                                  field.value?.value ? (
+                                    <Tooltip id="tooltip">
+                                      <strong>{field.value?.label}</strong>
+                                    </Tooltip>
+                                  ) : (
+                                    <></>
                                   )
                                 }
-                              />
+                              >
+                                <div>
+                                  <SelectWorkTime
+                                    rowData={rowData}
+                                    WorkTrack={date?.WorkTrack}
+                                    isDisabled={
+                                      date?.isFinish ||
+                                      date?.WorkTrack?.Info?.ShiftWork
+                                        ?.isDisabled
+                                    }
+                                    value={
+                                      field.value?.value ? field.value : null
+                                    }
+                                    onChange={otp =>
+                                      form.setFieldValue(
+                                        `list[${rowIndex}].Dates[${index}].WorkTrack.Info.ShiftWork`,
+                                        otp
+                                      )
+                                    }
+                                  />
+                                </div>
+                              </OverlayTrigger>
                             )}
                           </FastField>
                         </div>
@@ -2321,212 +2347,385 @@ function TimekeepingHome(props) {
           return (
             <Form className="h-100" autoComplete="off">
               <div className="card h-100 timekeeping !overflow-x-hidden">
-                <div className="card-header !px-[15px] md:!px-[1.75rem]">
-                  <h3 className="text-uppercase">
-                    <div>
+                <div>
+                  <div className="px-[1.75rem] h-[75px] flex items-center">
+                    <div className="text-[30px] font-extrabold leading-[38px]">
                       Chấm công
-                      <span className="d-md-none text-muted text-capitalize fw-500 font-size-sm pl-5px">
-                        Ngày
-                        <span className="font-number pl-3px">
-                          {moment(CrDate).format('DD-MM-YYYY')}
-                        </span>
-                      </span>
                     </div>
-                  </h3>
-                  <div className="d-flex align-items-center justify-content-center">
-                    <div className="hidden lg:flex">
-                      <div className="position-relative">
-                        <input
-                          className="form-control form-control-solid w-250px"
-                          type="text"
-                          placeholder="Nhập tên nhân viên"
-                          onChange={evt => {
-                            if (typingTimeoutRef.current) {
-                              clearTimeout(typingTimeoutRef.current)
-                            }
-                            typingTimeoutRef.current = setTimeout(() => {
+                  </div>
+                  <div className="flex justify-between gap-2 px-[1.75rem] py-[16px] bg-[#f8f8fb]">
+                    <div className="d-flex align-items-center justify-content-center gap-2.5">
+                      <div className="flex -space-x-px shadow-[0_1px_2px_0_rgb(0,0,0,0.05)] rounded-lg">
+                        <button
+                          onClick={() => navigate('/bang-cham-cong')}
+                          className="focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 bg-primary px-3 h-12 text-white border-[1px] border-solid border-primary text-[14px] font-medium hover:!bg-primary hover:text-white first:rounded-l-lg last:rounded-r-lg hover:border-primary hover:border-r-primary transition-all"
+                          type="button"
+                        >
+                          Xem theo ngày
+                        </button>
+                        <button
+                          onClick={() => navigate('danh-sach-theo-thang')}
+                          className="focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 bg-white px-3 h-12 text-gray-700 border-[1px] border-solid border-[#d3d3d3] text-[14px] font-medium hover:!bg-primary hover:text-white first:rounded-l-lg last:rounded-r-lg hover:border-primary hover:border-r-primary transition-all"
+                          type="button"
+                        >
+                          Xem theo tháng
+                        </button>
+                      </div>
+
+                      <div className="hidden lg:flex gap-2.5">
+                        <div className="position-relative">
+                          <input
+                            className="h-12 outline-none border-[1px] border-solid border-[#d3d3d3] focus:border-primary shadow-[0_1px_2px_0_rgb(0,0,0,0.05)] rounded-[6px] w-250px pl-12"
+                            type="text"
+                            placeholder="Nhập tên nhân viên"
+                            onChange={evt => {
+                              if (typingTimeoutRef.current) {
+                                clearTimeout(typingTimeoutRef.current)
+                              }
+                              typingTimeoutRef.current = setTimeout(() => {
+                                setFilters(prevState => ({
+                                  ...prevState,
+                                  Key: evt.target.value
+                                }))
+                              }, 300)
+                            }}
+                          />
+                          <div className="top-0 left-0 justify-center w-12 pointer-events-none position-absolute h-100 d-flex align-items-center">
+                            <i className="fa-regular fa-magnifying-glass font-size-md text-[#878c93]"></i>
+                          </div>
+                        </div>
+                        <div className="w-225px">
+                          <Select
+                            options={StocksList}
+                            className="select-control select-control-2026"
+                            classNamePrefix="select"
+                            placeholder="Chọn cơ sở"
+                            value={filters.StockID}
+                            onChange={otp =>
                               setFilters(prevState => ({
                                 ...prevState,
-                                Key: evt.target.value
+                                StockID: otp
                               }))
-                            }, 300)
-                          }}
-                        />
-                        <i className="top-0 right-0 pointer-events-none fa-regular fa-magnifying-glass position-absolute w-30px h-100 d-flex align-items-center font-size-md text-muted"></i>
-                      </div>
-                      <div className="w-225px mx-15px">
-                        <Select
-                          options={StocksList}
-                          className="select-control select-control-solid"
-                          classNamePrefix="select"
-                          placeholder="Chọn cơ sở"
-                          value={filters.StockID}
-                          onChange={otp =>
-                            setFilters(prevState => ({
-                              ...prevState,
-                              StockID: otp
-                            }))
+                            }
+                          />
+                        </div>
+                        <div className="position-relative w-140px">
+                          <DatePicker
+                            selected={CrDate}
+                            onChange={date => setCrDate(date)}
+                            className="px-[16px] h-12 outline-none border-[1px] border-solid border-[#d3d3d3] focus:border-primary shadow-[0_1px_2px_0_rgb(0,0,0,0.05)] rounded-[6px] w-full"
+                            dateFormat={'dd/MM/yyyy'}
+                            maxDate={new Date()}
+                          />
+                          <i className="top-0 right-1 pointer-events-none fa-regular fa-calendar-range position-absolute w-25px h-100 d-flex align-items-center font-size-md text-[#878c93]"></i>
+                        </div>
+                        <OverlayTrigger
+                          placement="top"
+                          overlay={
+                            <Tooltip id="tooltip">
+                              <strong>Xuất Excel</strong>
+                            </Tooltip>
                           }
-                        />
-                      </div>
-                      <div className="position-relative w-140px">
-                        <DatePicker
-                          selected={CrDate}
-                          onChange={date => setCrDate(date)}
-                          className="form-control form-control-solid"
-                          dateFormat={'dd/MM/yyyy'}
-                          maxDate={new Date()}
-                        />
-                        <i className="top-0 right-0 pointer-events-none fa-regular fa-calendar-range position-absolute w-25px h-100 d-flex align-items-center font-size-md text-muted"></i>
-                      </div>
-                    </div>
-                    <div className="h-40px w-1px border-right mx-15px"></div>
-                    <div className="xl:hidden">
-                      <Dropdown>
-                        <Dropdown.Toggle className="!h-[40px] w-[40px] btn-success after:hidden">
-                          <BarsArrowDownIcon className="w-7 absolute top-[10px] left-[11px]" />
-                        </Dropdown.Toggle>
+                        >
+                          <button
+                            type="button"
+                            className="disabled:opacity-40 cursor-pointer flex items-center justify-center border-[1px] border-solid border-[#d3d3d3] h-12 rounded-[6px] bg-white hover:!bg-[#f5f5f5] hover:!text-[#107c41] transiton-all w-12 shadow-[0_1px_2px_0_rgb(0,0,0,0.05)] font-medium text-gray-700"
+                            onClick={onExport}
+                            disabled={isExport}
+                          >
+                            {isExport && (
+                              <div role="status">
+                                <svg
+                                  aria-hidden="true"
+                                  className="w-6 text-gray-200 animate-spin fill-primary"
+                                  viewBox="0 0 100 101"
+                                  fill="none"
+                                  xmlns="http://www.w3.org/2000/svg"
+                                >
+                                  <path
+                                    d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591C22.3858 100.591 0 78.2051 0 50.5908C0 22.9766 22.3858 0.59082 50 0.59082C77.6142 0.59082 100 22.9766 100 50.5908ZM9.08144 50.5908C9.08144 73.1895 27.4013 91.5094 50 91.5094C72.5987 91.5094 90.9186 73.1895 90.9186 50.5908C90.9186 27.9921 72.5987 9.67226 50 9.67226C27.4013 9.67226 9.08144 27.9921 9.08144 50.5908Z"
+                                    fill="currentColor"
+                                  />
+                                  <path
+                                    d="M93.9676 39.0409C96.393 38.4038 97.8624 35.9116 97.0079 33.5539C95.2932 28.8227 92.871 24.3692 89.8167 20.348C85.8452 15.1192 80.8826 10.7238 75.2124 7.41289C69.5422 4.10194 63.2754 1.94025 56.7698 1.05124C51.7666 0.367541 46.6976 0.446843 41.7345 1.27873C39.2613 1.69328 37.813 4.19778 38.4501 6.62326C39.0873 9.04874 41.5694 10.4717 44.0505 10.1071C47.8511 9.54855 51.7191 9.52689 55.5402 10.0491C60.8642 10.7766 65.9928 12.5457 70.6331 15.2552C75.2735 17.9648 79.3347 21.5619 82.5849 25.841C84.9175 28.9121 86.7997 32.2913 88.1811 35.8758C89.083 38.2158 91.5421 39.6781 93.9676 39.0409Z"
+                                    fill="currentFill"
+                                  />
+                                </svg>
+                                <span className="sr-only">Loading...</span>
+                              </div>
+                            )}
 
-                        <Dropdown.Menu>
-                          <Dropdown.Item
-                            onClick={() =>
-                              navigate('/bang-cham-cong/ca-lam-viec')
-                            }
-                          >
-                            Ca làm việc
-                          </Dropdown.Item>
-                          <Dropdown.Item
-                            onClick={() => navigate('thuong-phat')}
-                          >
-                            Thưởng phạt
-                          </Dropdown.Item>
-                          <Dropdown.Item
-                            onClick={() =>
-                              navigate('/bang-cham-cong/phuong-thuc-cham-cong')
-                            }
-                          >
-                            {!window.top?.GlobalConfig?.Admin
-                              ?.an_cai_dai_dinh_vi
-                              ? 'Định vị - Wifi'
-                              : 'Wifi chấm công'}
-                          </Dropdown.Item>
-                          {window.top?.GlobalConfig?.Admin?.roster && (
+                            {!isExport && (
+                              <svg
+                                className="w-6"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                xmlns="http://www.w3.org/2000/svg"
+                              >
+                                <path
+                                  d="M14 2H6C4.89543 2 4 2.89543 4 4V20C4 21.1046 4.89543 22 6 22H18C19.1046 22 20 21.1046 20 20V8L14 2Z"
+                                  stroke="currentColor"
+                                  strokeWidth={1.5}
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
+
+                                <path
+                                  d="M14 2V8H20"
+                                  stroke="currentColor"
+                                  strokeWidth={1.5}
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
+
+                                <path
+                                  d="M8 13L12 17"
+                                  stroke="currentColor"
+                                  strokeWidth={1.5}
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
+
+                                <path
+                                  d="M12 13L8 17"
+                                  stroke="currentColor"
+                                  strokeWidth={1.5}
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
+
+                                <path
+                                  d="M15 13H16"
+                                  stroke="currentColor"
+                                  strokeWidth={1.5}
+                                  strokeLinecap="round"
+                                />
+
+                                <path
+                                  d="M15 17H16"
+                                  stroke="currentColor"
+                                  strokeWidth={1.5}
+                                  strokeLinecap="round"
+                                />
+                              </svg>
+                            )}
+                          </button>
+                        </OverlayTrigger>
+                      </div>
+
+                      <div className="xl:hidden">
+                        <Dropdown>
+                          <Dropdown.Toggle className="!w-12 !h-12 flex items-center btn-success justify-center after:hidden !text-gray-700 !p-0 !bg-white !border-[1px] !border-solid !border-[#d3d3d3] !shadow-[0_1px_2px_0_rgb(0,0,0,0.05)] !rounded-[6px] hover:!bg-[#f5f5f5] transiton-all after:hidden">
+                            <BarsArrowDownIcon className="w-7 absolute top-[10px] left-[11px]" />
+                          </Dropdown.Toggle>
+
+                          <Dropdown.Menu>
                             <Dropdown.Item
                               onClick={() =>
-                                window?.top?.RosterSettingsModal &&
-                                window?.top?.RosterSettingsModal()
+                                navigate('/bang-cham-cong/ca-lam-viec')
                               }
                             >
-                              Cài đặt ca Roster
+                              Ca làm việc
                             </Dropdown.Item>
-                          )}
-                          <Dropdown.Divider
-                            style={{
-                              borderTop: '1px solid #ebebec',
-                              opacity: 1
-                            }}
-                          />
-                          <Dropdown.Item
-                            onClick={() => navigate('danh-sach-xin-nghi')}
-                          >
-                            Xem danh sách ngày nghỉ
-                          </Dropdown.Item>
-                          <Dropdown.Item
-                            onClick={() => navigate('danh-sach-theo-thang')}
-                          >
-                            Xem chấm công theo tháng
-                          </Dropdown.Item>
-                          <Dropdown.Item
-                            onClick={() => navigate('lich-lam-viec')}
-                          >
-                            Xem lịch làm việc
-                          </Dropdown.Item>
-                          <Dropdown.Divider
-                            style={{
-                              borderTop: '1px solid #ebebec',
-                              opacity: 1
-                            }}
-                          />
-                          <Dropdown.Item
-                            className="lg:hidden"
-                            onClick={() => setVisible(true)}
-                          >
-                            Bộ lọc
-                          </Dropdown.Item>
-                        </Dropdown.Menu>
-                      </Dropdown>
-                    </div>
-                    <div className="hidden xl:flex">
-                      <Dropdown>
-                        <Dropdown.Toggle
-                          className="border !w-11 !h-11 flex items-center justify-center after:hidden !p-0 !text-[#7e8299] mr-3"
-                          id="dropdown-basic"
-                        >
-                          {/* <i className="fa-regular fa-gear"></i> */}
-                          <i className="fa-regular fa-eye"></i>
-                        </Dropdown.Toggle>
-
-                        <Dropdown.Menu>
-                          <Dropdown.Item
-                            onClick={() => navigate('danh-sach-theo-thang')}
-                          >
-                            Xem chấm công theo tháng
-                          </Dropdown.Item>
-                          <Dropdown.Item
-                            onClick={() => navigate('lich-lam-viec')}
-                          >
-                            Xem lịch làm việc
-                          </Dropdown.Item>
-                          <Dropdown.Item
-                            onClick={() => navigate('danh-sach-xin-nghi')}
-                          >
-                            Xem danh sách xin nghỉ
-                          </Dropdown.Item>
-                        </Dropdown.Menu>
-                      </Dropdown>
-                      <Dropdown>
-                        <Dropdown.Toggle
-                          className="border !w-11 !h-11 flex items-center justify-center after:hidden !p-0 !text-[#7e8299]"
-                          id="dropdown-basic"
-                        >
-                          <i className="fas fa-cog"></i>
-                        </Dropdown.Toggle>
-
-                        <Dropdown.Menu>
-                          <Dropdown.Item
-                            onClick={() =>
-                              navigate('/bang-cham-cong/ca-lam-viec')
-                            }
-                          >
-                            Ca làm việc
-                          </Dropdown.Item>
-                          <Dropdown.Item
-                            onClick={() => navigate('thuong-phat')}
-                          >
-                            Thưởng phạt
-                          </Dropdown.Item>
-                          <Dropdown.Item
-                            onClick={() =>
-                              navigate('/bang-cham-cong/phuong-thuc-cham-cong')
-                            }
-                          >
-                            {!window.top?.GlobalConfig?.Admin
-                              ?.an_cai_dai_dinh_vi
-                              ? 'Định vị - Wifi'
-                              : 'Wifi chấm công'}
-                          </Dropdown.Item>
-                          {window.top?.GlobalConfig?.Admin?.roster && (
+                            <Dropdown.Item
+                              onClick={() => navigate('thuong-phat')}
+                            >
+                              Thưởng phạt
+                            </Dropdown.Item>
                             <Dropdown.Item
                               onClick={() =>
-                                window?.top?.RosterSettingsModal &&
-                                window?.top?.RosterSettingsModal()
+                                navigate(
+                                  '/bang-cham-cong/phuong-thuc-cham-cong'
+                                )
                               }
                             >
-                              Cài đặt ca Roster
+                              {!window.top?.GlobalConfig?.Admin
+                                ?.an_cai_dai_dinh_vi
+                                ? 'Định vị - Wifi'
+                                : 'Wifi chấm công'}
                             </Dropdown.Item>
-                          )}
-                        </Dropdown.Menu>
-                      </Dropdown>
+                            {window.top?.GlobalConfig?.Admin?.roster && (
+                              <Dropdown.Item
+                                onClick={() =>
+                                  window?.top?.RosterSettingsModal &&
+                                  window?.top?.RosterSettingsModal()
+                                }
+                              >
+                                Lịch làm việc
+                              </Dropdown.Item>
+                            )}
+                            <Dropdown.Divider
+                              style={{
+                                borderTop: '1px solid #ebebec',
+                                opacity: 1
+                              }}
+                            />
+                            <Dropdown.Item
+                              onClick={() => navigate('danh-sach-xin-nghi')}
+                            >
+                              Xem danh sách ngày nghỉ
+                            </Dropdown.Item>
+                            <Dropdown.Item
+                              onClick={() => navigate('danh-sach-theo-thang')}
+                            >
+                              Xem chấm công theo tháng
+                            </Dropdown.Item>
+                            <Dropdown.Divider
+                              style={{
+                                borderTop: '1px solid #ebebec',
+                                opacity: 1
+                              }}
+                            />
+                            <Dropdown.Item
+                              className="lg:hidden"
+                              onClick={() => setVisible(true)}
+                            >
+                              Bộ lọc
+                            </Dropdown.Item>
+                          </Dropdown.Menu>
+                        </Dropdown>
+                      </div>
+                    </div>
+                    <div className="hidden lg:block">
+                      <div className="flex justify-between gap-2">
+                        {window.top?.GlobalConfig?.Admin?.roster && (
+                          <button
+                            type="button"
+                            className="gap-2.5 flex items-center justify-center border-[1px] border-solid border-[#d3d3d3] h-12 rounded-[6px] bg-white hover:!bg-[#f5f5f5] transiton-all px-[16px] shadow-[0_1px_2px_0_rgb(0,0,0,0.05)] font-medium text-gray-700"
+                            onClick={() =>
+                              window?.top?.RosterSettingsModal &&
+                              window?.top?.RosterSettingsModal()
+                            }
+                          >
+                            Lịch làm việc
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              strokeWidth="1.5"
+                              stroke="currentColor"
+                              className="w-5"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5m-9-6h.008v.008H12v-.008ZM12 15h.008v.008H12V15Zm0 2.25h.008v.008H12v-.008ZM9.75 15h.008v.008H9.75V15Zm0 2.25h.008v.008H9.75v-.008ZM7.5 15h.008v.008H7.5V15Zm0 2.25h.008v.008H7.5v-.008Zm6.75-4.5h.008v.008h-.008v-.008Zm0 2.25h.008v.008h-.008V15Zm0 2.25h.008v.008h-.008v-.008Zm2.25-4.5h.008v.008H16.5v-.008Zm0 2.25h.008v.008H16.5V15Z"
+                              />
+                            </svg>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="gap-2.5 flex items-center justify-center border-[1px] border-solid border-[#d3d3d3] h-12 rounded-[6px] bg-white hover:!bg-[#f5f5f5] transiton-all px-[16px] shadow-[0_1px_2px_0_rgb(0,0,0,0.05)] font-medium text-gray-700"
+                          onClick={() => navigate('danh-sach-xin-nghi')}
+                        >
+                          Lịch nghỉ
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            strokeWidth="1.5"
+                            stroke="currentColor"
+                            className="w-5"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"
+                            />
+                          </svg>
+                        </button>
+                        {/* <Dropdown>
+                          <Dropdown.Toggle
+                            className="border !w-11 !h-11 flex items-center justify-center after:hidden !p-0 !text-[#7e8299]"
+                            id="dropdown-basic"
+                          >
+                            <i className="fa-regular fa-eye"></i>
+                          </Dropdown.Toggle>
+
+                          <Dropdown.Menu>
+                            <Dropdown.Item
+                              onClick={() => navigate('danh-sach-theo-thang')}
+                            >
+                              Xem chấm công theo tháng
+                            </Dropdown.Item>
+                            <Dropdown.Item
+                              onClick={() => navigate('lich-lam-viec')}
+                            >
+                              Xem lịch làm việc
+                            </Dropdown.Item>
+                            <Dropdown.Item
+                              onClick={() => navigate('danh-sach-xin-nghi')}
+                            >
+                              Xem danh sách xin nghỉ
+                            </Dropdown.Item>
+                          </Dropdown.Menu>
+                        </Dropdown> */}
+                        <Dropdown>
+                          <Dropdown.Toggle
+                            className="!w-12 !h-12 flex items-center btn-success justify-center after:hidden !text-gray-700 !p-0 !bg-white !border-[1px] !border-solid !border-[#d3d3d3] !shadow-[0_1px_2px_0_rgb(0,0,0,0.05)] !rounded-[6px] hover:!bg-[#f5f5f5] transiton-all"
+                            id="dropdown-basic"
+                          >
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              strokeWidth="1.5"
+                              stroke="currentColor"
+                              className="w-6"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z"
+                              />
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"
+                              />
+                            </svg>
+                          </Dropdown.Toggle>
+
+                          <Dropdown.Menu>
+                            <Dropdown.Item
+                              onClick={() =>
+                                navigate('/bang-cham-cong/ca-lam-viec')
+                              }
+                            >
+                              Ca làm việc
+                            </Dropdown.Item>
+                            <Dropdown.Item
+                              onClick={() => navigate('thuong-phat')}
+                            >
+                              Thưởng phạt
+                            </Dropdown.Item>
+                            <Dropdown.Item
+                              onClick={() =>
+                                navigate(
+                                  '/bang-cham-cong/phuong-thuc-cham-cong'
+                                )
+                              }
+                            >
+                              {!window.top?.GlobalConfig?.Admin
+                                ?.an_cai_dai_dinh_vi
+                                ? 'Định vị - Wifi'
+                                : 'Wifi chấm công'}
+                            </Dropdown.Item>
+                            {window.top?.GlobalConfig?.Admin?.roster && (
+                              <Dropdown.Item
+                                className="xl:!hidden"
+                                onClick={() =>
+                                  window?.top?.RosterSettingsModal &&
+                                  window?.top?.RosterSettingsModal()
+                                }
+                              >
+                                Lịch làm việc
+                              </Dropdown.Item>
+                            )}
+                          </Dropdown.Menu>
+                        </Dropdown>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -2612,15 +2811,6 @@ function TimekeepingHome(props) {
                       )}
                     </PickerRatio>
                   )}
-
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={onExport}
-                    disabled={isExport}
-                  >
-                    Xuất Excel
-                  </button>
                   {/* <Dropdown>
                     <Dropdown.Toggle variant="primary" id="dropdown-basic">
                       Xuất Excel

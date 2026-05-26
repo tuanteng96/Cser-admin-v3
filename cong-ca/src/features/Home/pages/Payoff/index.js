@@ -9,6 +9,7 @@ import { NumericFormat } from 'react-number-format'
 import Select from 'react-select'
 import Swal from 'sweetalert2'
 import { PriceHelper } from 'src/helpers/PriceHelper'
+import { goBack } from 'src/helpers/NavigationHelpers'
 
 let OptionsMethod = [
   {
@@ -568,7 +569,7 @@ function PayOffPage(props) {
                   <div className="d-flex align-items-baseline">
                     <div
                       className="cursor-pointer d-flex"
-                      onClick={() => navigate('/')}
+                      onClick={() => goBack(navigate)}
                     >
                       <div className="w-20px">
                         <i className="ml-0 fa-regular fa-chevron-left vertical-align-middle text-muted"></i>

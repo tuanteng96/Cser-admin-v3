@@ -5,6 +5,7 @@ import { useMutation, useQuery } from 'react-query'
 import { useSelector } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
 import worksheetApi from 'src/api/worksheet.api'
+import { goBack } from 'src/helpers/NavigationHelpers'
 
 let isHidden =
   window.top?.Info?.Groups &&
@@ -104,7 +105,7 @@ function TimekeepingMethod(props) {
                   <div className="d-flex align-items-baseline">
                     <div
                       className="cursor-pointer d-flex"
-                      onClick={() => navigate('/')}
+                      onClick={() => goBack(navigate)}
                     >
                       <div className="w-20px">
                         <i className="ml-0 fa-regular fa-chevron-left vertical-align-middle text-muted"></i>

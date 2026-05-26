@@ -6,6 +6,7 @@ import moment from 'moment'
 import { useSelector } from 'react-redux'
 import { useQuery } from 'react-query'
 import clsx from 'clsx'
+import { goBack } from 'src/helpers/NavigationHelpers'
 
 function CalendarWork(props) {
   const navigate = useNavigate()
@@ -162,7 +163,7 @@ function CalendarWork(props) {
             <div className="d-flex align-items-baseline">
               <div
                 className="cursor-pointer d-flex"
-                onClick={() => navigate('/')}
+                onClick={() => goBack(navigate)}
               >
                 <div className="w-20px">
                   <i className="ml-0 fa-regular fa-chevron-left vertical-align-middle text-muted"></i>

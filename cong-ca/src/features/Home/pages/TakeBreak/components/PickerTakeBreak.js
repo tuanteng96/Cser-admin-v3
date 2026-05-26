@@ -8,6 +8,25 @@ import { useMutation, useQueryClient } from 'react-query'
 import worksheetApi from 'src/api/worksheet.api'
 import moment from 'moment'
 import { useSelector } from 'react-redux'
+import Select from 'react-select'
+import * as yup from 'yup'
+
+let Options = [
+  {
+    label: 'Chờ duyệt',
+    value: 'CHO_DUYET'
+  },
+  {
+    label: 'Đã duyệt',
+    value: 'DA_DUYET'
+  }
+]
+
+const CreateSchema = yup
+  .object({
+    UserID: yup.object().nullable().required('Vui lòng chọn nhân viên.')
+  })
+  .required()
 
 function PickerTakeBreak({ children, item }) {
   const { TimeOpen, TimeClose, checkout_time } = useSelector(({ auth }) => ({
@@ -32,7 +51,9 @@ function PickerTakeBreak({ children, item }) {
         second: moment(TimeClose, 'HH:mm:ss').get('second')
       })
       .toDate(),
-    UserID: ''
+    UserID: '',
+    Desc: '',
+    Status: 'CHO_DUYET'
   })
 
   useEffect(() => {
@@ -48,7 +69,8 @@ function PickerTakeBreak({ children, item }) {
             label: item?.User?.UserName,
             value: item?.UserID
           },
-          Desc: item.Desc
+          Desc: item.Desc,
+          Status: item?.Status || 'CHO_DUYET'
         }))
       } else {
         let DateStart = null
@@ -82,36 +104,41 @@ function PickerTakeBreak({ children, item }) {
   const onHide = () => setVisible(false)
 
   const updateMutation = useMutation({
-    mutationFn: body => worksheetApi.deleteWorkOff(body)
+    mutationFn: async body => {
+      let rs = await worksheetApi.deleteWorkOff(body)
+      await queryClient.invalidateQueries({ queryKey: ['ListWorkOff'] })
+      return rs
+    }
   })
 
   const onSubmit = values => {
+    let newValues = {
+      ID: values.ID || 0,
+      From: values.From && moment(values.From).format('YYYY-MM-DD HH:mm:ss'),
+      To: values.To && moment(values.To).format('YYYY-MM-DD HH:mm:ss'),
+      UserID: values.UserID ? values.UserID?.value : '',
+      Desc: values?.Desc || '',
+      CreateDate: values.CreateDate
+        ? moment(values.CreateDate, 'YYYY-MM-DD HH:mm').format(
+            'YYYY-MM-DD HH:mm'
+          )
+        : moment().format('YYYY-MM-DD HH:mm'),
+      Status: values.Status
+    }
     updateMutation.mutate(
       {
-        edit: [
-          {
-            ...values,
-            From:
-              values.From && moment(values.From).format('YYYY-MM-DD HH:mm:ss'),
-            To: values.To && moment(values.To).format('YYYY-MM-DD HH:mm:ss'),
-            UserID: values.UserID ? values.UserID?.value : ''
-          }
-        ]
+        edit: [newValues]
       },
       {
         onSettled: () => {
-          queryClient
-            .invalidateQueries({ queryKey: ['ListWorkOff'] })
-            .then(() => {
-              onHide()
-              window.top.toastr &&
-                window.top.toastr.success(
-                  values.ID ? 'Cập nhập thành công.' : 'Thêm mới thành công',
-                  {
-                    timeOut: 1500
-                  }
-                )
-            })
+          onHide()
+          window.top.toastr &&
+            window.top.toastr.success(
+              values.ID ? 'Cập nhập thành công.' : 'Thêm mới thành công',
+              {
+                timeOut: 1500
+              }
+            )
         }
       }
     )
@@ -134,7 +161,7 @@ function PickerTakeBreak({ children, item }) {
           initialValues={initialValues}
           onSubmit={onSubmit}
           enableReinitialize={true}
-          //validationSchema={CreateSchema}
+          validationSchema={CreateSchema}
         >
           {formikProps => {
             // errors, touched, handleChange, handleBlur
@@ -233,6 +260,29 @@ function PickerTakeBreak({ children, item }) {
                       timeIntervals={5}
                       autoComplete="off"
                       //filterTime={filterPassedTime}
+                    />
+                  </div>
+                  <div className="form-group mb-20px">
+                    <label className="font-label text-muted mb-5px">
+                      Trạng thái
+                    </label>
+                    <Select
+                      placeholder="Chọn trạng thái"
+                      classNamePrefix="select"
+                      noOptionsMessage={({ inputValue }) => 'Không có dữ liệu'}
+                      options={Options}
+                      className={clsx(
+                        'select-control',
+                        errors.Status &&
+                          touched.Status &&
+                          'is-invalid solid-invalid'
+                      )}
+                      menuPosition="fixed"
+                      name="Status"
+                      onChange={otp => {
+                        setFieldValue('Status', otp?.value || '', false)
+                      }}
+                      value={Options.filter(x => x.value === values.Status)}
                     />
                   </div>
                   <div className="mb-0 form-group">
