@@ -19,6 +19,7 @@ function PickerExchangePointVoucher({
   Points,
   data,
   disabled,
+  onClose,
 }) {
   const queryClient = useQueryClient();
   const [visible, setVisible] = useState(false);
@@ -71,6 +72,10 @@ function PickerExchangePointVoucher({
               timeOut: 1000,
             });
           close();
+
+          setTimeout(() => {
+            onClose?.();
+          }, 50);
         },
         onError: (err) => {
           window.top?.toastr &&

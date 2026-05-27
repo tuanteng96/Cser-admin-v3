@@ -145,6 +145,9 @@ function PickerExchangePointVoucher({ children, MemberID, Points }) {
                                 MemberID={MemberID}
                                 data={item}
                                 disabled={item.Point > Points}
+                                onClose={() => {
+                                  close();
+                                }}
                               >
                                 {({ open }) => (
                                   <div
