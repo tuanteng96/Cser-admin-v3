@@ -10,6 +10,7 @@ import {
   PickerAddPoint,
   PickerEditPoint,
   PickerExchangePoint,
+  PickerExchangePointVoucher,
 } from "./components";
 
 function App() {
@@ -47,8 +48,17 @@ function App() {
 
       return data;
     },
-    getNextPageParam: (lastPage, pages) =>
-      lastPage.Pi === lastPage.PCount ? undefined : lastPage.Pi + 1,
+    getNextPageParam: (lastPage) => {
+      const currentPage = Number(lastPage?.Pi || 0);
+      const totalPages = Number(lastPage?.PCount || 0);
+      const items = Array.isArray(lastPage?.lst) ? lastPage.lst : [];
+
+      if (items.length === 0 || totalPages <= currentPage) {
+        return undefined;
+      }
+
+      return currentPage + 1;
+    },
     keepPreviousData: true,
   });
 
@@ -100,8 +110,8 @@ function App() {
           dataLength={Lists.length}
           next={() => Points.fetchNextPage()}
           inverse={false} //
-          hasMore={Points.hasNextPage}
-          loader={<h4>Loading...</h4>}
+          hasMore={Boolean(Points.hasNextPage && Lists.length > 0)}
+          loader={Points.isFetchingNextPage ? <h4>Loading...</h4> : null}
           scrollableTarget="scrollableDiv"
         >
           {Points.isLoading && (
@@ -174,6 +184,29 @@ function App() {
                             `Khấu trừ tích điểm đơn hàng : #${item.RefOrderID} - ${item.Title}`}
                           {!item.RefOrderID && item.Desc}
                         </div>
+                        {(() => {
+                          if (!item?.UserID || !window?.top?.Info?.AllGroups)
+                            return <></>;
+                          const users = Array.from(
+                            new Map(
+                              window?.top?.Info?.AllGroups.flatMap(
+                                (g) => g.Users || [],
+                              ).map((u) => [u.ID, u]),
+                            ).values(),
+                          );
+                          let u = users.find((u) => u.ID === item?.UserID);
+
+                          if (!u) return <></>;
+
+                          return (
+                            <div className="flex justify-between px-4 py-3.5 border-b last:border-0">
+                              <div>Thực hiện</div>
+                              <div className={clsx("font-semibold")}>
+                                {u.FullName}
+                              </div>
+                            </div>
+                          );
+                        })()}
                       </div>
                       {(moment(item.CreateDate).format("DD-MM-YYYY") ===
                         moment().format("DD-MM-YYYY") ||
@@ -218,7 +251,7 @@ function App() {
                     viewBox="0 0 500 500"
                     style={{ enableBackground: "new 0 0 500 500" }}
                     xmlSpace="preserve"
-                    className="w-10/12"
+                    className="w-[250px]"
                   >
                     <g id="Background_Complete">
                       <g>
@@ -721,14 +754,14 @@ function App() {
           </span>
           điểm
         </div>
-        <div>
+        <div className="flex gap-2.5">
           {adminTools_byStock?.hasRight && (
             <PickerAddPoint MemberID={urlParams.get("memberid")}>
               {({ open }) => (
                 <button
                   onClick={open}
                   type="button"
-                  className="h-12 px-5 mr-3 border rounded border-primary text-primary"
+                  className="h-12 px-5 border rounded border-primary text-primary"
                 >
                   Cộng điểm
                 </button>
@@ -736,7 +769,30 @@ function App() {
             </PickerAddPoint>
           )}
 
-          <PickerExchangePoint
+          {window?.top?.GlobalConfig?.Admin?.hien_doi_diem ? (
+            <PickerExchangePoint
+              MemberID={urlParams.get("memberid")}
+              Points={
+                (Points?.data?.pages &&
+                  Points?.data?.pages.length > 0 &&
+                  Points?.data?.pages[0].TotalPoint) ||
+                0
+              }
+            >
+              {({ open }) => (
+                <button
+                  onClick={open}
+                  type="button"
+                  className="h-12 px-5 text-white rounded bg-success"
+                >
+                  Đổi điểm
+                </button>
+              )}
+            </PickerExchangePoint>
+          ) : (
+            <></>
+          )}
+          <PickerExchangePointVoucher
             MemberID={urlParams.get("memberid")}
             Points={
               (Points?.data?.pages &&
@@ -754,7 +810,7 @@ function App() {
                 Đổi điểm
               </button>
             )}
-          </PickerExchangePoint>
+          </PickerExchangePointVoucher>
         </div>
       </div>
     </div>

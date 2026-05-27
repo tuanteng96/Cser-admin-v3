@@ -1,5 +1,12 @@
 import PickerAddPoint from "./PickerAddPoint";
 import PickerEditPoint from "./PickerEditPoint";
 import PickerExchangePoint from "./PickerExchangePoint";
-
-export { PickerEditPoint, PickerExchangePoint, PickerAddPoint };
+import PickerExchangePointVoucher from "./PickerExchangePointVoucher";
+import PickerExchangePointVoucherView from "./PickerExchangePointVoucherView";
+export {
+  PickerEditPoint,
+  PickerExchangePoint,
+  PickerAddPoint,
+  PickerExchangePointVoucher,
+  PickerExchangePointVoucherView
+};

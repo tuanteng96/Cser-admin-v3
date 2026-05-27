@@ -1,4 +1,3 @@
-
 const StringHelpers = {
   getFirstText: (text) => {
     if (!text) return;
@@ -38,7 +37,7 @@ const StringHelpers = {
       str.slice(foundIndex + searchQuery.length),
       searchQuery,
       acc + foundIndex + searchQuery.length,
-      [...result, acc + foundIndex]
+      [...result, acc + foundIndex],
     );
   },
   ConvertViToEn: (str, toUpperCase = false) => {
@@ -82,7 +81,11 @@ const StringHelpers = {
       obj.Background = "bg-success-light";
       return obj;
     }
-    if (item?.Status === "finish" && item?.AdminAction !== "KHOA_NO_KET_THUC_NO" && item?.AdminAction !== "TANG_DH_KET_THUC_NO") {
+    if (
+      item?.Status === "finish" &&
+      item?.AdminAction !== "KHOA_NO_KET_THUC_NO" &&
+      item?.AdminAction !== "TANG_DH_KET_THUC_NO"
+    ) {
       obj.Value = "Hoàn thành";
       obj.Color = "text-success";
       obj.Background = "bg-success-light";
@@ -101,10 +104,17 @@ const StringHelpers = {
       return obj;
     }
   },
-  formatQty : (v) =>  {
+  formatQty: (v) => {
     if (typeof v === "number") return v;
-    return parseFloat((v || '').replace(/\,/gmi, ''));
-  } 
+    return parseFloat((v || "").replace(/\,/gim, ""));
+  },
+  fixedContentDomain: (content) => {
+    if (!content) return "";
+    return content.replace(
+      /src=\"\//g,
+      'src="' + import.meta.env.VITE_HOST + "/",
+    );
+  },
 };
 
 export default StringHelpers;

@@ -31,6 +31,20 @@ const AdminAPI = {
         Authorization: `Bearer ${window.top.token}`,
       },
     }),
+  clientPointsVoucher({ data }) {
+    return http.post(`/api/v4/gift@get`, JSON.stringify(data), {
+      headers: {
+        Authorization: `Bearer ${window.top.token}`,
+      },
+    });
+  },
+  clientChangePointVoucher({ data }) {
+    return http.post(`/api/v4/gift@swap`, JSON.stringify(data), {
+      headers: {
+        Authorization: `Bearer ${window.top.token}`,
+      },
+    });
+  },
 };
 
 export default AdminAPI;
