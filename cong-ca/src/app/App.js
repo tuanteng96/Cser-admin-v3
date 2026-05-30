@@ -26,6 +26,7 @@ function App({ store }) {
   const params = new URLSearchParams(window.top.location.search)
 
   const page = params.get('page')
+  const event = params.get('event')
 
   let defaultPath = ''
 
@@ -34,11 +35,20 @@ function App({ store }) {
   }
 
   const redirectPath = defaultPath
-  const catalogueRedirectPath = redirectPath ? `/bang-cham-cong/${redirectPath}` : null
+  const catalogueRedirectPath = redirectPath
+    ? `/bang-cham-cong/${redirectPath}`
+    : null
 
   if (isFirstLoadRef.current && page && pathname !== catalogueRedirectPath) {
     isFirstLoadRef.current = false
     return <Navigate to={catalogueRedirectPath} replace />
+  }
+
+  if (isFirstLoadRef.current && event) {
+    isFirstLoadRef.current = false
+    if (event === 'roster' && window.top?.GlobalConfig?.Admin?.roster) {
+      window?.top?.RosterSettingsModal && window?.top?.RosterSettingsModal()
+    }
   }
 
   isFirstLoadRef.current = false
