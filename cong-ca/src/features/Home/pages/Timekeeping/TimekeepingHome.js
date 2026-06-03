@@ -481,14 +481,18 @@ function TimekeepingHome(props) {
       let index = Configs?.data?.WorkTimes.findIndex(
         x => x.ID === WorkTimeSetting?.ShiftID
       )
+
       if (index > -1) {
         if (Configs?.data?.WorkTimes[index].flexible) {
           if (WorkToday) {
             let i = Configs?.data?.WorkTimes[index].Options?.findIndex(
               item =>
-                item.Title === WorkToday?.Title &&
-                item.TimeTo === WorkToday?.TimeTo &&
-                item.TimeFrom === WorkToday?.TimeFrom
+                (item.Title === WorkToday?.Title &&
+                  (item.TimeTo === WorkToday?.TimeTo ||
+                    item.TimeTo === WorkToday?.TimeTo)) ||
+                (item.Title === WorkToday?.Title &&
+                  item.TimeTo === WorkToday?.TimeTo &&
+                  item.TimeFrom === WorkToday?.TimeFrom)
             )
 
             if (i > -1) {
@@ -536,6 +540,7 @@ function TimekeepingHome(props) {
         }
       }
     }
+    console.log('======')
     return null
   }
 
