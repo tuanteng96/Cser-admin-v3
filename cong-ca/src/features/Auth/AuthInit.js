@@ -78,7 +78,7 @@ function AuthInit(props) {
               Title: 'Cser Hồ Chí Minh'
             },
             {
-              ID: 12703,
+              ID: 12702,
               Title: '11622.Cser Đà Nẵng'
             },
             {
@@ -100,7 +100,7 @@ function AuthInit(props) {
               Title: 'Cser Hồ Chí Minh'
             },
             {
-              ID: 12703,
+              ID: 12702,
               Title: '11622.Cser Đà Nẵng'
             },
             {
@@ -112,14 +112,14 @@ function AuthInit(props) {
               Title: 'Cơ sở B'
             }
           ],
-          CrStockID: 12703, //8975
+          CrStockID: 12702, //8975
           rightsSum: {
             cong_ca: {
               hasRight: true,
               stocks: [
                 { ID: 12676, Title: 'Cser Hà Nội' },
                 { ID: 12677, Title: 'Cser Hồ Chí Minh' },
-                { ID: 12703, Title: 'Cser Đà nẵng' }
+                { ID: 12702, Title: 'Cser Đà nẵng' }
               ],
               IsAllStock: true
             }
@@ -176,7 +176,7 @@ function AuthInit(props) {
                             Title: 'Cser Hồ Chí Minh'
                           },
                           {
-                            ID: 12703,
+                            ID: 12702,
                             Title: 'Cser Đà nẵng'
                           }
                         ]
@@ -196,6 +196,7 @@ function AuthInit(props) {
             Chamcong_Coso_tong: true
           },
           APP: {
+            isTimekeepingHour: true,
             Working: {
               TimeClose: '21:00:00',
               TimeOpen: '10:00:00'

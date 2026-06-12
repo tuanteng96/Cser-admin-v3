@@ -133,6 +133,73 @@ const PopoverCustom = ({ children, isHidden }) => {
   )
 }
 
+const SelectTooltip = ({ title, children }) => {
+  const wrapperRef = useRef(null)
+  const [visible, setVisible] = useState(false)
+  const [position, setPosition] = useState({ top: 0, left: 0 })
+
+  const updatePosition = () => {
+    if (!wrapperRef.current) return
+    const rect = wrapperRef.current.getBoundingClientRect()
+
+    setPosition({
+      top: rect.top - 8,
+      left: rect.left + rect.width / 2
+    })
+  }
+
+  const showTooltip = () => {
+    if (!title) return
+    updatePosition()
+    setVisible(true)
+  }
+
+  const hideTooltip = () => setVisible(false)
+
+  useEffect(() => {
+    if (!visible) return
+
+    const syncPosition = () => updatePosition()
+
+    window.addEventListener('resize', syncPosition)
+    window.addEventListener('scroll', syncPosition, true)
+
+    return () => {
+      window.removeEventListener('resize', syncPosition)
+      window.removeEventListener('scroll', syncPosition, true)
+    }
+  }, [visible])
+
+  return (
+    <>
+      <div
+        ref={wrapperRef}
+        onMouseEnter={showTooltip}
+        onMouseLeave={hideTooltip}
+        onFocusCapture={hideTooltip}
+        onMouseDownCapture={hideTooltip}
+      >
+        {children}
+      </div>
+      {visible && (
+        <FloatingPortal>
+          <div
+            className="fixed pointer-events-none rounded bg-[#1f2937] px-2 py-1 text-xs font-medium text-white shadow"
+            style={{
+              top: position.top,
+              left: position.left,
+              transform: 'translate(-50%, -100%)',
+              zIndex: 1080
+            }}
+          >
+            {title}
+          </div>
+        </FloatingPortal>
+      )}
+    </>
+  )
+}
+
 function capitalizeVietnamese(str) {
   return str
     .toLowerCase()
@@ -142,19 +209,30 @@ function capitalizeVietnamese(str) {
 }
 
 const listHoursWorkFn = () => {
-  let listHours = []
-  for (let i = 1; i <= 24; i++) {
-    listHours.push({
-      Title: `${i * 30} phút (${(i * 30) / 60} tiếng)`,
-      label: `CTV: ${i * 30} phút (${(i * 30) / 60} tiếng)`,
-      Value: (i * 30) / 60,
-      value: `CTV-` + (i * 30) / 60,
-      SubTitle: `(${(i * 30) / 60} giờ)`,
-      TimeTitle: `${i * 30} phút`,
-      hiddenTime: true,
-      CrValue: (i * 30) / 60
-    })
-  }
+  let listHours = [
+    {
+      Title: 'CTV: Theo giờ',
+      label: 'CTV: Theo giờ',
+      Value: `CTV-THEO-GIO`,
+      value: `CTV-THEO-GIO`,
+      SubTitle: `CTV: Theo giờ`,
+      TimeTitle: `CTV: Theo giờ`,
+      hiddenTime: true
+      //CrValue: 60
+    }
+  ]
+  // for (let i = 1; i <= 24; i++) {
+  //   listHours.push({
+  //     Title: `${i * 30} phút (${(i * 30) / 60} tiếng)`,
+  //     label: `CTV: ${i * 30} phút (${(i * 30) / 60} tiếng)`,
+  //     Value: (i * 30) / 60,
+  //     value: `CTV-` + (i * 30) / 60,
+  //     SubTitle: `(${(i * 30) / 60} giờ)`,
+  //     TimeTitle: `${i * 30} phút`,
+  //     hiddenTime: true,
+  //     CrValue: (i * 30) / 60
+  //   })
+  // }
   return listHours
 }
 
@@ -210,25 +288,25 @@ const SelectWorkTime = ({ rowData, WorkTrack, ...props }) => {
     }
 
     let WorkTimeSetting = safeParseJson(rsConfigs.WorkTimes)
-    let WorkShiftsSetting = safeParseJson(rsConfigs.WorkShifts)
-
     let WorkTimeToday = null
 
-    if (WorkTimeSetting) {
+    if (WorkTimeSetting && AuthWorkTimeSetting?.ShiftID) {
       let indexWorkTime = WorkTimeSetting.findIndex(
         x => x.ID === AuthWorkTimeSetting?.ShiftID
       )
 
       if (indexWorkTime > -1) {
-        let { Days, flexible, Options } = WorkTimeSetting[indexWorkTime]
+        let { Days, flexible, Options, Title } = WorkTimeSetting[indexWorkTime]
         if (flexible) {
           WorkTimeToday = {
+            Title,
             flexible,
             Options,
             SalaryHours: AuthWorkTimeSetting?.SalaryHours || 0
           }
         } else if (Days && Days.length > 0) {
           WorkTimeToday = {
+            Title,
             Options: Days.map(x => ({
               ...x,
               label: x.Title,
@@ -240,8 +318,9 @@ const SelectWorkTime = ({ rowData, WorkTrack, ...props }) => {
       } else {
         let flexibleIndex = WorkTimeSetting.findIndex(x => x.flexible)
         if (flexibleIndex > -1) {
-          let { flexible, Options } = WorkTimeSetting[flexibleIndex]
+          let { flexible, Options, Title } = WorkTimeSetting[flexibleIndex]
           WorkTimeToday = {
+            Title,
             flexible,
             Options,
             SalaryHours: AuthWorkTimeSetting?.SalaryHours || 0
@@ -260,30 +339,31 @@ const SelectWorkTime = ({ rowData, WorkTrack, ...props }) => {
     // }
 
     let Options = []
+    const workTimeOptions = WorkTimeToday?.Options || []
 
     if (window.top?.GlobalConfig?.APP?.isTimekeepingHour) {
-      if (WorkTimeToday.Options && WorkTimeToday.Options.length > 0) {
+      if (workTimeOptions.length > 0) {
         Options.push({
           label: AuthWorkTimeSetting?.ShiftName,
-          options: WorkTimeToday.Options.map(x => ({
+          options: workTimeOptions.map(x => ({
             ...x,
             label:
               capitalizeVietnamese(x.Title) + ` (${x.TimeFrom} - ${x.TimeTo})`,
             value: x.Title + '-' + x.Value
           }))
         })
+      } else {
+        Options.push({
+          label: 'Cộng tác viên',
+          options: listHoursWork
+        })
       }
-
-      Options.push({
-        label: 'Cộng tác viên',
-        options: listHoursWork
-      })
     } else {
-      if (WorkTimeToday.Options && WorkTimeToday.Options.length > 0) {
+      if (workTimeOptions.length > 0) {
         Options = [
           {
             label: AuthWorkTimeSetting?.ShiftName,
-            options: WorkTimeToday.Options.map(x => ({
+            options: workTimeOptions.map(x => ({
               ...x,
               label:
                 capitalizeVietnamese(x.Title) +
@@ -327,6 +407,80 @@ const SelectWorkTime = ({ rowData, WorkTrack, ...props }) => {
       menuPortalTarget={document.body}
       {...props}
     />
+  )
+}
+
+const WorkTimeSelectWithTooltip = ({
+  field,
+  form,
+  rowData,
+  rowIndex,
+  index,
+  date
+}) => {
+  const hasValue = Boolean(field.value?.value)
+  const tooltipTitle = hasValue ? field.value?.label || '' : ''
+
+  return (
+    <SelectTooltip title={tooltipTitle}>
+      <SelectWorkTime
+        rowData={rowData}
+        WorkTrack={date?.WorkTrack}
+        isDisabled={
+          date?.isFinish
+          //date?.isFinish || date?.WorkTrack?.Info?.ShiftWork?.isDisabled
+        }
+        value={hasValue ? field.value : null}
+        onChange={otp =>
+          form.setFieldValue(
+            `list[${rowIndex}].Dates[${index}].WorkTrack.Info.ShiftWork`,
+            otp
+          )
+        }
+      />
+    </SelectTooltip>
+  )
+}
+
+const StockSelectWithTooltip = ({
+  field,
+  form,
+  rowIndex,
+  index,
+  date,
+  StocksNew
+}) => {
+  const hasValue = Boolean(field.value)
+  const tooltipTitle = hasValue ? field.value?.label || '' : ''
+
+  return (
+    <SelectTooltip title={tooltipTitle}>
+      <Select
+        components={{
+          Control: ({ children, ...rest }) => (
+            <components.Control {...rest}>
+              <MapPinIcon className="!text-gray-300 w-5 ml-1" />
+              {children}
+            </components.Control>
+          )
+        }}
+        isDisabled={date?.isFinish}
+        isClearable={false}
+        menuPortalTarget={document.body}
+        options={StocksNew}
+        className="select-control"
+        classNamePrefix="select"
+        placeholder="Chọn cơ sở"
+        menuPosition="fixed"
+        value={field.value}
+        onChange={otp =>
+          form.setFieldValue(
+            `list[${rowIndex}].Dates[${index}].WorkTrack.Stock`,
+            otp
+          )
+        }
+      />
+    </SelectTooltip>
   )
 }
 
@@ -467,14 +621,21 @@ function TimekeepingHome(props) {
         Value = WorkToday?.TotalTime / 60
       }
       return {
-        Title: `${Value * 60} phút (${Value} tiếng)`,
-        label: `CTV: ${Value * 60} phút (${Value} tiếng)`,
-        Value: Value,
-        value: `CTV-` + Value,
-        SubTitle: `(${Value} giờ)`,
-        TimeTitle: `${Value * 60} phút`,
-        hiddenTime: true,
-        CrValue: Value
+        Title: 'CTV: Theo giờ',
+        label: 'CTV: Theo giờ',
+        Value: `CTV-THEO-GIO`,
+        value: `CTV-THEO-GIO`,
+        SubTitle: `CTV: Theo giờ`,
+        TimeTitle: `CTV: Theo giờ`,
+        hiddenTime: true
+        // Title: `${Value * 60} phút (${Value} tiếng)`,
+        // label: `CTV: ${Value * 60} phút (${Value} tiếng)`,
+        // Value: Value,
+        // value: `CTV-` + Value,
+        // SubTitle: `(${Value} giờ)`,
+        // TimeTitle: `${Value * 60} phút`,
+        // hiddenTime: true,
+        // CrValue: Value
       }
     }
     if (Configs?.data?.WorkTimes) {
@@ -540,7 +701,6 @@ function TimekeepingHome(props) {
         }
       }
     }
-    console.log('======')
     return null
   }
 
@@ -992,46 +1152,14 @@ function TimekeepingHome(props) {
                               currentProps.meta?.update}
                           >
                             {({ field, form, meta }) => (
-                              <OverlayTrigger
-                                placement="top"
-                                overlay={
-                                  field.value ? (
-                                    <Tooltip id="tooltip">
-                                      <strong>{field.value?.label}</strong>
-                                    </Tooltip>
-                                  ) : (
-                                    <></>
-                                  )
-                                }
-                              >
-                                <div>
-                                  <Select
-                                    components={{
-                                      Control: ({ children, ...rest }) => (
-                                        <components.Control {...rest}>
-                                          <MapPinIcon className="!text-gray-300 w-5 ml-1" />
-                                          {children}
-                                        </components.Control>
-                                      )
-                                    }}
-                                    isDisabled={date?.isFinish}
-                                    isClearable={false}
-                                    menuPortalTarget={document.body}
-                                    options={StocksNew}
-                                    className="select-control"
-                                    classNamePrefix="select"
-                                    placeholder="Chọn cơ sở"
-                                    menuPosition="fixed"
-                                    value={field.value}
-                                    onChange={otp =>
-                                      form.setFieldValue(
-                                        `list[${rowIndex}].Dates[${index}].WorkTrack.Stock`,
-                                        otp
-                                      )
-                                    }
-                                  />
-                                </div>
-                              </OverlayTrigger>
+                              <StockSelectWithTooltip
+                                field={field}
+                                form={form}
+                                rowIndex={rowIndex}
+                                index={index}
+                                date={date}
+                                StocksNew={StocksNew}
+                              />
                             )}
                           </FastField>
                         </div>
@@ -1046,39 +1174,14 @@ function TimekeepingHome(props) {
                               currentProps.meta?.update}
                           >
                             {({ field, form, meta }) => (
-                              <OverlayTrigger
-                                placement="top"
-                                overlay={
-                                  field.value?.value ? (
-                                    <Tooltip id="tooltip">
-                                      <strong>{field.value?.label}</strong>
-                                    </Tooltip>
-                                  ) : (
-                                    <></>
-                                  )
-                                }
-                              >
-                                <div>
-                                  <SelectWorkTime
-                                    rowData={rowData}
-                                    WorkTrack={date?.WorkTrack}
-                                    isDisabled={
-                                      date?.isFinish ||
-                                      date?.WorkTrack?.Info?.ShiftWork
-                                        ?.isDisabled
-                                    }
-                                    value={
-                                      field.value?.value ? field.value : null
-                                    }
-                                    onChange={otp =>
-                                      form.setFieldValue(
-                                        `list[${rowIndex}].Dates[${index}].WorkTrack.Info.ShiftWork`,
-                                        otp
-                                      )
-                                    }
-                                  />
-                                </div>
-                              </OverlayTrigger>
+                              <WorkTimeSelectWithTooltip
+                                field={field}
+                                form={form}
+                                rowData={rowData}
+                                rowIndex={rowIndex}
+                                index={index}
+                                date={date}
+                              />
                             )}
                           </FastField>
                         </div>
@@ -1223,55 +1326,58 @@ function TimekeepingHome(props) {
                             nextProps.meta?.update !==
                             currentProps.meta?.update}
                         >
-                          {({ field, form, meta }) => (
-                            <Select
-                              isDisabled={
-                                date?.isFinish ||
-                                date?.WorkTrack?.Info?.WorkToday?.hiddenTime
-                              }
-                              isClearable
-                              menuPortalTarget={document.body}
-                              components={{
-                                Control: ({ children, ...rest }) => (
-                                  <components.Control {...rest}>
-                                    <ArrowLeftOnRectangleIcon className="w-5 !text-success ml-1.5" />
-                                    {children}
-                                  </components.Control>
-                                )
-                              }}
-                              options={[
-                                {
-                                  value: 'DI_SOM',
-                                  label: 'Đi sớm'
-                                },
-                                {
-                                  value: 'DI_MUON',
-                                  label: 'Đi muộn'
+                          {({ field, form, meta }) => {
+                            let hiddenTime =
+                              form?.values?.list?.[rowIndex]?.Dates?.[0]
+                                ?.WorkTrack?.Info?.ShiftWork?.hiddenTime ||
+                              date?.WorkTrack?.Info?.WorkToday?.hiddenTime ||
+                              false
+                            return (
+                              <Select
+                                isDisabled={date?.isFinish || hiddenTime}
+                                isClearable
+                                menuPortalTarget={document.body}
+                                components={{
+                                  Control: ({ children, ...rest }) => (
+                                    <components.Control {...rest}>
+                                      <ArrowLeftOnRectangleIcon className="w-5 !text-success ml-1.5" />
+                                      {children}
+                                    </components.Control>
+                                  )
+                                }}
+                                options={[
+                                  {
+                                    value: 'DI_SOM',
+                                    label: 'Đi sớm'
+                                  },
+                                  {
+                                    value: 'DI_MUON',
+                                    label: 'Đi muộn'
+                                  }
+                                ]}
+                                className="select-control"
+                                classNamePrefix="select"
+                                placeholder="Loại vào"
+                                menuPosition="fixed"
+                                value={
+                                  field.value
+                                    ? {
+                                        ...field.value,
+                                        label: hiddenTime
+                                          ? 'Theo giờ'
+                                          : field.value.label
+                                      }
+                                    : null
                                 }
-                              ]}
-                              className="select-control"
-                              classNamePrefix="select"
-                              placeholder="Loại vào"
-                              menuPosition="fixed"
-                              value={
-                                field.value
-                                  ? {
-                                      ...field.value,
-                                      label: date?.WorkTrack?.Info?.WorkToday
-                                        ?.hiddenTime
-                                        ? 'Theo giờ'
-                                        : field.value.label
-                                    }
-                                  : null
-                              }
-                              onChange={otp =>
-                                form.setFieldValue(
-                                  `list[${rowIndex}].Dates[${index}].WorkTrack.Info.TimekeepingType`,
-                                  otp
-                                )
-                              }
-                            />
-                          )}
+                                onChange={otp =>
+                                  form.setFieldValue(
+                                    `list[${rowIndex}].Dates[${index}].WorkTrack.Info.TimekeepingType`,
+                                    otp
+                                  )
+                                }
+                              />
+                            )
+                          }}
                         </FastField>
                       </div>
                       <div className="w-full relative mb-2 last:!mb-0">
@@ -1284,55 +1390,58 @@ function TimekeepingHome(props) {
                             nextProps.meta?.update !==
                             currentProps.meta?.update}
                         >
-                          {({ field, form, meta }) => (
-                            <Select
-                              isDisabled={
-                                date?.isFinish ||
-                                date?.WorkTrack?.Info?.WorkToday?.hiddenTime
-                              }
-                              isClearable
-                              components={{
-                                Control: ({ children, ...rest }) => (
-                                  <components.Control {...rest}>
-                                    <ArrowRightOnRectangleIcon className="w-5 !text-danger ml-1.5" />
-                                    {children}
-                                  </components.Control>
-                                )
-                              }}
-                              options={[
-                                {
-                                  value: 'VE_SOM',
-                                  label: 'Về sớm'
-                                },
-                                {
-                                  value: 'VE_MUON',
-                                  label: 'Về muộn'
+                          {({ field, form, meta }) => {
+                            let hiddenTime =
+                              form?.values?.list?.[rowIndex]?.Dates?.[0]
+                                ?.WorkTrack?.Info?.ShiftWork?.hiddenTime ||
+                              date?.WorkTrack?.Info?.WorkToday?.hiddenTime ||
+                              false
+                            return (
+                              <Select
+                                isDisabled={date?.isFinish || hiddenTime}
+                                isClearable
+                                components={{
+                                  Control: ({ children, ...rest }) => (
+                                    <components.Control {...rest}>
+                                      <ArrowRightOnRectangleIcon className="w-5 !text-danger ml-1.5" />
+                                      {children}
+                                    </components.Control>
+                                  )
+                                }}
+                                options={[
+                                  {
+                                    value: 'VE_SOM',
+                                    label: 'Về sớm'
+                                  },
+                                  {
+                                    value: 'VE_MUON',
+                                    label: 'Về muộn'
+                                  }
+                                ]}
+                                menuPosition="fixed"
+                                className="select-control"
+                                classNamePrefix="select"
+                                placeholder="Loại ra"
+                                value={
+                                  field.value
+                                    ? {
+                                        ...field.value,
+                                        label: hiddenTime
+                                          ? 'Theo giờ'
+                                          : field.value.label
+                                      }
+                                    : null
                                 }
-                              ]}
-                              menuPosition="fixed"
-                              className="select-control"
-                              classNamePrefix="select"
-                              placeholder="Loại ra"
-                              value={
-                                field.value
-                                  ? {
-                                      ...field.value,
-                                      label: date?.WorkTrack?.Info?.WorkToday
-                                        ?.hiddenTime
-                                        ? 'Theo giờ'
-                                        : field.value.label
-                                    }
-                                  : null
-                              }
-                              onChange={otp =>
-                                form.setFieldValue(
-                                  `list[${rowIndex}].Dates[${index}].WorkTrack.Info.CheckOut.TimekeepingType`,
-                                  otp
-                                )
-                              }
-                              menuPortalTarget={document.body}
-                            />
-                          )}
+                                onChange={otp =>
+                                  form.setFieldValue(
+                                    `list[${rowIndex}].Dates[${index}].WorkTrack.Info.CheckOut.TimekeepingType`,
+                                    otp
+                                  )
+                                }
+                                menuPortalTarget={document.body}
+                              />
+                            )
+                          }}
                         </FastField>
                       </div>
                     </div>
