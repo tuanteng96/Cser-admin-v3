@@ -2146,6 +2146,7 @@ function TimekeepingHome(props) {
           let newInfo = { ...(WorkTrack?.Info || {}) }
 
           newInfo['Ratio'] = {
+            ...(WorkTrack?.Info?.Ratio || {}),
             CreateDate: moment().format('HH:mm DD/MM/YYYY'),
             workDays:
               newInfo?.CountWork && newInfo?.CountWork !== ''
@@ -2157,16 +2158,55 @@ function TimekeepingHome(props) {
             ratio
           }
 
-          if (newInfo?.CountWork) {
-            newInfo['CountWork'] = Number(newInfo?.CountWork) * ratio
+          if (typeof newInfo['Ratio'].PrevWorkDays === 'undefined') {
+            newInfo['Ratio'].PrevWorkDays = Number(
+              newInfo['Ratio'].workDays || 0
+            )
           }
+          if (
+            typeof newInfo['Ratio'].PrevTimekeepingTypeValue === 'undefined'
+          ) {
+            newInfo['Ratio'].PrevTimekeepingTypeValue =
+              newInfo?.TimekeepingTypeValue || 0
+          }
+
+          if (
+            typeof newInfo['Ratio'].PrevTimekeepingTypeValueOut === 'undefined'
+          ) {
+            newInfo['Ratio'].PrevTimekeepingTypeValueOut =
+              newInfo?.CheckOut?.TimekeepingTypeValue || 0
+          }
+
+          if (WorkTrack?.Info?.Ratio?.ratio) {
+            newInfo['Ratio'].PrevRatio = WorkTrack?.Info?.Ratio?.ratio
+          }
+
+          if (newInfo?.CountWork) {
+            if (newInfo['Ratio']?.PrevWorkDays) {
+              newInfo['CountWork'] =
+                Number(newInfo['Ratio']?.PrevWorkDays) * ratio
+            } else {
+              newInfo['CountWork'] = Number(newInfo?.CountWork) * ratio
+            }
+          }
+
           if (newInfo?.TimekeepingTypeValue) {
-            newInfo['TimekeepingTypeValue'] =
-              Number(newInfo?.TimekeepingTypeValue) * ratio
+            if (newInfo['Ratio']?.PrevTimekeepingTypeValue) {
+              newInfo['TimekeepingTypeValue'] =
+                Number(newInfo['Ratio']?.PrevTimekeepingTypeValue) * ratio
+            } else {
+              newInfo['TimekeepingTypeValue'] =
+                Number(newInfo?.TimekeepingTypeValue) * ratio
+            }
           }
           if (newInfo?.CheckOut?.TimekeepingTypeValue) {
-            newInfo.CheckOut['TimekeepingTypeValue'] =
-              Number(newInfo?.CheckOut?.TimekeepingTypeValue) * ratio
+            if (newInfo['Ratio']?.PrevTimekeepingTypeValueOut) {
+              newInfo.CheckOut['TimekeepingTypeValue'] =
+                Number(newInfo['Ratio']?.PrevTimekeepingTypeValueOut) * ratio
+            } else {
+              newInfo.CheckOut['TimekeepingTypeValue'] =
+                Number(newInfo?.CheckOut?.TimekeepingTypeValue) * ratio
+            }
           }
 
           newDate.WorkTrack.Info = newInfo
