@@ -7,7 +7,7 @@ const POST_BOOKING_URL = "/api/v3/mbookadmin?cmd=AdminBooking";
 
 const getListStaff = (stockid) => {
   return axiosClient.get(
-    `/api/gl/select2?cmd=user&includeRoles=1&includeSource=1&crstockid=${stockid}&roles=DV`
+    `/api/gl/select2?cmd=user&includeRoles=1&includeSource=1&crstockid=${stockid}&roles=DV`,
   );
 };
 
@@ -17,14 +17,14 @@ const getStaffFull = () => {
 
 const getListStaffs = ({ StockID, Key }) => {
   return axiosClient.get(
-    `/api/gl/select2?cmd=user&q=${Key}&crstockid=${StockID}&byStockID=1&includeSource=1`
+    `/api/gl/select2?cmd=user&q=${Key}&crstockid=${StockID}&byStockID=1&includeSource=1`,
   );
 };
 
 const getListStaffsOffline = ({ StockID, data }) => {
   return axiosClient.post(
     `/api/v3/userwork23@workoffList?stockid=${StockID}`,
-    JSON.stringify(data)
+    JSON.stringify(data),
   );
 };
 
@@ -36,21 +36,21 @@ const getMembers = (key, CurrentStockID, member = "") => {
   return axiosClient.get(
     `${GET_MEMBERS_STAFF_URL}?cmd=member&q=${key}&CurrentStockID=${
       isDevCode() ? "8975" : CurrentStockID
-    }&member=${member}`
+    }&member=${member}`,
   );
 };
 const getMembersByStocks = (key) => {
   return axiosClient.get(
     `/services/preview.aspx?cmd=search_member&key=${encodeURIComponent(
-      key
-    )}&typeSearch=sell&ps=50&pi=1&searchId=2&select=ID%2CFullName%2CMobilePhone%2CHomeAddress%2CByStockID%2CPresent%2CSource%2CAppInfo%2CBirthDate%2CTeleNote%2CJobs%2CReceiveInformation%2CPresent%2CPhoto&includes=GroupNames&isAdmin=true&__MemberCheckin=&__MemberMoney=0&__MyNoti=0&__AllNoti=0&__Birth=0&__MBirth=0&__Cate=false&__HasOrderService=0&__MemberGroups=false&__StaffID=0&__StockID=0&__Source=&__Tags=&from=top&token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjEwNjEzMzEwNjU0MiIsIm5iZiI6MTcyOTI0MzI2NSwiZXhwIjoxODE1NjQzMjY1LCJpYXQiOjE3MjkyNDMyNjV9.L6nsnpdEByLxQdkr77lmE4K_i__8K88Mnu8ViKnQ3UY`
+      key,
+    )}&typeSearch=sell&ps=50&pi=1&searchId=2&select=ID%2CFullName%2CMobilePhone%2CHomeAddress%2CByStockID%2CPresent%2CSource%2CAppInfo%2CBirthDate%2CTeleNote%2CJobs%2CReceiveInformation%2CPresent%2CPhoto&includes=GroupNames&isAdmin=true&__MemberCheckin=&__MemberMoney=0&__MyNoti=0&__AllNoti=0&__Birth=0&__MBirth=0&__Cate=false&__HasOrderService=0&__MemberGroups=false&__StaffID=0&__StockID=0&__Source=&__Tags=&from=top&token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjEwNjEzMzEwNjU0MiIsIm5iZiI6MTcyOTI0MzI2NSwiZXhwIjoxODE1NjQzMjY1LCJpYXQiOjE3MjkyNDMyNjV9.L6nsnpdEByLxQdkr77lmE4K_i__8K88Mnu8ViKnQ3UY`,
   );
 };
 const getStaffs = ({ StockID, key = "", All, BlockMemberID = "" }) => {
   return axiosClient.get(
     `${GET_MEMBERS_STAFF_URL}?cmd=user&roles=DV&crstockid=${StockID}&q=${key}${
       All ? "&all=1" : ""
-    }&includeSource=1&BlockMemberID=${BlockMemberID}`
+    }&includeSource=1&BlockMemberID=${BlockMemberID}`,
   );
 };
 
@@ -62,7 +62,7 @@ const getStaffsFull = ({ StockID, key = "", All }) => {
   return axiosClient.get(
     `${GET_MEMBERS_STAFF_URL}?cmd=user&roles=&crstockid=${StockID}&q=${key}${
       All ? "&all=1" : ""
-    }`
+    }`,
   );
 };
 
@@ -72,25 +72,25 @@ const getRootServices = ({ MemberID, StockID, Key }) => {
       window?.top?.GlobalConfig?.Admin?.dat_lich_hien_dv_an
         ? "&isrootpublic=-1"
         : ""
-    }`
+    }`,
   );
 };
 const getCardServices = ({ Key }) => {
   return axiosClient.get(
-    `/api/gl/select2?cmd=prod&cate_name=dich_vu&ignore_rootsv=1&ignore_all=1&q=${Key}`
+    `/api/gl/select2?cmd=prod&cate_name=dich_vu&ignore_rootsv=1&ignore_all=1&q=${Key}`,
   );
 };
 const postBooking = (data, { CurrentStockID, u_id_z4aDf2 }) => {
   return axiosClient.post(
     `${POST_BOOKING_URL}&CurrentStockID=${CurrentStockID}&u_id_z4aDf2=${u_id_z4aDf2}`,
-    JSON.stringify(data)
+    JSON.stringify(data),
   );
 };
 
 const deleteBooking = (data, { CurrentStockID, u_id_z4aDf2 }) => {
   return axiosClient.post(
     `${POST_BOOKING_URL}&CurrentStockID=${CurrentStockID}&u_id_z4aDf2=${u_id_z4aDf2}`,
-    JSON.stringify(data)
+    JSON.stringify(data),
   );
 };
 
@@ -115,14 +115,14 @@ const getBooking = ({
   return axiosClient.get(
     `/api/v3/mbookadmin?cmd=getbooks&memberid=${MemberID}&from=${From}&to=${To}&stockid=${StockID}&status=${Status}&UserServiceIDs=${UserServiceIDs}&StatusMember=${StatusMember}&StatusBook=${StatusBook}&StatusAtHome=${StatusAtHome}&Tags=${Tags}${
       IsMassage ? "&ismassage=true" : ""
-    }` //&simulate=1
+    }`, //&simulate=1
   );
 };
 
 const createMember = (data, StockID) => {
   return axiosClient.post(
     `/api/v3/member23?cmd=add${StockID ? `&stockid=${StockID}` : ""}`,
-    JSON.stringify(data)
+    JSON.stringify(data),
   );
 };
 const checkinMember = (data) => {
@@ -131,7 +131,7 @@ const checkinMember = (data) => {
 
 const getConfigName = (name) => {
   return axiosClient.get(
-    `/api/v3/config?cmd=getnames&names=${name}&ignore_root=1`
+    `/api/v3/config?cmd=getnames&names=${name}&ignore_root=1`,
   );
 };
 
@@ -142,35 +142,35 @@ const getListBookConfig = (data) => {
 const addEditBookConfig = (data) => {
   return axiosClient.post(
     `/api/v3/memberbookconfig@edit`,
-    JSON.stringify(data)
+    JSON.stringify(data),
   );
 };
 
 const deleteBookConfig = (data) => {
   return axiosClient.post(
     `/api/v3/memberbookconfig@delete`,
-    JSON.stringify(data)
+    JSON.stringify(data),
   );
 };
 
 const saveConfigName = (name, data) => {
   return axiosClient.post(
     `/api/v3/ConfigJson@save?name=${name}`,
-    JSON.stringify(data)
+    JSON.stringify(data),
   );
 };
 
 const editTagsMember = (data) => {
   return axiosClient.post(
     "/api/v3/pagetele24@savemember",
-    JSON.stringify(data)
+    JSON.stringify(data),
   );
 };
 
 const updateRoom = (data) => {
   return axiosClient.post(
     `/api/v3/MBookAdmin?cmd=UpdateRoom`,
-    JSON.stringify(data)
+    JSON.stringify(data),
   );
 };
 
@@ -209,7 +209,7 @@ const CalendarClassMembersUpdateOs = (data) => {
 const CalendarClassMembersDelete = (data) => {
   return axiosClient.post(
     `/api/v3/OSC@ClassMemberDelete`,
-    JSON.stringify(data)
+    JSON.stringify(data),
   );
 };
 
@@ -228,14 +228,14 @@ const resetPointOsMember = (data) => {
 const deletePointOsMember = (data) => {
   return axiosClient.post(
     `/api/v3/MemberPoint27@Deletes`,
-    JSON.stringify(data)
+    JSON.stringify(data),
   );
 };
 
 const editWorkOff = (data) => {
   return axiosClient.post(
     "/api/v3/userwork23@workoffEdit",
-    JSON.stringify(data)
+    JSON.stringify(data),
   );
 };
 
@@ -253,8 +253,8 @@ const addEditMember = (data) => {
 const clientsId = ({ Key = "", pi = 1, ps = 15 }) =>
   axiosClient.get(
     `/services/preview.aspx?cmd=search_member&key=${encodeURIComponent(
-      Key
-    )}&typeSearch=sell&pi=${pi}&ps=${ps}&isAdmin=true`
+      Key,
+    )}&typeSearch=sell&pi=${pi}&ps=${ps}&isAdmin=true`,
     // {
     //   headers: {
     //     Authorization: `Bearer ${Token}`,
@@ -265,7 +265,7 @@ const clientsId = ({ Key = "", pi = 1, ps = 15 }) =>
 const getReportOverallSales = (data) => {
   return axiosClient.post(
     `/api/v3/r23/ban-hang/doanh-so-tong-quan`,
-    JSON.stringify(data)
+    JSON.stringify(data),
   );
 };
 
@@ -276,14 +276,14 @@ const getReportOrdersSales = (data) => {
 const getReportSellOut = (data) => {
   return axiosClient.post(
     `/api/v3/r23/ban-hang/doanh-so-chi-tiet`,
-    JSON.stringify(data)
+    JSON.stringify(data),
   );
 };
 
 const getReportService = (data) => {
   return axiosClient.post(
     `/api/v3/r23/dich-vu/danh-sach`,
-    JSON.stringify(data)
+    JSON.stringify(data),
   );
 };
 
@@ -301,7 +301,7 @@ const urlAction = (body) =>
 const getRevenueEndExpenditure = (body) =>
   axiosClient.post(
     `/api/v3/r23/bao-cao-thu-chi/danh-sach`,
-    JSON.stringify(body)
+    JSON.stringify(body),
   );
 
 const getRootsMinutes = (body) => axiosClient.post(`/api/v5/Auth@Roots`);
@@ -323,8 +323,10 @@ const getRootService = (data) => {
 };
 
 const memberDataAdd = () => {
-    return axiosClient.get('/api/v3/member23?cmd=dataForAdd')
-}
+  return axiosClient.get("/api/v3/member23?cmd=dataForAdd");
+};
+
+const getTimeNow = () => axiosClient.get(`/api/v3/servertime@now`);
 
 const CalendarCrud = {
   getMembers,
@@ -384,6 +386,7 @@ const CalendarCrud = {
   addEditIpadFeedback,
   deleteIpadFeedback,
   getRootService,
-  memberDataAdd
+  memberDataAdd,
+  getTimeNow,
 };
 export default CalendarCrud;

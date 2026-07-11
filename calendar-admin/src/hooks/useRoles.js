@@ -13,7 +13,10 @@ const formatArray = {
     let response = null;
     let findNameItem = (tree) => {
       let result = null;
-      if (tree.name === name || tree?.name_and_group === name) {
+      if (
+        (tree?.name_and_group === name || tree?.name === name) &&
+        !tree?.subs
+      ) {
         return tree;
       }
 
@@ -107,10 +110,9 @@ const getHasRole = (Roles, CrStocks) => {
 };
 
 export const useRoles = (nameRoles, CrStocks = window?.top?.Info?.CrStocks) => {
-  
   const isMultiple = Array.isArray(nameRoles);
   const { rightTree } = window?.top?.Info;
-  
+
   let result = {};
 
   const { hasRoles } = hasRolesAuth(rightTree);
@@ -125,6 +127,7 @@ export const useRoles = (nameRoles, CrStocks = window?.top?.Info?.CrStocks) => {
   } else {
     for (let key of nameRoles) {
       const hasRolesItem = formatArray.findNodeByName(hasRoles, key);
+      
       if (hasRolesItem) {
         result[key] = { ...getHasRole(hasRolesItem, CrStocks) };
       } else {

@@ -2715,7 +2715,8 @@ function CalendarPage(props) {
                       return (
                         <>
                           <span className="font-size-min gird-time font-number">
-                            {text} {moment(date).format("A")}
+                            {text} 
+                            {/* {moment(date).format("A")} */}
                           </span>
                           <span className="font-size-min font-number w-55px d-block"></span>
                         </>
@@ -2755,7 +2756,8 @@ function CalendarPage(props) {
                       return (
                         <>
                           <span className="font-size-min gird-time font-number">
-                            {text} {moment(date).format("A")}
+                            {text} 
+                            {/* {moment(date).format("A")} */}
                           </span>
                           <span className="font-size-min font-number w-55px d-block"></span>
                         </>
@@ -2818,7 +2820,8 @@ function CalendarPage(props) {
                       return (
                         <>
                           <span className="font-size-min gird-time font-number">
-                            {text} {moment(date).format("A")}
+                            {text} 
+                            {/* {moment(date).format("A")} */}
                           </span>
                           <span className="font-size-min font-number w-55px d-block"></span>
                         </>

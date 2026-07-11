@@ -4,7 +4,7 @@ import Select, { components } from "react-select";
 import Creatable from "react-select/creatable";
 import { Dropdown, Modal } from "react-bootstrap";
 import DatePicker from "react-datepicker";
-import { Form, Formik } from "formik";
+import { FieldArray, Form, Formik } from "formik";
 import * as Yup from "yup";
 import { useSelector } from "react-redux";
 import moment from "moment";
@@ -128,6 +128,7 @@ const initialDefault = {
   FullName: "",
   Phone: "",
   TreatmentJson: "",
+  MultipleMembers: [],
 };
 
 function ModalCalendar({
@@ -293,6 +294,24 @@ function ModalCalendar({
       }
     },
     enabled: Boolean(initialValue?.ID) && show,
+  });
+
+  const { isFetching: loadingNow } = useQuery({
+    queryKey: ["getTime", show],
+    queryFn: async () => {
+      let { now } = await CalendarCrud.getTimeNow();
+
+      return now;
+    },
+    onSuccess: (now) => {
+      if (now) {
+        setInitialValues((prevState) => ({
+          ...prevState,
+          BookDate: moment(now, "YYYY-MM-DD HH:mm").toDate(),
+        }));
+      }
+    },
+    enabled: Boolean(!initialValue?.ID) && show,
   });
 
   useEffect(() => {
@@ -612,6 +631,8 @@ function ModalCalendar({
     },
   });
 
+  let isMultipleMembers = false;
+
   return (
     <Fragment>
       <Modal
@@ -859,51 +880,77 @@ function ModalCalendar({
                   <div className="px-6 pt-3 mb-3 form-group form-group-ezs border-top">
                     <label className="mb-1 d-none d-md-flex justify-content-between">
                       Thời gian / Cơ sở
-                      {/* <span className="cursor-pointer btn btn-label btn-light-primary label-inline">
-                      Lặp lại
-                    </span> */}
                     </label>
-                    <DatePicker
-                      minDate={adminTools_byStock?.hasRight ? null : new Date()}
-                      minTime={
-                        new Date(
-                          new Date().setHours(
-                            moment(TimeOpen, "HH:mm:ss").format("HH"),
-                            moment(TimeOpen, "HH:mm:ss").format("mm"),
-                            0,
-                            0,
-                          ),
-                        )
-                      }
-                      maxTime={
-                        new Date(
-                          new Date().setHours(
-                            moment(TimeClose, "HH:mm:ss").format("HH"),
-                            moment(TimeClose, "HH:mm:ss").format("mm"),
-                            0,
-                            0,
-                          ),
-                        )
-                      }
-                      name="BookDate"
-                      selected={
-                        values.BookDate ? new Date(values.BookDate) : ""
-                      }
-                      onChange={(date) => setFieldValue("BookDate", date)}
-                      onBlur={handleBlur}
-                      className={`form-control ${
-                        errors.BookDate && touched.BookDate
-                          ? "is-invalid solid-invalid"
-                          : ""
-                      }`}
-                      shouldCloseOnSelect={false}
-                      dateFormat="dd/MM/yyyy HH:mm"
-                      placeholderText="Chọn thời gian"
-                      timeInputLabel="Thời gian"
-                      showTimeSelect
-                      timeFormat="HH:mm"
-                      timeIntervals={15}
-                    />
+                    <div className="relative">
+                      <DatePicker
+                        disabled={!initialValue?.ID && loadingNow}
+                        minDate={
+                          adminTools_byStock?.hasRight ? null : new Date()
+                        }
+                        minTime={
+                          new Date(
+                            new Date().setHours(
+                              moment(TimeOpen, "HH:mm:ss").format("HH"),
+                              moment(TimeOpen, "HH:mm:ss").format("mm"),
+                              0,
+                              0,
+                            ),
+                          )
+                        }
+                        maxTime={
+                          new Date(
+                            new Date().setHours(
+                              moment(TimeClose, "HH:mm:ss").format("HH"),
+                              moment(TimeClose, "HH:mm:ss").format("mm"),
+                              0,
+                              0,
+                            ),
+                          )
+                        }
+                        name="BookDate"
+                        selected={
+                          values.BookDate ? new Date(values.BookDate) : ""
+                        }
+                        onChange={(date) => setFieldValue("BookDate", date)}
+                        onBlur={handleBlur}
+                        className={`form-control ${
+                          errors.BookDate && touched.BookDate
+                            ? "is-invalid solid-invalid"
+                            : ""
+                        }`}
+                        shouldCloseOnSelect={false}
+                        dateFormat="dd/MM/yyyy HH:mm"
+                        placeholderText="Chọn thời gian"
+                        timeInputLabel="Thời gian"
+                        showTimeSelect
+                        timeFormat="HH:mm"
+                        timeIntervals={15}
+                      />
+                      {!initialValue?.ID && loadingNow && (
+                        <div
+                          className="absolute top-0 right-0 flex items-center justify-center w-12 h-full"
+                          role="status"
+                        >
+                          <svg
+                            aria-hidden="true"
+                            className="w-5 text-gray-300 animate-spin fill-primary"
+                            viewBox="0 0 100 101"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <path
+                              d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591C22.3858 100.591 0 78.2051 0 50.5908C0 22.9766 22.3858 0.59082 50 0.59082C77.6142 0.59082 100 22.9766 100 50.5908ZM9.08144 50.5908C9.08144 73.1895 27.4013 91.5094 50 91.5094C72.5987 91.5094 90.9186 73.1895 90.9186 50.5908C90.9186 27.9921 72.5987 9.67226 50 9.67226C27.4013 9.67226 9.08144 27.9921 9.08144 50.5908Z"
+                              fill="currentColor"
+                            />
+                            <path
+                              d="M93.9676 39.0409C96.393 38.4038 97.8624 35.9116 97.0079 33.5539C95.2932 28.8227 92.871 24.3692 89.8167 20.348C85.8452 15.1192 80.8826 10.7238 75.2124 7.41289C69.5422 4.10194 63.2754 1.94025 56.7698 1.05124C51.7666 0.367541 46.6976 0.446843 41.7345 1.27873C39.2613 1.69328 37.813 4.19778 38.4501 6.62326C39.0873 9.04874 41.5694 10.4717 44.0505 10.1071C47.8511 9.54855 51.7191 9.52689 55.5402 10.0491C60.8642 10.7766 65.9928 12.5457 70.6331 15.2552C75.2735 17.9648 79.3347 21.5619 82.5849 25.841C84.9175 28.9121 86.7997 32.2913 88.1811 35.8758C89.083 38.2158 91.5421 39.6781 93.9676 39.0409Z"
+                              fill="currentFill"
+                            />
+                          </svg>
+                          <span className="sr-only">Loading...</span>
+                        </div>
+                      )}
+                    </div>
                     <SelectStocks
                       className={`select-control mt-2 ${
                         errors.StockID && touched.StockID
@@ -912,11 +959,7 @@ function ModalCalendar({
                       }`}
                       classNamePrefix="select"
                       value={values.StockID}
-                      //isLoading={true}
-                      //isDisabled={true}
-                      //isClearable
                       isSearchable
-                      //menuIsOpen={true}
                       name="StockID"
                       placeholder="Chọn cơ sở"
                       onChange={(option) => {
@@ -926,97 +969,213 @@ function ModalCalendar({
                       onBlur={handleBlur}
                     />
                   </div>
-                  <div className="px-6 pt-3 mb-3 form-group form-group-ezs border-top">
-                    <label className="mb-1 d-none d-md-block">Dịch vụ</label>
-                    <AsyncPaginate
-                      key={`${
-                        values.MemberID && values.MemberID.value
-                          ? values.MemberID.value
-                          : "No-Member"
-                      }-${values.StockID}`}
-                      menuPosition="fixed"
-                      isMulti
-                      className={`select-control ${
-                        errors.RootIdS && touched.RootIdS
-                          ? "is-invalid solid-invalid"
-                          : ""
-                      }`}
-                      classNamePrefix="select"
-                      isLoading={false}
-                      isDisabled={false}
-                      isClearable
-                      isSearchable
-                      debounceTimeout={500}
-                      value={values.RootIdS}
-                      onChange={(option) => setFieldValue("RootIdS", option)}
-                      name="RootIdS"
-                      placeholder="Chọn dịch vụ"
-                      cacheOptions
-                      loadOptions={(v) =>
-                        loadOptionsServices(v, values.StockID, values.MemberID)
-                      }
-                      //defaultOptions
-                      noOptionsMessage={({ inputValue }) =>
-                        !inputValue
-                          ? "Không có dịch vụ"
-                          : "Không tìm thấy dịch vụ"
-                      }
-                      components={{ Option: ServiceOptionColor }}
-                    />
-                    {window?.top?.GlobalConfig?.APP?.Booking?.AtHome && (
-                      <div className="mt-3 d-flex align-items-center justify-content-between">
-                        <label className="mr-3">Sử dụng dịch vụ tại nhà</label>
-                        <span className="switch switch-sm switch-icon">
-                          <label>
-                            <input
-                              type="checkbox"
-                              name="AtHome"
-                              onChange={(evt) =>
-                                setFieldValue("AtHome", evt.target.checked)
-                              }
-                              onBlur={handleBlur}
-                              checked={values.AtHome}
-                            />
-                            <span />
+                  {!isMultipleMembers && (
+                    <div className="px-6 pt-3 mb-3 form-group form-group-ezs border-top">
+                      <label className="mb-1 d-none d-md-block">Dịch vụ</label>
+                      <AsyncPaginate
+                        key={`${
+                          values.MemberID && values.MemberID.value
+                            ? values.MemberID.value
+                            : "No-Member"
+                        }-${values.StockID}`}
+                        menuPosition="fixed"
+                        isMulti
+                        className={`select-control ${
+                          errors.RootIdS && touched.RootIdS
+                            ? "is-invalid solid-invalid"
+                            : ""
+                        }`}
+                        classNamePrefix="select"
+                        isLoading={false}
+                        isDisabled={false}
+                        isClearable
+                        isSearchable
+                        debounceTimeout={500}
+                        value={values.RootIdS}
+                        onChange={(option) => setFieldValue("RootIdS", option)}
+                        name="RootIdS"
+                        placeholder="Chọn dịch vụ"
+                        cacheOptions
+                        loadOptions={(v) =>
+                          loadOptionsServices(
+                            v,
+                            values.StockID,
+                            values.MemberID,
+                          )
+                        }
+                        noOptionsMessage={({ inputValue }) =>
+                          !inputValue
+                            ? "Không có dịch vụ"
+                            : "Không tìm thấy dịch vụ"
+                        }
+                        components={{ Option: ServiceOptionColor }}
+                      />
+                      {window?.top?.GlobalConfig?.APP?.Booking?.AtHome && (
+                        <div className="mt-3 d-flex align-items-center justify-content-between">
+                          <label className="mr-3">
+                            Sử dụng dịch vụ tại nhà
                           </label>
-                        </span>
-                      </div>
-                    )}
-                  </div>
+                          <span className="switch switch-sm switch-icon">
+                            <label>
+                              <input
+                                type="checkbox"
+                                name="AtHome"
+                                onChange={(evt) =>
+                                  setFieldValue("AtHome", evt.target.checked)
+                                }
+                                onBlur={handleBlur}
+                                checked={values.AtHome}
+                              />
+                              <span />
+                            </label>
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {isMultipleMembers && (
+                    <div>
+                      <FieldArray
+                        name="MultipleMembers"
+                        render={(arrayHelpers) => (
+                          <div>
+                            {values.MultipleMembers &&
+                            values.MultipleMembers.length > 0 ? (
+                              values.MultipleMembers.map((item, index) => (
+                                <div key={index}>
+                                  <AsyncPaginate
+                                    key={`${
+                                      values.MemberID && values.MemberID.value
+                                        ? values.MemberID.value
+                                        : "No-Member"
+                                    }-${values.StockID}`}
+                                    menuPosition="fixed"
+                                    isMulti
+                                    className={`select-control`}
+                                    classNamePrefix="select"
+                                    isLoading={false}
+                                    isDisabled={false}
+                                    isClearable
+                                    isSearchable
+                                    debounceTimeout={500}
+                                    value={item.RootIdS}
+                                    onChange={(option) =>
+                                      setFieldValue(
+                                        "MultipleMembers.RootIdS",
+                                        option,
+                                      )
+                                    }
+                                    name="MultipleMembers.RootIdS"
+                                    placeholder="Chọn dịch vụ"
+                                    cacheOptions
+                                    loadOptions={(v) =>
+                                      loadOptionsServices(
+                                        v,
+                                        values.StockID,
+                                        values.MemberID,
+                                      )
+                                    }
+                                    noOptionsMessage={({ inputValue }) =>
+                                      !inputValue
+                                        ? "Không có dịch vụ"
+                                        : "Không tìm thấy dịch vụ"
+                                    }
+                                    components={{ Option: ServiceOptionColor }}
+                                  />
+                                  <SelectStaffsService
+                                    MemberID={values.MemberID?.value || ""}
+                                    className={`select-control ${
+                                      errors.UserServiceIDs &&
+                                      touched.UserServiceIDs
+                                        ? "is-invalid solid-invalid"
+                                        : ""
+                                    }`}
+                                    classNamePrefix="select"
+                                    isLoading={false}
+                                    isDisabled={false}
+                                    isClearable
+                                    isSearchable
+                                    isMulti
+                                    menuPosition="fixed"
+                                    name="MultipleMembers.UserServiceIDs"
+                                    value={item.UserServiceIDs}
+                                    onChange={(option) =>
+                                      setFieldValue(
+                                        "MultipleMembers.UserServiceIDs",
+                                        option,
+                                      )
+                                    }
+                                    placeholder="Chọn nhân viên"
+                                    components={{
+                                      Option: CustomOptionStaff,
+                                    }}
+                                    noOptionsMessage={({ inputValue }) =>
+                                      !inputValue
+                                        ? "Không có nhân viên"
+                                        : "Không tìm thấy nhân viên"
+                                    }
+                                  />
+                                </div>
+                              ))
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  arrayHelpers.push({
+                                    UserServiceIDs: null,
+                                    RootIdS: null,
+                                  })
+                                }
+                              >
+                                {/* show this when user has removed all friends from the list */}
+                                Thêm khách hàng
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      />
+                    </div>
+                  )}
+
                   <div className="px-6 pt-3 mb-3 form-group form-group-ezs border-top">
-                    <label className="mb-1 d-none d-md-block">
-                      Nhân viên thực hiện
-                    </label>
-                    <SelectStaffsService
-                      MemberID={values.MemberID?.value || ""}
-                      className={`select-control ${
-                        errors.UserServiceIDs && touched.UserServiceIDs
-                          ? "is-invalid solid-invalid"
-                          : ""
-                      }`}
-                      classNamePrefix="select"
-                      isLoading={false}
-                      isDisabled={false}
-                      isClearable
-                      isSearchable
-                      isMulti
-                      menuPosition="fixed"
-                      //menuIsOpen={true}
-                      name="UserServiceIDs"
-                      value={values.UserServiceIDs}
-                      onChange={(option) =>
-                        setFieldValue("UserServiceIDs", option)
-                      }
-                      placeholder="Chọn nhân viên"
-                      components={{
-                        Option: CustomOptionStaff,
-                      }}
-                      noOptionsMessage={({ inputValue }) =>
-                        !inputValue
-                          ? "Không có nhân viên"
-                          : "Không tìm thấy nhân viên"
-                      }
-                    />
+                    {!isMultipleMembers && (
+                      <>
+                        <label className="mb-1 d-none d-md-block">
+                          Nhân viên thực hiện
+                        </label>
+                        <SelectStaffsService
+                          MemberID={values.MemberID?.value || ""}
+                          className={`select-control ${
+                            errors.UserServiceIDs && touched.UserServiceIDs
+                              ? "is-invalid solid-invalid"
+                              : ""
+                          }`}
+                          classNamePrefix="select"
+                          isLoading={false}
+                          isDisabled={false}
+                          isClearable
+                          isSearchable
+                          isMulti
+                          menuPosition="fixed"
+                          name="UserServiceIDs"
+                          value={values.UserServiceIDs}
+                          onChange={(option) =>
+                            setFieldValue("UserServiceIDs", option)
+                          }
+                          placeholder="Chọn nhân viên"
+                          components={{
+                            Option: CustomOptionStaff,
+                          }}
+                          noOptionsMessage={({ inputValue }) =>
+                            !inputValue
+                              ? "Không có nhân viên"
+                              : "Không tìm thấy nhân viên"
+                          }
+                        />
+                      </>
+                    )}
+
                     <SelectServiceBed
                       StockID={values.StockID}
                       classWrap="mt-2"
@@ -1041,7 +1200,6 @@ function ModalCalendar({
                     />
                     {window?.top?.GlobalConfig?.APP?.SL_khach && (
                       <Select
-                        //isSearchable
                         isClearable
                         classNamePrefix="select"
                         className="mt-2 select-control"
