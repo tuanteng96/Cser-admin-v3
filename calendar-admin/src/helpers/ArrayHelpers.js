@@ -40,7 +40,85 @@ const ArrayHelpers = {
             : null,
       },
     };
+
+    if (data?.Booking?.Clients) {
+      obj.Booking["Clients"] = data.Booking.Clients;
+    }
+
     return obj;
+  },
+  convertMultipleMembers: (multipleMembers) => {
+    const groupByQty = (key) => {
+      const map = new Map();
+
+      multipleMembers.forEach((item) => {
+        const values =
+          key === "RootIdS" ? (item[key] ? [item[key]] : []) : item[key] || [];
+
+        values.forEach((x) => {
+          if (map.has(x.value)) {
+            map.get(x.value).Qty++;
+          } else {
+            map.set(x.value, {
+              ...x,
+              Qty: 1,
+            });
+          }
+        });
+      });
+
+      return [...map.values()];
+    };
+
+    return {
+      RootIdS: groupByQty("RootIdS"),
+      UserServiceIDs: groupByQty("UserServiceIDs"),
+    };
+  },
+  convertMultipleMembersRelations: (multipleMembers = []) => {
+    const toArray = (value) =>
+      Array.isArray(value) ? value : value ? [value] : [];
+
+    const groupByQty = (key) => {
+      const map = new Map();
+
+      multipleMembers.forEach((item) => {
+        toArray(item[key]).forEach((x) => {
+          if (map.has(x.value)) {
+            map.get(x.value).Qty += 1;
+          } else {
+            map.set(x.value, {
+              ...x,
+              Qty: 1,
+            });
+          }
+        });
+      });
+
+      return [...map.values()];
+    };
+
+    const Relations = [];
+
+    multipleMembers.forEach((item, memberIndex) => {
+      const roots = toArray(item.RootIdS);
+      const users = toArray(item.UserServiceIDs);
+
+      roots.forEach((root) => {
+        Relations.push({
+          MemberIndex: memberIndex,
+          RootID: root.value,
+          Root: root,
+          UserServiceIDs: users,
+        });
+      });
+    });
+
+    return {
+      RootIdS: groupByQty("RootIdS"),
+      UserServiceIDs: groupByQty("UserServiceIDs"),
+      Relations,
+    };
   },
 };
 

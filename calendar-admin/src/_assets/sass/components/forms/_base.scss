@@ -306,6 +306,11 @@
 
 //React Select
 .select-control {
+    &.select-control-2026 {
+        .select__control {
+            border-color: rgb(226, 232, 240);
+        }
+    }
     &.is-invalid {
         @include border-radius(3px);
     }

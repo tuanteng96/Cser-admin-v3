@@ -247,6 +247,7 @@ function AuthInit({ isConfig, children }) {
             SL_khach: true,
           },
           Admin: {
+            isMultipleMembersBook: true,
             showEndBookCalendar: true,
             BookAddMore: true,
             Feedbackpro: true,

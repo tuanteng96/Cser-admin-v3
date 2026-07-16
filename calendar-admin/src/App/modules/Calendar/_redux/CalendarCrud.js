@@ -58,6 +58,10 @@ const getBookID = (id) => {
   return axiosClient.get(`/api/v3/mbookadmin?cmd=getbooks&id=${id}`);
 };
 
+const getRootForBook = (data) => {
+  return axiosClient.post(`/api/v3/Prod24@GetRootForBook`, data);
+};
+
 const getStaffsFull = ({ StockID, key = "", All }) => {
   return axiosClient.get(
     `${GET_MEMBERS_STAFF_URL}?cmd=user&roles=&crstockid=${StockID}&q=${key}${
@@ -75,16 +79,18 @@ const getRootServices = ({ MemberID, StockID, Key }) => {
     }`,
   );
 };
+const getCardServicesRootID = ({ Key, RootID }) => {
+  return axiosClient.get(
+    `/api/v3/app2?get=sv&cid=795&token=&stockid=&takes=Detail,Desc&pi=1&ps=1&ignorepublic=1&rootids=${RootID}&rootnames=&q=${Key}`,
+  );
+};
 const getCardServices = ({ Key }) => {
   return axiosClient.get(
     `/api/gl/select2?cmd=prod&cate_name=dich_vu&ignore_rootsv=1&ignore_all=1&q=${Key}`,
   );
 };
-const postBooking = (data, { CurrentStockID, u_id_z4aDf2 }) => {
-  return axiosClient.post(
-    `${POST_BOOKING_URL}&CurrentStockID=${CurrentStockID}&u_id_z4aDf2=${u_id_z4aDf2}`,
-    JSON.stringify(data),
-  );
+const postBooking = (data) => {
+  return axiosClient.post(`${POST_BOOKING_URL}`, JSON.stringify(data));
 };
 
 const deleteBooking = (data, { CurrentStockID, u_id_z4aDf2 }) => {
@@ -388,5 +394,7 @@ const CalendarCrud = {
   getRootService,
   memberDataAdd,
   getTimeNow,
+  getRootForBook,
+  getCardServicesRootID,
 };
 export default CalendarCrud;

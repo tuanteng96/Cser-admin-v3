@@ -35,6 +35,7 @@ import {
   PickerCalendarStaffsSort,
   PickerCareSchedule,
   PickerClass,
+  PickerConfirmCheckin,
   PickerControlBookOnline,
   PickerRatingService,
   PickerSettingBookOnline,
@@ -240,6 +241,9 @@ function CalendarPage(props) {
       : [],
   }));
 
+  let isMultipleMembers =
+    window?.top?.GlobalConfig?.Admin?.isMultipleMembersBook;
+
   let { pos_mng_pos_mng } = useRoles(["pos_mng_pos_mng"], {
     ID: AuthCrStockID,
   });
@@ -343,6 +347,7 @@ function CalendarPage(props) {
   const calendarRef = useRef("");
   const CalendarRoomsRef = useRef(null);
   const CalendarClassRef = useRef(null);
+  const pickerConfirmRef = useRef(null);
 
   const { isTelesales } = useContext(AppContext);
 
@@ -798,12 +803,17 @@ function CalendarPage(props) {
     return "Cập nhật lịch thành công !";
   };
 
-  const onSubmitBooking = async (values) => {
+  const onSubmitBooking = async (v) => {
     setBtnLoading((prevState) => ({
       ...prevState,
       isBtnBooking: true,
     }));
-
+    let values = {
+      ...v,
+      MultipleMembers: v?.MultipleMembers
+        ? v?.MultipleMembers.filter((x) => x.RootIdS)
+        : [],
+    };
     let Desc = "";
     if (window?.top?.GlobalConfig?.APP?.SL_khach && values.AmountPeople) {
       Desc =
@@ -842,6 +852,23 @@ function CalendarPage(props) {
         ? JSON.stringify(values?.TreatmentJson)
         : "",
     };
+
+    if (isMultipleMembers) {
+      let { RootIdS, UserServiceIDs } = ArrayHelpers.convertMultipleMembers(
+        values.MultipleMembers,
+      );
+
+      values.RootIdS = RootIdS;
+      values.UserServiceIDs = UserServiceIDs;
+      objBooking.Roots = RootIdS;
+      objBooking.RootIdS = RootIdS
+        ? RootIdS.map((item) => item.value).toString()
+        : "";
+      objBooking.UserServiceIDs =
+        UserServiceIDs && UserServiceIDs.length > 0
+          ? UserServiceIDs.map((item) => item.value).toString()
+          : "";
+    }
 
     if (values?.MemberID?.isCreate) {
       objBooking.FullName = values.MemberID?.text;
@@ -901,6 +928,24 @@ function CalendarPage(props) {
           ...objBooking,
           Members,
           UserServices: values.UserServiceIDs,
+          Clients: values.MultipleMembers
+            ? values.MultipleMembers.map((x) => ({
+                Index: x.Index,
+                RootIdS: x.RootIdS
+                  ? {
+                      label: x?.RootIdS?.label,
+                      value: x?.RootIdS?.value,
+                    }
+                  : null,
+                UserServiceIDs: x.UserServiceIDs
+                  ? x.UserServiceIDs.map((k) => ({
+                      label: k.label,
+                      value: k.value,
+                    }))
+                  : [],
+                Room: x.Room,
+              }))
+            : null,
         },
       });
 
@@ -942,6 +987,30 @@ function CalendarPage(props) {
           : null,
       };
 
+      if (objBooking.MultipleMembers) {
+        let Clients = objBooking.MultipleMembers
+          ? objBooking.MultipleMembers.map((x) => ({
+              Index: x.Index,
+              RootIdS: x.RootIdS
+                ? {
+                    label: x?.RootIdS?.label,
+                    value: x?.RootIdS?.value,
+                  }
+                : null,
+              UserServiceIDs: x.UserServiceIDs
+                ? x.UserServiceIDs.map((k) => ({
+                    label: k.label,
+                    value: k.value,
+                  }))
+                : [],
+              Room: x.Room,
+            }))
+          : null;
+        objBooking["InfoMore"]["Clients"] = Clients;
+
+        delete objBooking.MultipleMembers;
+      }
+
       const dataPost = {
         booking: [objBooking],
       };
@@ -979,181 +1048,175 @@ function CalendarPage(props) {
           }
         }
 
-        // window.top.bodyEvent &&
-        //   window.top.bodyEvent("ui_changed", {
-        //     name: "cld_dat_lich_moi",
-        //     mid: objBooking.MemberID || 0,
-        //   });
-
         window?.top?.OnMemberBook &&
           window?.top?.OnMemberBook({
             Member: Members,
             booking: objBooking,
             action: "ADD_EDIT",
           });
+        if (isMultipleMembers) {
+          ListCalendars.refetch().then(() => {
+            toast.success(getTextToast(values.Status), {
+              position: toast.POSITION.TOP_RIGHT,
+              autoClose: 1500,
+            });
+            setBtnLoading((prevState) => ({
+              ...prevState,
+              isBtnBooking: false,
+            }));
+            onHideModal();
+          });
+        } else {
+          toast.success(getTextToast(values.Status), {
+            position: toast.POSITION.TOP_RIGHT,
+            autoClose: 1500,
+          });
+          setBtnLoading((prevState) => ({
+            ...prevState,
+            isBtnBooking: false,
+          }));
+          onHideModal();
 
-        toast.success(getTextToast(values.Status), {
-          position: toast.POSITION.TOP_RIGHT,
-          autoClose: 1500,
-        });
-        setBtnLoading((prevState) => ({
-          ...prevState,
-          isBtnBooking: false,
-        }));
-        onHideModal();
+          queryClient.setQueryData(
+            ["ListCalendars", { ListLock, filters }],
+            (oldData) => {
+              if (!Array.isArray(oldData)) return oldData;
 
-        saveLogBuckets({
-          message: objBooking?.ID ? "Đặt lịch mới" : "Chỉnh sửa đặt lịch",
-          data: {
-            ID: rs?.data?.items[0].ID,
-            MemberID: objBooking.MemberID,
-            StockID: objBooking.StockID,
-            CrStockID: window?.top?.Info?.CrStockID,
-            ResponseStockID: rs?.data?.items[0]?.StockID,
-            UserID: window?.top?.Info?.User?.ID,
-            UserFullName: window?.top?.Info?.User?.FullName,
-          },
-        });
+              if (rs?.data?.items?.length > 0) {
+                const newItem = { ...rs.data.items[0] };
 
-        queryClient.setQueryData(
-          ["ListCalendars", { ListLock, filters }],
-          (oldData) => {
-            if (!Array.isArray(oldData)) return oldData;
+                if (newItem.UserServiceIDs) {
+                  let UserServiceIDsSplit = newItem.UserServiceIDs.split(
+                    ",",
+                  ).map((x) => Number(x));
 
-            if (rs?.data?.items?.length > 0) {
-              const newItem = { ...rs.data.items[0] };
-
-              if (newItem.UserServiceIDs) {
-                let UserServiceIDsSplit = newItem.UserServiceIDs.split(
-                  ",",
-                ).map((x) => Number(x));
+                  if (
+                    window?.top?.Info?.AllGroups &&
+                    window?.top?.Info?.AllGroups.length > 0
+                  ) {
+                    newItem.UserServices = window?.top?.Info?.AllGroups.flatMap(
+                      (g) => (Array.isArray(g.Users) ? g.Users : []),
+                    ) // gom tất cả user
+                      .filter((u) => UserServiceIDsSplit.includes(u.ID)) // lọc user có trong UserService
+                      .reduce((acc, user) => {
+                        // loại trừ trùng ID
+                        if (!acc.some((u) => u.ID === user.ID)) acc.push(user);
+                        return acc;
+                      }, []);
+                  }
+                }
 
                 if (
+                  newItem.UserID &&
                   window?.top?.Info?.AllGroups &&
                   window?.top?.Info?.AllGroups.length > 0
                 ) {
-                  newItem.UserServices = window?.top?.Info?.AllGroups.flatMap(
-                    (g) => (Array.isArray(g.Users) ? g.Users : []),
+                  newItem.UserName = window?.top?.Info?.AllGroups.flatMap((g) =>
+                    Array.isArray(g.Users) ? g.Users : [],
                   ) // gom tất cả user
-                    .filter((u) => UserServiceIDsSplit.includes(u.ID)) // lọc user có trong UserService
+                    .filter((u) => u.ID === newItem.UserID)
                     .reduce((acc, user) => {
                       // loại trừ trùng ID
                       if (!acc.some((u) => u.ID === user.ID)) acc.push(user);
                       return acc;
-                    }, []);
+                    }, [])
+                    .map((u) => u.FullName)
+                    .toString();
                 }
-              }
 
-              if (
-                newItem.UserID &&
-                window?.top?.Info?.AllGroups &&
-                window?.top?.Info?.AllGroups.length > 0
-              ) {
-                newItem.UserName = window?.top?.Info?.AllGroups.flatMap((g) =>
-                  Array.isArray(g.Users) ? g.Users : [],
-                ) // gom tất cả user
-                  .filter((u) => u.ID === newItem.UserID)
-                  .reduce((acc, user) => {
-                    // loại trừ trùng ID
-                    if (!acc.some((u) => u.ID === user.ID)) acc.push(user);
-                    return acc;
-                  }, [])
-                  .map((u) => u.FullName)
-                  .toString();
-              }
+                newItem.RootMinutes = 0;
 
-              newItem.RootMinutes = 0;
+                if (
+                  RootsMinutes &&
+                  RootsMinutes.length > 0 &&
+                  values.RootIdS &&
+                  values.RootIdS.length > 0
+                ) {
+                  let newRootMinutes = RootsMinutes.filter((x) =>
+                    values.RootIdS.map((i) => i.value).includes(x.ID),
+                  );
+                  if (newRootMinutes && newRootMinutes.length > 0) {
+                    newItem.RootMinutes = newRootMinutes.reduce(
+                      (sum, item) => sum + (Number(item.ServiceMinutes) || 0),
+                      0,
+                    );
+                  }
+                }
 
-              if (
-                RootsMinutes &&
-                RootsMinutes.length > 0 &&
-                values.RootIdS &&
-                values.RootIdS.length > 0
-              ) {
-                let newRootMinutes = RootsMinutes.filter((x) =>
-                  values.RootIdS.map((i) => i.value).includes(x.ID),
-                );
-                if (newRootMinutes && newRootMinutes.length > 0) {
-                  newItem.RootMinutes = newRootMinutes.reduce(
-                    (sum, item) => sum + (Number(item.ServiceMinutes) || 0),
-                    0,
+                const TreatmentJson = newItem?.TreatmentJson
+                  ? JSON.parse(newItem.TreatmentJson)
+                  : "";
+
+                const formattedItem = {
+                  ...newItem,
+                  Status: newItem.Status,
+                  start: newItem.BookDate,
+                  end: moment(newItem.BookDate)
+                    .add(newItem.RootMinutes ?? 60, "minutes")
+                    .toDate(),
+                  title:
+                    values.RootIdS && values.RootIdS.length > 0
+                      ? values.RootIdS.map((item) => item.label).toString()
+                      : "",
+                  RootTitles:
+                    values.RootIdS && values.RootIdS.length > 0
+                      ? values.RootIdS.map((item) => item.label).toString()
+                      : "",
+                  className: `fc-event-solid-${getStatusClss(
+                    newItem.Status,
+                    newItem,
+                  )}`,
+                  resourceIds:
+                    topCalendar?.type?.value === "resourceTimelineDay"
+                      ? [TreatmentJson?.ID || TreatmentJson?.value || 0]
+                      : newItem.UserServices &&
+                        Array.isArray(newItem.UserServices) &&
+                        newItem.UserServices.length > 0
+                      ? newItem.UserServices.map((x) => x.ID)
+                      : [0],
+                  MemberCurrent: {
+                    FullName:
+                      newItem?.IsAnonymous ||
+                      newItem.Member?.MobilePhone === "0000000000"
+                        ? newItem?.FullName
+                        : newItem?.Member?.FullName,
+                    MobilePhone:
+                      newItem?.IsAnonymous ||
+                      newItem.Member?.MobilePhone === "0000000000"
+                        ? newItem?.Phone
+                        : newItem?.Member?.MobilePhone,
+                  },
+                  Star: checkStar(newItem),
+                  isBook: true,
+                  CreateDate: initialValue?.ID
+                    ? initialValue.CreateDate
+                    : newItem.CreateDate,
+                };
+
+                // Kiểm tra xem item đã có trong danh sách chưa
+                const exists = oldData.some((item) => item.ID === newItem.ID);
+
+                // Nếu đã có thì cập nhật, nếu chưa có thì thêm mới
+                let updatedData = exists
+                  ? oldData.map((item) =>
+                      item.ID === newItem.ID ? formattedItem : item,
+                    )
+                  : [...oldData, formattedItem];
+
+                // Lọc theo filter.Status (nếu có)
+                if (filters.Status && filters.Status.length > 0) {
+                  updatedData = updatedData.filter((x) =>
+                    filters.Status.includes(x.Status),
                   );
                 }
+
+                return updatedData;
               }
 
-              const TreatmentJson = newItem?.TreatmentJson
-                ? JSON.parse(newItem.TreatmentJson)
-                : "";
-
-              const formattedItem = {
-                ...newItem,
-                Status: newItem.Status,
-                start: newItem.BookDate,
-                end: moment(newItem.BookDate)
-                  .add(newItem.RootMinutes ?? 60, "minutes")
-                  .toDate(),
-                title:
-                  values.RootIdS && values.RootIdS.length > 0
-                    ? values.RootIdS.map((item) => item.label).toString()
-                    : "",
-                RootTitles:
-                  values.RootIdS && values.RootIdS.length > 0
-                    ? values.RootIdS.map((item) => item.label).toString()
-                    : "",
-                className: `fc-event-solid-${getStatusClss(
-                  newItem.Status,
-                  newItem,
-                )}`,
-                resourceIds:
-                  topCalendar?.type?.value === "resourceTimelineDay"
-                    ? [TreatmentJson?.ID || TreatmentJson?.value || 0]
-                    : newItem.UserServices &&
-                      Array.isArray(newItem.UserServices) &&
-                      newItem.UserServices.length > 0
-                    ? newItem.UserServices.map((x) => x.ID)
-                    : [0],
-                MemberCurrent: {
-                  FullName:
-                    newItem?.IsAnonymous ||
-                    newItem.Member?.MobilePhone === "0000000000"
-                      ? newItem?.FullName
-                      : newItem?.Member?.FullName,
-                  MobilePhone:
-                    newItem?.IsAnonymous ||
-                    newItem.Member?.MobilePhone === "0000000000"
-                      ? newItem?.Phone
-                      : newItem?.Member?.MobilePhone,
-                },
-                Star: checkStar(newItem),
-                isBook: true,
-                CreateDate: initialValue?.ID
-                  ? initialValue.CreateDate
-                  : newItem.CreateDate,
-              };
-
-              // Kiểm tra xem item đã có trong danh sách chưa
-              const exists = oldData.some((item) => item.ID === newItem.ID);
-
-              // Nếu đã có thì cập nhật, nếu chưa có thì thêm mới
-              let updatedData = exists
-                ? oldData.map((item) =>
-                    item.ID === newItem.ID ? formattedItem : item,
-                  )
-                : [...oldData, formattedItem];
-
-              // Lọc theo filter.Status (nếu có)
-              if (filters.Status && filters.Status.length > 0) {
-                updatedData = updatedData.filter((x) =>
-                  filters.Status.includes(x.Status),
-                );
-              }
-
-              return updatedData;
-            }
-
-            return oldData;
-          },
-        );
+              return oldData;
+            },
+          );
+        }
       } else {
         toast.error(
           `Lưu lịch không thành công! (${JSON.stringify(
@@ -1164,17 +1227,6 @@ function CalendarPage(props) {
             autoClose: 3500,
           },
         );
-        //
-        saveLogBuckets({
-          message: "Lỗi response OnSubmitBooking",
-          data: {
-            response: JSON.stringify(
-              rs?.error || rs?.data?.error || "Unknown error",
-            ),
-            data: rs,
-          },
-        });
-        //
         setBtnLoading((prevState) => ({
           ...prevState,
           isBtnBooking: false,
@@ -1185,15 +1237,6 @@ function CalendarPage(props) {
         position: toast.POSITION.TOP_RIGHT,
         autoClose: 3500,
       });
-      //
-      const safeError = serializeError(error);
-      saveLogBuckets({
-        message: "Lỗi trong catch OnSubmitBooking",
-        data: {
-          response: safeError,
-        },
-      });
-      //
       setBtnLoading((prevState) => ({
         ...prevState,
         isBtnBooking: false,
@@ -1201,11 +1244,27 @@ function CalendarPage(props) {
     }
   };
 
-  const onFinish = async (values) => {
+  const onFinish = async (v) => {
+    if (isMultipleMembers) {
+      pickerConfirmRef?.current?.open({
+        ...v,
+        MultipleMembers: v?.MultipleMembers
+          ? v?.MultipleMembers.filter((x) => x.RootIdS)
+          : [],
+      });
+      return;
+    }
+
     setBtnLoading((prevState) => ({
       ...prevState,
       isBtnGuestsArrive: true,
     }));
+    let values = {
+      ...v,
+      MultipleMembers: v?.MultipleMembers
+        ? v?.MultipleMembers.filter((x) => x.RootIdS)
+        : [],
+    };
     let Desc = "";
     if (window?.top?.GlobalConfig?.APP?.SL_khach && values.AmountPeople) {
       Desc =
@@ -1240,6 +1299,23 @@ function CalendarPage(props) {
         ? JSON.stringify(values?.TreatmentJson)
         : "",
     };
+
+    if (isMultipleMembers) {
+      let { RootIdS, UserServiceIDs } = ArrayHelpers.convertMultipleMembers(
+        values.MultipleMembers,
+      );
+
+      values.RootIdS = RootIdS;
+      values.UserServiceIDs = UserServiceIDs;
+      objBooking.Roots = RootIdS;
+      objBooking.RootIdS = RootIdS
+        ? RootIdS.map((item) => item.value).toString()
+        : "";
+      objBooking.UserServiceIDs =
+        UserServiceIDs && UserServiceIDs.length > 0
+          ? UserServiceIDs.map((item) => item.value).toString()
+          : "";
+    }
 
     const CurrentStockID = Cookies.get("StockID");
     const u_id_z4aDf2 = Cookies.get("u_id_z4aDf2");
@@ -1324,6 +1400,24 @@ function CalendarPage(props) {
           ...objBooking,
           Members,
           UserServices: values.UserServiceIDs,
+          Clients: values.MultipleMembers
+            ? values.MultipleMembers.map((x) => ({
+                Index: x.Index,
+                RootIdS: x.RootIdS
+                  ? {
+                      label: x?.RootIdS?.label,
+                      value: x?.RootIdS?.value,
+                    }
+                  : null,
+                UserServiceIDs: x.UserServiceIDs
+                  ? x.UserServiceIDs.map((k) => ({
+                      label: k.label,
+                      value: k.value,
+                    }))
+                  : [],
+                Room: x.Room,
+              }))
+            : null,
         },
       });
 
@@ -1364,6 +1458,30 @@ function CalendarPage(props) {
             : null,
       };
 
+      if (objBooking.MultipleMembers) {
+        let Clients = objBooking.MultipleMembers
+          ? objBooking.MultipleMembers.map((x) => ({
+              Index: x.Index,
+              RootIdS: x.RootIdS
+                ? {
+                    label: x?.RootIdS?.label,
+                    value: x?.RootIdS?.value,
+                  }
+                : null,
+              UserServiceIDs: x.UserServiceIDs
+                ? x.UserServiceIDs.map((k) => ({
+                    label: k.label,
+                    value: k.value,
+                  }))
+                : [],
+              Room: x.Room,
+            }))
+          : null;
+        objBooking["InfoMore"]["Clients"] = Clients;
+
+        delete objBooking.MultipleMembers;
+      }
+
       objBooking.History = History;
 
       const dataPost = {
@@ -1399,11 +1517,6 @@ function CalendarPage(props) {
           await CalendarCrud.editTagsMember(newData);
         }
 
-        // window.top.bodyEvent &&
-        //   window.top.bodyEvent("ui_changed", {
-        //     name: "cld_thuc_hien_lich",
-        //     mid: objBooking.MemberID || 0,
-        //   });
         window?.top?.OnMemberBook &&
           window?.top?.OnMemberBook({
             Member: Members,
@@ -1421,19 +1534,6 @@ function CalendarPage(props) {
           isBtnGuestsArrive: false,
         }));
         onHideModal();
-
-        saveLogBuckets({
-          message: objBooking?.ID ? "Đặt lịch mới" : "Chỉnh sửa đặt lịch",
-          data: {
-            ID: rs?.data?.items[0].ID,
-            MemberID: objBooking.MemberID,
-            StockID: objBooking.StockID,
-            CrStockID: window?.top?.Info?.CrStockID,
-            ResponseStockID: rs?.data?.items[0]?.StockID,
-            UserID: window?.top?.Info?.User?.ID,
-            UserFullName: window?.top?.Info?.User?.FullName,
-          },
-        });
 
         queryClient.setQueryData(
           ["ListCalendars", { ListLock, filters }],
@@ -1579,17 +1679,6 @@ function CalendarPage(props) {
             autoClose: 3500,
           },
         );
-        //
-        saveLogBuckets({
-          message: "Lỗi response OnFinish",
-          data: {
-            response: JSON.stringify(
-              rs?.error || rs?.data?.error || "Unknown error",
-            ),
-            data: rs,
-          },
-        });
-        //
         setBtnLoading((prevState) => ({
           ...prevState,
           isBtnBooking: false,
@@ -1600,15 +1689,6 @@ function CalendarPage(props) {
         position: toast.POSITION.TOP_RIGHT,
         autoClose: 3500,
       });
-      //
-      const safeError = serializeError(error);
-      saveLogBuckets({
-        message: "Lỗi trong catch OnFinish",
-        data: {
-          response: safeError,
-        },
-      });
-      //
       setBtnLoading((prevState) => ({
         ...prevState,
         isBtnBooking: false,
@@ -1616,13 +1696,15 @@ function CalendarPage(props) {
     }
   };
 
-  const onDeleteBooking = async (values) => {
+  const onDeleteBooking = async (v) => {
     setBtnLoading((prevState) => ({
       ...prevState,
       isBtnDelete: true,
     }));
+    let values = { ...v };
     const CurrentStockID = Cookies.get("StockID");
     const u_id_z4aDf2 = Cookies.get("u_id_z4aDf2");
+
     const dataPost = {
       booking: [
         {
@@ -1668,6 +1750,24 @@ function CalendarPage(props) {
                     },
                     Booking: {
                       ...values,
+                      Clients: values.MultipleMembers
+                        ? values.MultipleMembers.map((x) => ({
+                            Index: x.Index,
+                            RootIdS: x.RootIdS
+                              ? {
+                                  label: x?.RootIdS?.label,
+                                  value: x?.RootIdS?.value,
+                                }
+                              : null,
+                            UserServiceIDs: x.UserServiceIDs
+                              ? x.UserServiceIDs.map((k) => ({
+                                  label: k.label,
+                                  value: k.value,
+                                }))
+                              : [],
+                            Room: x.Room,
+                          }))
+                        : null,
                     },
                   }),
                 ]
@@ -1680,6 +1780,24 @@ function CalendarPage(props) {
                     },
                     Booking: {
                       ...values,
+                      Clients: values.MultipleMembers
+                        ? values.MultipleMembers.map((x) => ({
+                            Index: x.Index,
+                            RootIdS: x.RootIdS
+                              ? {
+                                  label: x?.RootIdS?.label,
+                                  value: x?.RootIdS?.value,
+                                }
+                              : null,
+                            UserServiceIDs: x.UserServiceIDs
+                              ? x.UserServiceIDs.map((k) => ({
+                                  label: k.label,
+                                  value: k.value,
+                                }))
+                              : [],
+                            Room: x.Room,
+                          }))
+                        : null,
                     },
                   }),
                 ],
@@ -1687,6 +1805,31 @@ function CalendarPage(props) {
         },
       ],
     };
+
+    if (dataPost.booking[0].MultipleMembers) {
+      let Clients = dataPost.booking[0].MultipleMembers
+        ? dataPost.booking[0].MultipleMembers.map((x) => ({
+            Index: x.Index,
+            RootIdS: x.RootIdS
+              ? {
+                  label: x?.RootIdS?.label,
+                  value: x?.RootIdS?.value,
+                }
+              : null,
+            UserServiceIDs: x.UserServiceIDs
+              ? x.UserServiceIDs.map((k) => ({
+                  label: k.label,
+                  value: k.value,
+                }))
+              : [],
+            Room: x.Room,
+          }))
+        : null;
+      dataPost.booking[0]["InfoMore"]["Clients"] = Clients;
+
+      delete dataPost.booking[0].MultipleMembers;
+    }
+
     try {
       let rs = await CalendarCrud.postBooking(dataPost, {
         CurrentStockID,
@@ -1708,11 +1851,6 @@ function CalendarPage(props) {
         await CalendarCrud.editTagsMember(newData);
       }
 
-      // window.top.bodyEvent &&
-      //   window.top.bodyEvent("ui_changed", {
-      //     name: "cld_huy_lich",
-      //     mid: values.MemberID.value || 0,
-      //   });
       window?.top?.OnMemberBook &&
         window?.top?.OnMemberBook({
           Member: values.MemberID,
@@ -1734,147 +1872,161 @@ function CalendarPage(props) {
           action: "DELETE",
         });
 
-      toast.success("Hủy lịch thành công !", {
-        position: toast.POSITION.TOP_RIGHT,
-        autoClose: 1500,
-      });
-      setBtnLoading((prevState) => ({
-        ...prevState,
-        isBtnDelete: false,
-      }));
-      onHideModal();
+      if (isMultipleMembers) {
+        ListCalendars.refetch().then(() => {
+          toast.success("Hủy lịch thành công !", {
+            position: toast.POSITION.TOP_RIGHT,
+            autoClose: 1500,
+          });
+          setBtnLoading((prevState) => ({
+            ...prevState,
+            isBtnDelete: false,
+          }));
+          onHideModal();
+        });
+      } else {
+        toast.success("Hủy lịch thành công !", {
+          position: toast.POSITION.TOP_RIGHT,
+          autoClose: 1500,
+        });
+        setBtnLoading((prevState) => ({
+          ...prevState,
+          isBtnDelete: false,
+        }));
+        onHideModal();
 
-      queryClient.setQueryData(
-        ["ListCalendars", { ListLock, filters }],
-        (oldData) => {
-          if (!Array.isArray(oldData)) return oldData;
+        queryClient.setQueryData(
+          ["ListCalendars", { ListLock, filters }],
+          (oldData) => {
+            if (!Array.isArray(oldData)) return oldData;
 
-          if (rs?.data?.items?.length > 0) {
-            let newItem = { ...rs.data.items[0] };
+            if (rs?.data?.items?.length > 0) {
+              let newItem = { ...rs.data.items[0] };
 
-            if (newItem.UserServiceIDs) {
-              let UserServiceIDsSplit = newItem.UserServiceIDs.split(
-                ",",
-              ).map((x) => Number(x));
+              if (newItem.UserServiceIDs) {
+                let UserServiceIDsSplit = newItem.UserServiceIDs.split(
+                  ",",
+                ).map((x) => Number(x));
+
+                if (
+                  window?.top?.Info?.AllGroups &&
+                  window?.top?.Info?.AllGroups.length > 0
+                ) {
+                  newItem.UserServices = window?.top?.Info?.AllGroups.flatMap(
+                    (g) => (Array.isArray(g.Users) ? g.Users : []),
+                  ) // gom tất cả user
+                    .filter((u) => UserServiceIDsSplit.includes(u.ID)) // lọc user có trong UserService
+                    .reduce((acc, user) => {
+                      // loại trừ trùng ID
+                      if (!acc.some((u) => u.ID === user.ID)) acc.push(user);
+                      return acc;
+                    }, []);
+                }
+              }
 
               if (
+                newItem.UserID &&
                 window?.top?.Info?.AllGroups &&
                 window?.top?.Info?.AllGroups.length > 0
               ) {
-                newItem.UserServices = window?.top?.Info?.AllGroups.flatMap(
-                  (g) => (Array.isArray(g.Users) ? g.Users : []),
+                newItem.UserName = window?.top?.Info?.AllGroups.flatMap((g) =>
+                  Array.isArray(g.Users) ? g.Users : [],
                 ) // gom tất cả user
-                  .filter((u) => UserServiceIDsSplit.includes(u.ID)) // lọc user có trong UserService
+                  .filter((u) => u.ID === newItem.UserID)
                   .reduce((acc, user) => {
                     // loại trừ trùng ID
                     if (!acc.some((u) => u.ID === user.ID)) acc.push(user);
                     return acc;
-                  }, []);
+                  }, [])
+                  .map((u) => u.FullName)
+                  .toString();
               }
-            }
 
-            if (
-              newItem.UserID &&
-              window?.top?.Info?.AllGroups &&
-              window?.top?.Info?.AllGroups.length > 0
-            ) {
-              newItem.UserName = window?.top?.Info?.AllGroups.flatMap((g) =>
-                Array.isArray(g.Users) ? g.Users : [],
-              ) // gom tất cả user
-                .filter((u) => u.ID === newItem.UserID)
-                .reduce((acc, user) => {
-                  // loại trừ trùng ID
-                  if (!acc.some((u) => u.ID === user.ID)) acc.push(user);
-                  return acc;
-                }, [])
-                .map((u) => u.FullName)
-                .toString();
-            }
+              newItem.RootMinutes = 0;
 
-            newItem.RootMinutes = 0;
-
-            if (
-              RootsMinutes &&
-              RootsMinutes.length > 0 &&
-              values.RootIdS &&
-              values.RootIdS.length > 0
-            ) {
-              let newRootMinutes = RootsMinutes.filter((x) =>
-                values.RootIdS.map((i) => i.value).includes(x.ID),
-              );
-              if (newRootMinutes && newRootMinutes.length > 0) {
-                newItem.RootMinutes = newRootMinutes.reduce(
-                  (sum, item) => sum + (Number(item.ServiceMinutes) || 0),
-                  0,
+              if (
+                RootsMinutes &&
+                RootsMinutes.length > 0 &&
+                values.RootIdS &&
+                values.RootIdS.length > 0
+              ) {
+                let newRootMinutes = RootsMinutes.filter((x) =>
+                  values.RootIdS.map((i) => i.value).includes(x.ID),
                 );
+                if (newRootMinutes && newRootMinutes.length > 0) {
+                  newItem.RootMinutes = newRootMinutes.reduce(
+                    (sum, item) => sum + (Number(item.ServiceMinutes) || 0),
+                    0,
+                  );
+                }
               }
+
+              return oldData
+                .map((item) => {
+                  let TreatmentJson = newItem?.TreatmentJson
+                    ? JSON.parse(newItem?.TreatmentJson)
+                    : "";
+
+                  return item.ID === newItem.ID
+                    ? {
+                        ...item,
+                        ...newItem,
+                        Status: newItem.Status,
+                        start: newItem.BookDate,
+                        end: moment(newItem.BookDate)
+                          .add(newItem.RootMinutes ?? 60, "minutes")
+                          .toDate(),
+                        title:
+                          values.RootIdS && values.RootIdS.length > 0
+                            ? values.RootIdS.map(
+                                (item) => item.label,
+                              ).toString()
+                            : "",
+                        RootTitles:
+                          values.RootIdS && values.RootIdS.length > 0
+                            ? values.RootIdS.map(
+                                (item) => item.label,
+                              ).toString()
+                            : "",
+                        className: `fc-event-solid-${getStatusClss(
+                          newItem.Status,
+                          newItem,
+                        )}`,
+                        resourceIds:
+                          topCalendar?.type?.value === "resourceTimelineDay"
+                            ? [TreatmentJson?.ID || TreatmentJson?.value || 0]
+                            : newItem.UserServices &&
+                              Array.isArray(newItem.UserServices) &&
+                              newItem.UserServices.length > 0
+                            ? newItem.UserServices.map((x) => x.ID)
+                            : [0],
+                        MemberCurrent: {
+                          FullName:
+                            newItem?.IsAnonymous ||
+                            newItem.Member?.MobilePhone === "0000000000"
+                              ? newItem?.FullName
+                              : newItem?.Member?.FullName,
+                          MobilePhone:
+                            newItem?.IsAnonymous ||
+                            newItem.Member?.MobilePhone === "0000000000"
+                              ? newItem?.Phone
+                              : newItem?.Member?.MobilePhone,
+                        },
+                        Star: checkStar(newItem),
+                        isBook: true,
+                      }
+                    : item;
+                })
+                .filter((x) =>
+                  filters.Status && filters.Status.length > 0
+                    ? filters.Status.includes(x.Status)
+                    : x,
+                );
             }
-
-            return oldData
-              .map((item) => {
-                let TreatmentJson = newItem?.TreatmentJson
-                  ? JSON.parse(newItem?.TreatmentJson)
-                  : "";
-
-                return item.ID === newItem.ID
-                  ? {
-                      ...item,
-                      ...newItem,
-                      Status: newItem.Status,
-                      start: newItem.BookDate,
-                      end: moment(newItem.BookDate)
-                        .add(newItem.RootMinutes ?? 60, "minutes")
-                        .toDate(),
-                      title:
-                        values.RootIdS && values.RootIdS.length > 0
-                          ? values.RootIdS.map((item) => item.label).toString()
-                          : "",
-                      RootTitles:
-                        values.RootIdS && values.RootIdS.length > 0
-                          ? values.RootIdS.map((item) => item.label).toString()
-                          : "",
-                      className: `fc-event-solid-${getStatusClss(
-                        newItem.Status,
-                        newItem,
-                      )}`,
-                      resourceIds:
-                        topCalendar?.type?.value === "resourceTimelineDay"
-                          ? [TreatmentJson?.ID || TreatmentJson?.value || 0]
-                          : newItem.UserServices &&
-                            Array.isArray(newItem.UserServices) &&
-                            newItem.UserServices.length > 0
-                          ? newItem.UserServices.map((x) => x.ID)
-                          : [0],
-                      MemberCurrent: {
-                        FullName:
-                          newItem?.IsAnonymous ||
-                          newItem.Member?.MobilePhone === "0000000000"
-                            ? newItem?.FullName
-                            : newItem?.Member?.FullName,
-                        MobilePhone:
-                          newItem?.IsAnonymous ||
-                          newItem.Member?.MobilePhone === "0000000000"
-                            ? newItem?.Phone
-                            : newItem?.Member?.MobilePhone,
-                      },
-                      Star: checkStar(newItem),
-                      isBook: true,
-                    }
-                  : item;
-              })
-              .filter((x) =>
-                filters.Status && filters.Status.length > 0
-                  ? filters.Status.includes(x.Status)
-                  : x,
-              );
-          }
-          return oldData;
-        },
-      );
-
-      // ListCalendars.refetch().then(() => {
-
-      // });
+            return oldData;
+          },
+        );
+      }
     } catch (error) {
       console.log(error);
       setBtnLoading((prevState) => ({
@@ -2715,7 +2867,7 @@ function CalendarPage(props) {
                       return (
                         <>
                           <span className="font-size-min gird-time font-number">
-                            {text} 
+                            {text}
                             {/* {moment(date).format("A")} */}
                           </span>
                           <span className="font-size-min font-number w-55px d-block"></span>
@@ -2756,7 +2908,7 @@ function CalendarPage(props) {
                       return (
                         <>
                           <span className="font-size-min gird-time font-number">
-                            {text} 
+                            {text}
                             {/* {moment(date).format("A")} */}
                           </span>
                           <span className="font-size-min font-number w-55px d-block"></span>
@@ -2820,7 +2972,7 @@ function CalendarPage(props) {
                       return (
                         <>
                           <span className="font-size-min gird-time font-number">
-                            {text} 
+                            {text}
                             {/* {moment(date).format("A")} */}
                           </span>
                           <span className="font-size-min font-number w-55px d-block"></span>
@@ -3215,6 +3367,18 @@ function CalendarPage(props) {
         onHide={onHideModalRoom}
         AuthCrStockID={AuthCrStockID}
         StocksList={StocksList}
+      />
+
+      <PickerConfirmCheckin
+        ref={pickerConfirmRef}
+        getStatusClss={getStatusClss}
+        getTextToast={getTextToast}
+        onHideModal={onHideModal}
+        filters={filters}
+        ListLock={ListLock}
+        topCalendar={topCalendar}
+        checkStar={checkStar}
+        initialValue={initialValue}
       />
     </div>
   );

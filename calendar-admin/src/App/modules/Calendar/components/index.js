@@ -24,6 +24,7 @@ import PickerCalendarStaffsSort from "./PickerCalendarStaffsSort";
 import PickerRatingService from "./PickerRatingService";
 import PickerRatingServiceAddEdit from "./PickerRatingServiceAddEdit";
 import PickerClassBan from "./PickerClassBan";
+import PickerConfirmCheckin from "./PickerConfirmCheckin";
 
 export {
   PickerSettingBookOnline,
@@ -51,5 +52,6 @@ export {
   PickerCalendarStaffsSort,
   PickerRatingService,
   PickerRatingServiceAddEdit,
-  PickerClassBan
+  PickerClassBan,
+  PickerConfirmCheckin
 };

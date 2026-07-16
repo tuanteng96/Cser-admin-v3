@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Form, Formik } from "formik";
+import { FieldArray, Form, Formik } from "formik";
 import * as Yup from "yup";
 import Select, { components } from "react-select";
 import { AsyncPaginate } from "react-select-async-paginate";
@@ -73,6 +73,14 @@ const initialDefault = {
     value: 1,
   },
   TreatmentJson: "",
+  MultipleMembers: [
+    {
+      Index: 0,
+      RootIdS: null,
+      UserServiceIDs: null,
+      Room: null,
+    },
+  ],
 };
 
 function BookingPage() {
@@ -84,12 +92,15 @@ function BookingPage() {
   const { AuthCrStockID, Book, BookMember, TimeOpen, TimeClose } = useSelector(
     ({ Auth, Booking, JsonConfig }) => ({
       AuthCrStockID: Auth.CrStockID,
-      Book: Booking.Book,
+      Book: Booking.Book, 
       BookMember: Booking.Member,
       TimeOpen: JsonConfig?.APP?.Working?.TimeOpen || "00:00:00",
       TimeClose: JsonConfig?.APP?.Working?.TimeClose || "23:59:00",
     }),
   );
+
+  let isMultipleMembers =
+    window?.top?.GlobalConfig?.Admin?.isMultipleMembersBook;
 
   const { adminTools_byStock, pos_mng } = useRoles([
     "adminTools_byStock",
@@ -97,7 +108,7 @@ function BookingPage() {
   ]);
 
   useEffect(() => {
-    if (Book.ID > 0) {
+    if (Book?.ID > 0) {
       let newDesc = Book.Desc;
       let AmountPeople = {
         label: "1 khách",
@@ -181,6 +192,14 @@ function BookingPage() {
           ? JSON.parse(Book?.TreatmentJson)
           : "",
         History: Book?.HistoryJSON ? JSON.parse(Book?.HistoryJSON) : "",
+        MultipleMembers: Book?.InfoMore?.Clients || [
+          {
+            Index: 0,
+            RootIdS: "",
+            UserServiceIDs: "",
+            Room: null,
+          },
+        ],
       }));
     } else {
       setInitialValues((prevState) => ({
@@ -216,11 +235,18 @@ function BookingPage() {
     };
   };
 
-  const onSubmitBooking = async (values) => {
+  const onSubmitBooking = async (v) => {
     setBtnLoading((prevState) => ({
       ...prevState,
       isBtnBooking: true,
     }));
+
+    let values = {
+      ...v,
+      MultipleMembers: v?.MultipleMembers
+        ? v?.MultipleMembers.filter((x) => x.RootIdS)
+        : [],
+    };
 
     let Desc = "";
     if (window?.top?.GlobalConfig?.APP?.SL_khach && values.AmountPeople) {
@@ -236,9 +262,6 @@ function BookingPage() {
     Desc =
       (Desc ? Desc + "\n" : "") +
       `Ghi chú: ${values.Desc ? values.Desc.replace(/\n\r?/g, "</br>") : ""}`;
-
-    const CurrentStockID = Cookies.get("StockID");
-    const u_id_z4aDf2 = Cookies.get("u_id_z4aDf2");
 
     let objBooking = {
       ...values,
@@ -272,6 +295,27 @@ function BookingPage() {
         : "",
     };
 
+    if (isMultipleMembers) {
+      let { RootIdS, UserServiceIDs } = ArrayHelpers.convertMultipleMembers(
+        values.MultipleMembers,
+      );
+
+      values.RootIdS = RootIdS;
+      values.UserServiceIDs = UserServiceIDs;
+      objBooking.Roots = RootIdS;
+      objBooking.RootIdS = RootIdS
+        ? RootIdS.map((item) => item.value).toString()
+        : "";
+      objBooking.InfoMore["Roots"] = RootIdS.map((x) => ({
+        ID: x.value,
+        Title: x.label,
+      }));
+      objBooking.UserServiceIDs =
+        UserServiceIDs && UserServiceIDs.length > 0
+          ? UserServiceIDs.map((item) => item.value).toString()
+          : "";
+    }
+
     let newItemHistory = ArrayHelpers.transformHistory({
       CreateDate: moment().format("HH:mm DD-MM-YYYY"),
       Staff: {
@@ -282,6 +326,24 @@ function BookingPage() {
         ...objBooking,
         Members: values.MemberID,
         UserServices: values.UserServiceIDs,
+        Clients: values.MultipleMembers
+          ? values.MultipleMembers.map((x) => ({
+              Index: x.Index,
+              RootIdS: x.RootIdS
+                ? {
+                    label: x?.RootIdS?.label,
+                    value: x?.RootIdS?.value,
+                  }
+                : null,
+              UserServiceIDs: x.UserServiceIDs
+                ? x.UserServiceIDs.map((k) => ({
+                    label: k.label,
+                    value: k.value,
+                  }))
+                : [],
+              Room: x.Room,
+            }))
+          : null,
       },
     });
 
@@ -303,15 +365,36 @@ function BookingPage() {
 
     objBooking.History = History;
 
+    if (objBooking.MultipleMembers) {
+      let Clients = objBooking.MultipleMembers
+        ? objBooking.MultipleMembers.map((x) => ({
+            Index: x.Index,
+            RootIdS: x.RootIdS
+              ? {
+                  label: x?.RootIdS?.label,
+                  value: x?.RootIdS?.value,
+                }
+              : null,
+            UserServiceIDs: x.UserServiceIDs
+              ? x.UserServiceIDs.map((k) => ({
+                  label: k.label,
+                  value: k.value,
+                }))
+              : [],
+            Room: x.Room,
+          }))
+        : null;
+      objBooking["InfoMore"]["Clients"] = Clients;
+
+      delete objBooking.MultipleMembers;
+    }
+
     const dataPost = {
       booking: [objBooking],
     };
 
     try {
-      await CalendarCrud.postBooking(dataPost, {
-        CurrentStockID,
-        u_id_z4aDf2,
-      });
+      await CalendarCrud.postBooking(dataPost);
 
       setBtnLoading((prevState) => ({
         ...prevState,
@@ -342,11 +425,18 @@ function BookingPage() {
     }
   };
 
-  const onFinish = async (values) => {
+  const onFinish = async (v) => {
     setBtnLoading((prevState) => ({
       ...prevState,
       isBtnBooking: true,
     }));
+
+    let values = {
+      ...v,
+      MultipleMembers: v?.MultipleMembers
+        ? v?.MultipleMembers.filter((x) => x.RootIdS)
+        : [],
+    };
 
     let Desc = "";
     if (window?.top?.GlobalConfig?.APP?.SL_khach && values.AmountPeople) {
@@ -362,9 +452,6 @@ function BookingPage() {
     Desc =
       (Desc ? Desc + "\n" : "") +
       `Ghi chú: ${values.Desc ? values.Desc.replace(/\n\r?/g, "</br>") : ""}`;
-
-    const CurrentStockID = Cookies.get("StockID");
-    const u_id_z4aDf2 = Cookies.get("u_id_z4aDf2");
 
     let objBooking = {
       ...values,
@@ -400,6 +487,51 @@ function BookingPage() {
         : "",
     };
 
+    if (isMultipleMembers) {
+      let { RootIdS, UserServiceIDs } = ArrayHelpers.convertMultipleMembers(
+        values.MultipleMembers,
+      );
+
+      values.RootIdS = RootIdS;
+      values.UserServiceIDs = UserServiceIDs;
+      objBooking.Roots = RootIdS;
+      objBooking.RootIdS = RootIdS
+        ? RootIdS.map((item) => item.value).toString()
+        : "";
+
+      objBooking.UserServiceIDs =
+        UserServiceIDs && UserServiceIDs.length > 0
+          ? UserServiceIDs.map((item) => item.value).toString()
+          : "";
+
+      let Clients = objBooking.MultipleMembers
+        ? objBooking.MultipleMembers.map((x) => ({
+            Index: x.Index,
+            RootIdS: x.RootIdS
+              ? {
+                  label: x?.RootIdS?.label,
+                  value: x?.RootIdS?.value,
+                }
+              : null,
+            UserServiceIDs: x.UserServiceIDs
+              ? x.UserServiceIDs.map((k) => ({
+                  label: k.label,
+                  value: k.value,
+                }))
+              : [],
+            Room: x.Room,
+          }))
+        : null;
+
+      objBooking.InfoMore["Roots"] = RootIdS.map((x) => ({
+        ID: x.value,
+        Title: x.label,
+      }));
+      objBooking["InfoMore"]["Clients"] = Clients;
+
+      delete objBooking.MultipleMembers;
+    }
+
     let History = {
       ...(values?.History || {}),
       Edit: values?.History?.Edit
@@ -415,6 +547,24 @@ function BookingPage() {
                 ...objBooking,
                 Members: values.MemberID,
                 UserServices: values.UserServiceIDs,
+                Clients: values.MultipleMembers
+                  ? values.MultipleMembers.map((x) => ({
+                      Index: x.Index,
+                      RootIdS: x.RootIdS
+                        ? {
+                            label: x?.RootIdS?.label,
+                            value: x?.RootIdS?.value,
+                          }
+                        : null,
+                      UserServiceIDs: x.UserServiceIDs
+                        ? x.UserServiceIDs.map((k) => ({
+                            label: k.label,
+                            value: k.value,
+                          }))
+                        : [],
+                      Room: x.Room,
+                    }))
+                  : null,
               },
             }),
           ]
@@ -429,6 +579,24 @@ function BookingPage() {
                 ...objBooking,
                 Members: values.MemberID,
                 UserServices: values.UserServiceIDs,
+                Clients: values.MultipleMembers
+                  ? values.MultipleMembers.map((x) => ({
+                      Index: x.Index,
+                      RootIdS: x.RootIdS
+                        ? {
+                            label: x?.RootIdS?.label,
+                            value: x?.RootIdS?.value,
+                          }
+                        : null,
+                      UserServiceIDs: x.UserServiceIDs
+                        ? x.UserServiceIDs.map((k) => ({
+                            label: k.label,
+                            value: k.value,
+                          }))
+                        : [],
+                      Room: x.Room,
+                    }))
+                  : null,
               },
             }),
           ],
@@ -446,10 +614,7 @@ function BookingPage() {
     bodyFormCheckIn.append("desc", "");
 
     try {
-      await CalendarCrud.postBooking(dataPost, {
-        CurrentStockID,
-        u_id_z4aDf2,
-      });
+      await CalendarCrud.postBooking(dataPost);
 
       await CalendarCrud.checkinMember(bodyFormCheckIn);
 
@@ -482,14 +647,12 @@ function BookingPage() {
     }
   };
 
-  const onDelete = async (values) => {
+  const onDelete = async (v) => {
     setBtnLoading((prevState) => ({
       ...prevState,
       isBtnDelete: true,
     }));
-    const CurrentStockID = Cookies.get("StockID");
-    const u_id_z4aDf2 = Cookies.get("u_id_z4aDf2");
-
+    let values = { ...v };
     let objBooking = {
       ...values,
       InfoMore: {
@@ -537,6 +700,24 @@ function BookingPage() {
                 ...objBooking,
                 Members: values.MemberID,
                 UserServices: values.UserServiceIDs,
+                Clients: values.MultipleMembers
+                  ? values.MultipleMembers.map((x) => ({
+                      Index: x.Index,
+                      RootIdS: x.RootIdS
+                        ? {
+                            label: x?.RootIdS?.label,
+                            value: x?.RootIdS?.value,
+                          }
+                        : null,
+                      UserServiceIDs: x.UserServiceIDs
+                        ? x.UserServiceIDs.map((k) => ({
+                            label: k.label,
+                            value: k.value,
+                          }))
+                        : [],
+                      Room: x.Room,
+                    }))
+                  : null,
               },
             }),
           ]
@@ -551,6 +732,24 @@ function BookingPage() {
                 ...objBooking,
                 Members: values.MemberID,
                 UserServices: values.UserServiceIDs,
+                Clients: values.MultipleMembers
+                  ? values.MultipleMembers.map((x) => ({
+                      Index: x.Index,
+                      RootIdS: x.RootIdS
+                        ? {
+                            label: x?.RootIdS?.label,
+                            value: x?.RootIdS?.value,
+                          }
+                        : null,
+                      UserServiceIDs: x.UserServiceIDs
+                        ? x.UserServiceIDs.map((k) => ({
+                            label: k.label,
+                            value: k.value,
+                          }))
+                        : [],
+                      Room: x.Room,
+                    }))
+                  : null,
               },
             }),
           ],
@@ -558,15 +757,58 @@ function BookingPage() {
 
     objBooking.History = History;
 
+    if (isMultipleMembers) {
+      let { RootIdS, UserServiceIDs } = ArrayHelpers.convertMultipleMembers(
+        values.MultipleMembers,
+      );
+
+      values.RootIdS = RootIdS;
+      values.UserServiceIDs = UserServiceIDs;
+      objBooking.Roots = RootIdS;
+      objBooking.RootIdS = RootIdS
+        ? RootIdS.map((item) => item.value).toString()
+        : "";
+
+      objBooking.UserServiceIDs =
+        UserServiceIDs && UserServiceIDs.length > 0
+          ? UserServiceIDs.map((item) => item.value).toString()
+          : "";
+      objBooking.InfoMore["Roots"] = RootIdS.map((x) => ({
+        ID: x.value,
+        Title: x.label,
+      }));
+    }
+
     const dataPost = {
       booking: [objBooking],
     };
 
+    if (dataPost.booking[0].MultipleMembers) {
+      let Clients = dataPost.booking[0].MultipleMembers
+        ? dataPost.booking[0].MultipleMembers.map((x) => ({
+            Index: x.Index,
+            RootIdS: x.RootIdS
+              ? {
+                  label: x?.RootIdS?.label,
+                  value: x?.RootIdS?.value,
+                }
+              : null,
+            UserServiceIDs: x.UserServiceIDs
+              ? x.UserServiceIDs.map((k) => ({
+                  label: k.label,
+                  value: k.value,
+                }))
+              : [],
+            Room: x.Room,
+          }))
+        : null;
+      dataPost.booking[0]["InfoMore"]["Clients"] = Clients;
+
+      delete dataPost.booking[0].MultipleMembers;
+    }
+
     try {
-      await CalendarCrud.postBooking(dataPost, {
-        CurrentStockID,
-        u_id_z4aDf2,
-      });
+      await CalendarCrud.postBooking(dataPost);
       setBtnLoading((prevState) => ({
         ...prevState,
         isBtnDelete: false,
@@ -799,139 +1041,378 @@ function BookingPage() {
                     onBlur={handleBlur}
                   />
                 </div>
-                <div className="px-6 pt-3 form-group form-group-ezs border-top">
-                  <label className="mb-1">Dịch vụ</label>
-                  <AsyncPaginate
-                    key={`${
-                      values.MemberID && values.MemberID.value
-                        ? values.MemberID.value
-                        : "No-Member"
-                    }-${values.StockID}`}
-                    menuPosition="fixed"
-                    isMulti
-                    className={`select-control ${
-                      errors.RootIdS && touched.RootIdS
-                        ? "is-invalid solid-invalid"
-                        : ""
-                    }`}
-                    classNamePrefix="select"
-                    isLoading={false}
-                    isDisabled={false}
-                    isClearable
-                    isSearchable
-                    value={values.RootIdS}
-                    onChange={(option) => setFieldValue("RootIdS", option)}
-                    name="RootIdS"
-                    placeholder="Chọn dịch vụ"
-                    cacheOptions
-                    loadOptions={(v) =>
-                      loadOptionsServices(v, values.StockID, values.MemberID)
-                    }
-                    //defaultOptions
-                    noOptionsMessage={({ inputValue }) =>
-                      !inputValue
-                        ? "Không có dịch vụ"
-                        : "Không tìm thấy dịch vụ"
-                    }
-                    components={{ Option: ServiceOptionColor }}
-                  />
-                  {window?.top?.GlobalConfig?.APP?.Booking?.AtHome && (
-                    <div className="mt-3 d-flex align-items-center justify-content-between">
-                      <label className="mr-3">Sử dụng dịch vụ tại nhà</label>
-                      <span className="switch switch-sm switch-icon">
-                        <label>
-                          <input
-                            type="checkbox"
-                            name="AtHome"
-                            onChange={(evt) =>
-                              setFieldValue("AtHome", evt.target.checked)
-                            }
-                            onBlur={handleBlur}
-                            checked={values.AtHome}
-                          />
-                          <span />
-                        </label>
-                      </span>
-                    </div>
-                  )}
-                </div>
-                <div className="px-6 pt-3 form-group form-group-ezs border-top">
-                  <label className="mb-1">Nhân viên thực hiện</label>
-                  <SelectStaffsService
-                    className={`select-control ${
-                      errors.UserServiceIDs && touched.UserServiceIDs
-                        ? "is-invalid solid-invalid"
-                        : ""
-                    }`}
-                    classNamePrefix="select"
-                    isLoading={false}
-                    isDisabled={false}
-                    isClearable
-                    isSearchable
-                    isMulti
-                    menuPosition="fixed"
-                    name="UserServiceIDs"
-                    value={values.UserServiceIDs}
-                    onChange={(option) =>
-                      setFieldValue("UserServiceIDs", option)
-                    }
-                    placeholder="Chọn nhân viên"
-                    components={{
-                      Option: CustomOptionStaff,
-                    }}
-                    noOptionsMessage={({ inputValue }) =>
-                      !inputValue
-                        ? "Không có nhân viên"
-                        : "Không tìm thấy nhân viên"
-                    }
-                  />
-                  <SelectServiceBed
-                    StockID={values.StockID}
-                    classWrap="mt-2"
-                    className={`select-control ${
-                      errors.TreatmentJson && touched.TreatmentJson
-                        ? "is-invalid solid-invalid"
-                        : ""
-                    }`}
-                    classNamePrefix="select"
-                    isClearable
-                    isSearchable
-                    noOptionsMessage={({ inputValue }) =>
-                      !inputValue ? "Không có giường" : "Không tìm thấy giường"
-                    }
-                    value={values.TreatmentJson}
-                    onChange={(option) =>
-                      setFieldValue("TreatmentJson", option)
-                    }
-                    placeholder="Chọn giường"
-                  />
-                  {window?.top?.GlobalConfig?.APP?.SL_khach && (
-                    <Select
-                      isClearable
-                      classNamePrefix="select"
-                      className="mt-2 select-control"
-                      options={Array(10)
-                        .fill()
-                        .map((_, x) => ({
-                          label: x + 1 + " khách",
-                          value: x + 1,
-                        }))}
-                      placeholder="Chọn số khách"
-                      value={values.AmountPeople}
-                      onChange={(value) => setFieldValue("AmountPeople", value)}
-                      blurInputOnSelect={true}
-                      noOptionsMessage={() => "Không có dữ liệu."}
-                      menuPortalTarget={document.body}
+                {!isMultipleMembers && (
+                  <div className="px-6 pt-3 form-group form-group-ezs border-top">
+                    <label className="mb-1">Dịch vụ</label>
+                    <AsyncPaginate
+                      key={`${
+                        values.MemberID && values.MemberID.value
+                          ? values.MemberID.value
+                          : "No-Member"
+                      }-${values.StockID}`}
                       menuPosition="fixed"
-                      styles={{
-                        menuPortal: (base) => ({
-                          ...base,
-                          zIndex: 9999,
-                        }),
-                      }}
+                      isMulti
+                      className={`select-control ${
+                        errors.RootIdS && touched.RootIdS
+                          ? "is-invalid solid-invalid"
+                          : ""
+                      }`}
+                      classNamePrefix="select"
+                      isLoading={false}
+                      isDisabled={false}
+                      isClearable
+                      isSearchable
+                      value={values.RootIdS}
+                      onChange={(option) => setFieldValue("RootIdS", option)}
+                      name="RootIdS"
+                      placeholder="Chọn dịch vụ"
+                      cacheOptions
+                      loadOptions={(v) =>
+                        loadOptionsServices(v, values.StockID, values.MemberID)
+                      }
+                      //defaultOptions
+                      noOptionsMessage={({ inputValue }) =>
+                        !inputValue
+                          ? "Không có dịch vụ"
+                          : "Không tìm thấy dịch vụ"
+                      }
+                      components={{ Option: ServiceOptionColor }}
                     />
-                  )}
+                    {window?.top?.GlobalConfig?.APP?.Booking?.AtHome && (
+                      <div className="mt-3 d-flex align-items-center justify-content-between">
+                        <label className="mr-3">Sử dụng dịch vụ tại nhà</label>
+                        <span className="switch switch-sm switch-icon">
+                          <label>
+                            <input
+                              type="checkbox"
+                              name="AtHome"
+                              onChange={(evt) =>
+                                setFieldValue("AtHome", evt.target.checked)
+                              }
+                              onBlur={handleBlur}
+                              checked={values.AtHome}
+                            />
+                            <span />
+                          </label>
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
 
+                {isMultipleMembers && (
+                  <div className="px-6 py-4 border-top">
+                    <FieldArray
+                      name="MultipleMembers"
+                      render={(arrayHelpers) => (
+                        <div>
+                          {values.MultipleMembers &&
+                            values.MultipleMembers.length > 0 && (
+                              <div className="mb-3">
+                                {values.MultipleMembers.map((item, index) => (
+                                  <div
+                                    className="flex flex-col gap-2 border-b pb-4 mb-3 last:!pb-0 last:!mb-0 last:!border-0"
+                                    key={index}
+                                  >
+                                    <div className="flex items-center justify-between">
+                                      <div className="flex gap-2">
+                                        <div className="text-[#0d9488] bg-[#f0fdfa] text-[12px] font-semibold px-2 rounded py-px">
+                                          Khách hàng {item.Index + 1}
+                                        </div>
+                                        <div
+                                          className="w-[22px] h-[22px] flex items-center justify-center bg-[#E1F0FF] text-primary rounded-full cursor-pointer"
+                                          onClick={() => {
+                                            arrayHelpers.insert(index + 1, {
+                                              Index: item.Index,
+                                              UserServiceIDs: null,
+                                              RootIdS: null,
+                                              Room: item.Room,
+                                            });
+                                          }}
+                                        >
+                                          <svg
+                                            xmlns="http://www.w3.org/2000/svg"
+                                            viewBox="0 0 24 24"
+                                            fill="currentColor"
+                                            className="w-4"
+                                          >
+                                            <path
+                                              fillRule="evenodd"
+                                              d="M12 3.75a.75.75 0 0 1 .75.75v6.75h6.75a.75.75 0 0 1 0 1.5h-6.75v6.75a.75.75 0 0 1-1.5 0v-6.75H4.5a.75.75 0 0 1 0-1.5h6.75V4.5a.75.75 0 0 1 .75-.75Z"
+                                              clipRule="evenodd"
+                                            />
+                                          </svg>
+                                        </div>
+                                      </div>
+                                      <div
+                                        className="cursor-pointer"
+                                        onClick={() => {
+                                          const removedIndex =
+                                            item?.Index ?? index;
+                                          const nextMembers = values.MultipleMembers.filter(
+                                            (_, memberIndex) =>
+                                              memberIndex !== index,
+                                          ).map((member) => ({
+                                            ...member,
+                                            Index:
+                                              (member?.Index ?? 0) >
+                                              removedIndex
+                                                ? member.Index - 1
+                                                : member.Index,
+                                          }));
+
+                                          setFieldValue(
+                                            "MultipleMembers",
+                                            nextMembers,
+                                          );
+                                        }}
+                                      >
+                                        <svg
+                                          xmlns="http://www.w3.org/2000/svg"
+                                          fill="none"
+                                          viewBox="0 0 24 24"
+                                          strokeWidth={2}
+                                          stroke="currentColor"
+                                          className="w-[18px] text-danger"
+                                        >
+                                          <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
+                                          />
+                                        </svg>
+                                      </div>
+                                    </div>
+                                    <AsyncPaginate
+                                      key={`${
+                                        values.MemberID && values.MemberID.value
+                                          ? values.MemberID.value
+                                          : "No-Member"
+                                      }-${values.StockID}`}
+                                      menuPosition="fixed"
+                                      //isMulti
+                                      className={`select-control`}
+                                      classNamePrefix="select"
+                                      isLoading={false}
+                                      isDisabled={false}
+                                      isClearable
+                                      isSearchable
+                                      debounceTimeout={500}
+                                      value={item.RootIdS}
+                                      onChange={(option) =>
+                                        setFieldValue(
+                                          `MultipleMembers[${index}].RootIdS`,
+                                          option,
+                                        )
+                                      }
+                                      name="MultipleMembers.RootIdS"
+                                      placeholder="Chọn dịch vụ"
+                                      cacheOptions
+                                      loadOptions={(v) =>
+                                        loadOptionsServices(
+                                          v,
+                                          values.StockID,
+                                          values.MemberID,
+                                        )
+                                      }
+                                      noOptionsMessage={({ inputValue }) =>
+                                        !inputValue
+                                          ? "Không có dịch vụ"
+                                          : "Không tìm thấy dịch vụ"
+                                      }
+                                      components={{
+                                        Option: ServiceOptionColor,
+                                      }}
+                                    />
+                                    <SelectStaffsService
+                                      MemberID={values.MemberID?.value || ""}
+                                      className={`select-control ${
+                                        errors.UserServiceIDs &&
+                                        touched.UserServiceIDs
+                                          ? "is-invalid solid-invalid"
+                                          : ""
+                                      }`}
+                                      classNamePrefix="select"
+                                      isLoading={false}
+                                      isDisabled={false}
+                                      isClearable
+                                      isSearchable
+                                      isMulti
+                                      menuPosition="fixed"
+                                      name="MultipleMembers.UserServiceIDs"
+                                      value={item.UserServiceIDs}
+                                      onChange={(option) =>
+                                        setFieldValue(
+                                          `MultipleMembers[${index}].UserServiceIDs`,
+                                          option,
+                                        )
+                                      }
+                                      placeholder="Chọn nhân viên"
+                                      components={{
+                                        Option: CustomOptionStaff,
+                                      }}
+                                      noOptionsMessage={({ inputValue }) =>
+                                        !inputValue
+                                          ? "Không có nhân viên"
+                                          : "Không tìm thấy nhân viên"
+                                      }
+                                    />
+                                    <SelectServiceBed
+                                      StockID={values.StockID}
+                                      className={`select-control`}
+                                      classNamePrefix="select"
+                                      isClearable
+                                      isSearchable
+                                      noOptionsMessage={({ inputValue }) =>
+                                        !inputValue
+                                          ? "Không có giường"
+                                          : "Không tìm thấy giường"
+                                      }
+                                      value={item.Room}
+                                      onChange={(option) =>
+                                        setFieldValue(
+                                          `MultipleMembers[${index}].Room`,
+                                          option,
+                                        )
+                                      }
+                                      placeholder="Chọn giường"
+                                    />
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
+                          <div>
+                            <button
+                              className="px-2.5 py-2 text-[#64748b] rounded w-full uppercase font-semibold text-[12px] flex items-center justify-center gap-1"
+                              style={{
+                                border: "1px dashed #e2e8f0",
+                                background: "rgb(248 250 252 / 20%)",
+                              }}
+                              type="button"
+                              onClick={() => {
+                                const nextIndex =
+                                  values.MultipleMembers.reduce(
+                                    (maxIndex, item) =>
+                                      Math.max(maxIndex, item?.Index ?? -1),
+                                    -1,
+                                  ) + 1;
+
+                                arrayHelpers.push({
+                                  Index: nextIndex,
+                                  UserServiceIDs: null,
+                                  RootIdS: null,
+                                  Room: null,
+                                });
+                              }}
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                strokeWidth="1.5"
+                                stroke="currentColor"
+                                className="w-4"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  d="M12 4.5v15m7.5-7.5h-15"
+                                />
+                              </svg>
+                              Thêm khách hàng
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    />
+                  </div>
+                )}
+
+                <div className="px-6 pt-3 form-group form-group-ezs border-top">
+                  {!isMultipleMembers && (
+                    <>
+                      <label className="mb-1">Nhân viên thực hiện</label>
+                      <SelectStaffsService
+                        className={`select-control ${
+                          errors.UserServiceIDs && touched.UserServiceIDs
+                            ? "is-invalid solid-invalid"
+                            : ""
+                        }`}
+                        classNamePrefix="select"
+                        isLoading={false}
+                        isDisabled={false}
+                        isClearable
+                        isSearchable
+                        isMulti
+                        menuPosition="fixed"
+                        name="UserServiceIDs"
+                        value={values.UserServiceIDs}
+                        onChange={(option) =>
+                          setFieldValue("UserServiceIDs", option)
+                        }
+                        placeholder="Chọn nhân viên"
+                        components={{
+                          Option: CustomOptionStaff,
+                        }}
+                        noOptionsMessage={({ inputValue }) =>
+                          !inputValue
+                            ? "Không có nhân viên"
+                            : "Không tìm thấy nhân viên"
+                        }
+                      />
+                      <SelectServiceBed
+                        StockID={values.StockID}
+                        classWrap="mt-2"
+                        className={`select-control ${
+                          errors.TreatmentJson && touched.TreatmentJson
+                            ? "is-invalid solid-invalid"
+                            : ""
+                        }`}
+                        classNamePrefix="select"
+                        isClearable
+                        isSearchable
+                        noOptionsMessage={({ inputValue }) =>
+                          !inputValue
+                            ? "Không có giường"
+                            : "Không tìm thấy giường"
+                        }
+                        value={values.TreatmentJson}
+                        onChange={(option) =>
+                          setFieldValue("TreatmentJson", option)
+                        }
+                        placeholder="Chọn giường"
+                      />
+                      {window?.top?.GlobalConfig?.APP?.SL_khach && (
+                        <Select
+                          isClearable
+                          classNamePrefix="select"
+                          className="mt-2 select-control"
+                          options={Array(10)
+                            .fill()
+                            .map((_, x) => ({
+                              label: x + 1 + " khách",
+                              value: x + 1,
+                            }))}
+                          placeholder="Chọn số khách"
+                          value={values.AmountPeople}
+                          onChange={(value) =>
+                            setFieldValue("AmountPeople", value)
+                          }
+                          blurInputOnSelect={true}
+                          noOptionsMessage={() => "Không có dữ liệu."}
+                          menuPortalTarget={document.body}
+                          menuPosition="fixed"
+                          styles={{
+                            menuPortal: (base) => ({
+                              ...base,
+                              zIndex: 9999,
+                            }),
+                          }}
+                        />
+                      )}
+                    </>
+                  )}
                   <AsyncPaginate
                     debounceTimeout={500}
                     isMulti
