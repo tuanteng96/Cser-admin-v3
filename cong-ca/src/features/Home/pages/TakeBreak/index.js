@@ -234,12 +234,17 @@ function TakeBreakPage(props) {
   const updateMutation = useMutation({
     mutationFn: async body => {
       let rs = await worksheetApi.deleteWorkOff(body)
+      await refetch()
       return rs
     }
   })
 
   const deleteMutation = useMutation({
-    mutationFn: body => worksheetApi.deleteWorkOff(body)
+    mutationFn: async body => {
+      let rs = await worksheetApi.deleteWorkOff(body)
+      await refetch()
+      return rs
+    }
   })
 
   const onDelete = ({ ID }) => {
@@ -259,7 +264,7 @@ function TakeBreakPage(props) {
             { delete: [ID] },
             {
               onSettled: () => {
-                refetch().then(() => resolve())
+                resolve()
               }
             }
           )
@@ -286,7 +291,8 @@ function TakeBreakPage(props) {
             'YYYY-MM-DD HH:mm'
           )
         : moment().format('YYYY-MM-DD HH:mm'),
-      Status: 'DA_DUYET'
+      Status: 'DA_DUYET',
+      Type: values.Type
     }
     Swal.fire({
       title: 'Xác nhận duyệt lịch nghỉ này',
@@ -298,21 +304,113 @@ function TakeBreakPage(props) {
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#3085d6',
+      denyButtonColor: '#3085d6',
       cancelButtonColor: '#d33',
-      confirmButtonText: 'Duyệt nghỉ',
+      confirmButtonText: 'Duyệt nghỉ thường',
+      denyButtonText: 'Duyệt nghỉ phép',
       cancelButtonText: 'Hủy',
       showLoaderOnConfirm: true,
-      preConfirm: login =>
+      showDenyButton: true,
+      preDeny: () =>
         new Promise((resolve, reject) => {
+          //Duyệt nghỉ phép
+          newValues.Type = 1
+          if (window?.top?.GlobalConfig?.Admin?.duyet_nghi_phep_co_cong) {
+            Swal.fire({
+              title: 'Nhập số công',
+              input: 'number',
+              inputAttributes: { autocapitalize: 'off' },
+              showCancelButton: true,
+              confirmButtonText: 'Thực hiện',
+              cancelButtonText: 'Đóng',
+              showLoaderOnConfirm: true,
+              confirmButtonColor: '#3085d6',
+              preConfirm: async val => {
+                if (!val || Number(val) <= 0) {
+                  return Swal.showValidationMessage(
+                    `Vui lòng nhập số công nghỉ phép.`
+                  )
+                }
+
+                const dataCheckInOut = {
+                  edit: [
+                    {
+                      CheckIn: moment(values.From)
+                        .set({
+                          hour: 0,
+                          minute: 0,
+                          second: 0,
+                          millisecond: 0
+                        })
+                        .format('YYYY-MM-DD HH:mm'),
+                      CheckOut: moment(values.From)
+                        .set({
+                          hour: 0,
+                          minute: 0,
+                          second: 0,
+                          millisecond: 0
+                        })
+                        .format('YYYY-MM-DD HH:mm'),
+                      UserID: values?.UserID || '',
+                      StockID: values?.User?.StockID || values?.StockID || 0,
+                      Info: {
+                        WorkToday: {
+                          Value: val
+                        },
+                        Note: `Nghỉ phép từ ngày ${moment(values.From).format(
+                          'HH:mm DD-MM-YYYY'
+                        )} đến ngày ${moment(values.From).format(
+                          'HH:mm DD-MM-YYYY'
+                        )}`
+                      }
+                    }
+                  ]
+                }
+                let work = worksheetApi.checkinWorkSheet(dataCheckInOut)
+                let update = await worksheetApi.deleteWorkOff({
+                  edit: [newValues]
+                })
+
+                await refetch()
+                return {
+                  work,
+                  update
+                }
+              },
+              allowOutsideClick: () => !Swal.isLoading()
+            }).then(result => {
+              if (result.isConfirmed) {
+                window.top.toastr &&
+                  window.top.toastr.success('Duyệt thành công', {
+                    timeOut: 1500
+                  })
+              }
+            })
+          } else {
+            updateMutation.mutate(
+              { edit: [newValues] },
+              {
+                onSettled: () => {
+                  resolve()
+                }
+              }
+            )
+          }
+        }),
+      preConfirm: () => {
+        //Duyệt nghỉ thường
+        newValues.Type = 0
+        return new Promise((resolve, reject) => {
           updateMutation.mutate(
             { edit: [newValues] },
             {
               onSettled: () => {
-                refetch().then(() => resolve())
+                resolve()
               }
             }
           )
         })
+      }
     }).then(result => {
       if (result.isConfirmed) {
         window.top.toastr &&

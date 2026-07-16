@@ -22,6 +22,17 @@ let Options = [
   }
 ]
 
+let OptionsType = [
+  {
+    label: 'Nghỉ thường',
+    value: 0
+  },
+  {
+    label: 'Nghỉ phép',
+    value: 1
+  }
+]
+
 const CreateSchema = yup
   .object({
     UserID: yup.object().nullable().required('Vui lòng chọn nhân viên.')
@@ -53,7 +64,8 @@ function PickerTakeBreak({ children, item }) {
       .toDate(),
     UserID: '',
     Desc: '',
-    Status: 'CHO_DUYET'
+    Status: 'CHO_DUYET',
+    Type: OptionsType[0].value
   })
 
   useEffect(() => {
@@ -123,7 +135,8 @@ function PickerTakeBreak({ children, item }) {
             'YYYY-MM-DD HH:mm'
           )
         : moment().format('YYYY-MM-DD HH:mm'),
-      Status: values.Status
+      Status: values.Status,
+      Type: values?.Type || 0
     }
     updateMutation.mutate(
       {
@@ -191,7 +204,7 @@ function PickerTakeBreak({ children, item }) {
                   </Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
-                  <div className="form-group mb-20px">
+                  <div className="form-group mb-15px">
                     <label className="font-label text-muted mb-5px">
                       Nhân viên
                     </label>
@@ -212,7 +225,7 @@ function PickerTakeBreak({ children, item }) {
                       adv={true}
                     />
                   </div>
-                  <div className="form-group mb-20px">
+                  <div className="form-group mb-15px">
                     <label className="font-label text-muted mb-5px">
                       Thời gian bắt đầu
                     </label>
@@ -238,7 +251,7 @@ function PickerTakeBreak({ children, item }) {
                       //filterTime={filterPassedTime}
                     />
                   </div>
-                  <div className="form-group mb-20px">
+                  <div className="form-group mb-15px">
                     <label className="font-label text-muted mb-5px">
                       Thời gian kết thúc
                     </label>
@@ -262,7 +275,34 @@ function PickerTakeBreak({ children, item }) {
                       //filterTime={filterPassedTime}
                     />
                   </div>
-                  <div className="form-group mb-20px">
+                  <div className="form-group mb-15px">
+                    <label className="font-label text-muted mb-5px">
+                      Loại nghỉ
+                    </label>
+                    <Select
+                      placeholder="Chọn loại"
+                      classNamePrefix="select"
+                      noOptionsMessage={({ inputValue }) => 'Không có dữ liệu'}
+                      options={OptionsType}
+                      className={clsx(
+                        'select-control',
+                        errors.Type &&
+                          touched.Type &&
+                          'is-invalid solid-invalid'
+                      )}
+                      menuPosition="fixed"
+                      name="Type"
+                      onChange={otp => {
+                        setFieldValue(
+                          'Type',
+                          otp?.value !== '' ? otp?.value : '',
+                          false
+                        )
+                      }}
+                      value={OptionsType.filter(x => x.value === values.Type)}
+                    />
+                  </div>
+                  <div className="form-group mb-15px">
                     <label className="font-label text-muted mb-5px">
                       Trạng thái
                     </label>
