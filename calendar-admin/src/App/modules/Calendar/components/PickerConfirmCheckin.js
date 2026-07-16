@@ -108,10 +108,40 @@ const PickerConfirmCheckin = forwardRef(
             }));
         }
 
+        let RootsMinutes = await CalendarCrud.getRootsMinutes();
+
+        let newMultipleMembers = defaultValues?.MultipleMembers
+          ? defaultValues?.MultipleMembers.map((x) => {
+              let obj = { ...x, BookDate: defaultValues.BookDate };
+              if (obj?.RootIdS?.value) {
+                let Root = RootsMinutes.find(
+                  (k) => k.ID === obj?.RootIdS?.value,
+                );
+                obj["RootMinutes"] = Root?.ServiceMinutes || 60;
+              }
+              return obj;
+            })
+          : [];
+
+        const groups = newMultipleMembers.reduce((acc, item) => {
+          (acc[item.Index] ||= []).push(item);
+          return acc;
+        }, {});
+
+        Object.values(groups).forEach((group) => {
+          for (let i = 1; i < group.length; i++) {
+            const prev = group[i - 1];
+
+            group[i].BookDate = moment(prev.BookDate)
+              .add(prev.RootMinutes, "minutes")
+              .format("YYYY-MM-DDTHH:mm:ss");
+          }
+        });
+
         let data = {
           WantedToBuy: [],
           Services: [],
-          MultipleMembers: defaultValues?.MultipleMembers,
+          MultipleMembers: newMultipleMembers,
         };
 
         if (UseRoots.RootIdS && UseRoots.RootIdS.length > 0) {
@@ -476,14 +506,15 @@ const PickerConfirmCheckin = forwardRef(
                 var od = sh.Order; // đơn hàng vừa mua
                 var ois = od.OrderItems;
                 console.log("order", ois);
-                var arg = defaultValues.MultipleMembers
-                  ? defaultValues.MultipleMembers.map((x) => ({
+                var arg = v.MultipleMembers
+                  ? v.MultipleMembers.map((x) => ({
                       ...x,
                       RootId: x.RootIdS,
                     })).map((x) => ({
                       eq: {
                         RootTitle: x?.RootId?.label,
                       },
+                      BookDate: moment(x.BookDate).format("YYYY-MM-DD HH:mm"),
                       status: "doing",
                       users: x.UserServiceIDs
                         ? x.UserServiceIDs.map((k) => ({
