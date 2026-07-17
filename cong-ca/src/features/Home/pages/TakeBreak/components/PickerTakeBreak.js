@@ -78,11 +78,12 @@ function PickerTakeBreak({ children, item }) {
           From: item.From,
           To: item.To,
           UserID: {
-            label: item?.User?.UserName,
+            label: item?.User?.FullName,
             value: item?.UserID
           },
           Desc: item.Desc,
-          Status: item?.Status || 'CHO_DUYET'
+          Status: item?.Status || 'CHO_DUYET',
+          Type: item?.Type || 0
         }))
       } else {
         let DateStart = null

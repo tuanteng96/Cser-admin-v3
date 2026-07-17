@@ -176,6 +176,14 @@ function TakeBreakPage(props) {
           moment(rowData.To).format('HH:mm DD-MM-YYYY')
       },
       {
+        width: 250,
+        title: 'Loại nghỉ',
+        key: 'Type',
+        sortable: false,
+        cellRenderer: ({ rowData }) =>
+          rowData?.Type === 1 ? 'Nghỉ phép' : 'Nghỉ thường'
+      },
+      {
         width: 350,
         title: 'Lý do',
         key: 'Desc',
@@ -299,7 +307,7 @@ function TakeBreakPage(props) {
       text: `Bạn đang muốn thực hiện duyệt lịch nghỉ của nhân viên ${
         values?.User?.FullName
       } từ ${moment(values.From).format('HH:mm DD-MM-YYYY')} đến ${moment(
-        values.From
+        values.To
       ).format('HH:mm DD-MM-YYYY')} ?`,
       icon: 'warning',
       showCancelButton: true,
@@ -359,7 +367,7 @@ function TakeBreakPage(props) {
                         },
                         Note: `Nghỉ phép từ ngày ${moment(values.From).format(
                           'HH:mm DD-MM-YYYY'
-                        )} đến ngày ${moment(values.From).format(
+                        )} đến ngày ${moment(values.To).format(
                           'HH:mm DD-MM-YYYY'
                         )}`
                       }
