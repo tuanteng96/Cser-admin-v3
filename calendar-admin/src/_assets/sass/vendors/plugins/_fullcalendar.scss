@@ -776,7 +776,7 @@
             overflow: hidden;
             @include border-radius($border-radius);
             .fc-content {
-                padding: 0.55rem 0.55rem 0.55rem 0.55rem;
+                padding: 0.25rem 0.25rem 0.25rem 0.25rem;
                 width: 100%;
                 // &:before {
                 //     display: block;
@@ -985,7 +985,7 @@
             text-decoration: underline;
         }
         .fc-timegrid-event-harness {
-            min-height: 56px;
+            //min-height: 56px;
             overflow: hidden;
         }
         .fc-timegrid-more-link {

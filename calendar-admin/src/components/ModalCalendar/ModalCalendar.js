@@ -334,6 +334,7 @@ function ModalCalendar({
 
   useEffect(() => {
     if (show) {
+      
       if (initialValue.ID) {
         let newDesc = initialValue.Desc;
         let AmountPeople = {

@@ -29,7 +29,7 @@ function AuthInit({ isConfig, children }) {
         window.Info = {
           AllGroups: [
             {
-              StockID: 12702,
+              StockID: 12708,
               Users: [
                 {
                   ID: 11407,
@@ -62,7 +62,7 @@ function AuthInit({ isConfig, children }) {
               ParentID: 0,
             },
             {
-              ID: 12702,
+              ID: 12708,
               Title: "Cser Hà Nội",
             },
             {
@@ -84,7 +84,7 @@ function AuthInit({ isConfig, children }) {
           ],
           StockRights: [
             {
-              ID: 12702,
+              ID: 12708,
               Title: "Cser Hà Nội",
             },
             {
@@ -104,7 +104,7 @@ function AuthInit({ isConfig, children }) {
               Title: "Cơ sở B",
             },
           ],
-          CrStockID: 12702, //8975
+          CrStockID: 12708, //8975
           rightsSum: {
             pos: {
               hasRight: true,
@@ -210,7 +210,7 @@ function AuthInit({ isConfig, children }) {
                         text: "Pos quản lý",
                         stocksList: [
                           {
-                            ID: 12702,
+                            ID: 12708,
                             Title: "Cser Hà Nội",
                           },
                           {

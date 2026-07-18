@@ -2074,8 +2074,14 @@ function CalendarPage(props) {
         StatusBook: filters?.StatusBook ? filters?.StatusBook.value : "",
         StatusAtHome: filters?.StatusAtHome ? filters?.StatusAtHome.value : "",
         Tags: filters?.Tags ? filters?.Tags.map((x) => x.value).toString() : "",
-        isMultipleMembersBook:
-          topCalendar?.type?.value === "listWeek" ? "0" : "",
+        isMultipleMembersBook: [
+          "dayGridMonth",
+          "timeGridWeek",
+          "timeGridDay",
+          "listWeek",
+        ].includes(topCalendar?.type?.value)
+          ? "0"
+          : "",
       };
       let data = await CalendarCrud.getBooking(newFilters);
       let dataOffline = [];
