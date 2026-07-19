@@ -2219,11 +2219,28 @@ function TimekeepingHome(props) {
     resetForm({ list: result })
   }
 
+  const normalizeBSSID = value =>
+    value
+      ?.toLowerCase()
+      .split(':')
+      .map(part => part.padStart(2, '0'))
+      .join(':')
+
   const rowClassName = ({ rowData }) => {
     return (
       (rowData.Dates.some(x => x?.WorkTrack?.Info?.WorkToday?.isOff) &&
         '!bg-[#ffe2e5]') ||
-      (rowData.Dates.some(x => x?.WorkTrack?.Info?.WarningWifi) &&
+      (rowData.Dates.some(
+        x =>
+          (x?.WorkTrack?.Info?.BSSID &&
+            x?.WorkTrack?.Info?.WifiInfo?.WifiID &&
+            normalizeBSSID(x?.WorkTrack?.Info?.BSSID) !==
+              normalizeBSSID(x?.WorkTrack?.Info?.WifiInfo?.WifiID)) ||
+          (x?.WorkTrack?.Info?.CheckOut?.BSSID &&
+            x?.WorkTrack?.Info?.CheckOut?.WifiInfo?.WifiID &&
+            normalizeBSSID(x?.WorkTrack?.Info?.CheckOut?.BSSID) !==
+              normalizeBSSID(x?.WorkTrack?.Info?.CheckOut?.WifiInfo?.WifiID))
+      ) &&
         '!bg-[#FFF4DE]')
     )
   }

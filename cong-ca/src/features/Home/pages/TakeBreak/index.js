@@ -184,6 +184,21 @@ function TakeBreakPage(props) {
           rowData?.Type === 1 ? 'Nghỉ phép' : 'Nghỉ thường'
       },
       {
+        width: 250,
+        title: 'Trạng thái',
+        key: 'Status',
+        sortable: false,
+        cellRenderer: ({ rowData }) => {
+          if (!rowData?.Status || rowData?.Status === 'CHO_DUYET') {
+            return <div className="text-warning">Chờ duyệt</div>
+          }
+          if (rowData?.Status === 'TU_CHOI') {
+            return <div className="text-danger">Từ chối</div>
+          }
+          return <div className="text-success">Đã duyệt</div>
+        }
+      },
+      {
         width: 350,
         title: 'Lý do',
         key: 'Desc',
@@ -197,7 +212,7 @@ function TakeBreakPage(props) {
         sortable: false,
         cellRenderer: ({ rowData }) => (
           <div className="flex w-full justify-content-center gap-1.5">
-            {rowData.Status !== 'DA_DUYET' && (
+            {rowData.Status !== 'DA_DUYET' && rowData.Status !== 'TU_CHOI' && (
               <button
                 onClick={() => onFinish(rowData)}
                 type="button"
@@ -314,100 +329,25 @@ function TakeBreakPage(props) {
       confirmButtonColor: '#3085d6',
       denyButtonColor: '#3085d6',
       cancelButtonColor: '#d33',
-      confirmButtonText: 'Duyệt nghỉ thường',
-      denyButtonText: 'Duyệt nghỉ phép',
-      cancelButtonText: 'Hủy',
+      confirmButtonText: 'Duyệt lịch nghỉ',
+      denyButtonText: 'Từ chối',
+      cancelButtonText: 'Đóng',
       showLoaderOnConfirm: true,
       showDenyButton: true,
       preDeny: () =>
         new Promise((resolve, reject) => {
-          //Duyệt nghỉ phép
-          newValues.Type = 1
-          if (window?.top?.GlobalConfig?.Admin?.duyet_nghi_phep_co_cong) {
-            Swal.fire({
-              title: 'Nhập số công',
-              input: 'number',
-              inputAttributes: { autocapitalize: 'off' },
-              showCancelButton: true,
-              confirmButtonText: 'Thực hiện',
-              cancelButtonText: 'Đóng',
-              showLoaderOnConfirm: true,
-              confirmButtonColor: '#3085d6',
-              preConfirm: async val => {
-                if (!val || Number(val) <= 0) {
-                  return Swal.showValidationMessage(
-                    `Vui lòng nhập số công nghỉ phép.`
-                  )
-                }
-
-                const dataCheckInOut = {
-                  edit: [
-                    {
-                      CheckIn: moment(values.From)
-                        .set({
-                          hour: 0,
-                          minute: 0,
-                          second: 0,
-                          millisecond: 0
-                        })
-                        .format('YYYY-MM-DD HH:mm'),
-                      CheckOut: moment(values.From)
-                        .set({
-                          hour: 0,
-                          minute: 0,
-                          second: 0,
-                          millisecond: 0
-                        })
-                        .format('YYYY-MM-DD HH:mm'),
-                      UserID: values?.UserID || '',
-                      StockID: values?.User?.StockID || values?.StockID || 0,
-                      Info: {
-                        WorkToday: {
-                          Value: val
-                        },
-                        Note: `Nghỉ phép từ ngày ${moment(values.From).format(
-                          'HH:mm DD-MM-YYYY'
-                        )} đến ngày ${moment(values.To).format(
-                          'HH:mm DD-MM-YYYY'
-                        )}`
-                      }
-                    }
-                  ]
-                }
-                let work = worksheetApi.checkinWorkSheet(dataCheckInOut)
-                let update = await worksheetApi.deleteWorkOff({
-                  edit: [newValues]
-                })
-
-                await refetch()
-                return {
-                  work,
-                  update
-                }
-              },
-              allowOutsideClick: () => !Swal.isLoading()
-            }).then(result => {
-              if (result.isConfirmed) {
-                window.top.toastr &&
-                  window.top.toastr.success('Duyệt thành công', {
-                    timeOut: 1500
-                  })
+          newValues.Status = 'TU_CHOI'
+          updateMutation.mutate(
+            { edit: [newValues] },
+            {
+              onSettled: () => {
+                resolve()
               }
-            })
-          } else {
-            updateMutation.mutate(
-              { edit: [newValues] },
-              {
-                onSettled: () => {
-                  resolve()
-                }
-              }
-            )
-          }
+            }
+          )
         }),
       preConfirm: () => {
-        //Duyệt nghỉ thường
-        newValues.Type = 0
+        newValues.Status = 'DA_DUYET'
         return new Promise((resolve, reject) => {
           updateMutation.mutate(
             { edit: [newValues] },
@@ -422,7 +362,7 @@ function TakeBreakPage(props) {
     }).then(result => {
       if (result.isConfirmed) {
         window.top.toastr &&
-          window.top.toastr.success('Duyệt thành công', {
+          window.top.toastr.success('Cập nhật thành công', {
             timeOut: 1500
           })
       }

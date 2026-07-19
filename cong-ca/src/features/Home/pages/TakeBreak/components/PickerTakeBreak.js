@@ -19,6 +19,10 @@ let Options = [
   {
     label: 'Đã duyệt',
     value: 'DA_DUYET'
+  },
+  {
+    label: 'Từ chối',
+    value: 'TU_CHOI'
   }
 ]
 
