@@ -508,7 +508,13 @@ function TakeBreakPage(props) {
               components={{ TableCell, TableHeaderCell }}
               rowHeight={60}
               rowClassName={({ rowData }) => {
-                return rowData?.Status !== 'DA_DUYET' ? '!bg-[#fffae0]' : ''
+                if (rowData?.Status === 'TU_CHOI') {
+                  return '!bg-[#f9c6cc]'
+                }
+                if (!rowData?.Status || rowData?.Status === 'CHO_DUYET') {
+                  return '!bg-[#fffae0]'
+                }
+                return ''
               }}
               rowKey="ID"
               width={width}
