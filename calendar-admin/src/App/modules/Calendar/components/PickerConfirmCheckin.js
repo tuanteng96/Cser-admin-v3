@@ -487,11 +487,6 @@ const PickerConfirmCheckin = forwardRef(
               booking: objBooking,
               action: "ADD_EDIT",
             });
-
-          toast.success(getTextToast(values.Status), {
-            position: toast.POSITION.TOP_RIGHT,
-            autoClose: 1500,
-          });
           if (window.top?.appPOS && window.top?.appPOS?.orders) {
             let newWantedToBuy = v.WantedToBuy
               ? v.WantedToBuy.map((x) => ({
@@ -533,15 +528,31 @@ const PickerConfirmCheckin = forwardRef(
 
                 sh.setStatus(arg);
 
+                toast.success(getTextToast(values.Status), {
+                  position: toast.POSITION.TOP_RIGHT,
+                  autoClose: 1500,
+                });
+
                 window.top.location.href = `/admin/?mdl=store&act=sell#mp:${objBooking.MemberID}`;
                 setIsCheckIn(false);
                 onHideModal();
                 onHide();
               })
               .catch((e) => {
+                toast.error(e || `Lưu lịch không thành công!`, {
+                  position: toast.POSITION.TOP_RIGHT,
+                  autoClose: 3500,
+                });
+                setIsCheckIn(false);
                 console.log(e);
+                return;
               });
           } else {
+            toast.success(getTextToast(values.Status), {
+              position: toast.POSITION.TOP_RIGHT,
+              autoClose: 1500,
+            });
+
             window.top.location.href = `/admin/?mdl=store&act=sell#mp:${objBooking.MemberID}`;
             setIsCheckIn(false);
             onHideModal();
@@ -1537,7 +1548,7 @@ const PickerConfirmCheckin = forwardRef(
                         ) : (
                           <>
                             <button
-                              className="btn btn-primary"
+                              className="btn btn-primary !flex items-center justify-center gap-2"
                               type="button"
                               onClick={() => {
                                 submitForm();
@@ -1574,7 +1585,7 @@ const PickerConfirmCheckin = forwardRef(
                               Khách đến - Mua/tích thẻ
                             </button>
                             <button
-                              className="ml-2 btn btn-primary"
+                              className="ml-2 btn btn-primary !flex items-center justify-center gap-2"
                               type="button"
                               onClick={() => {
                                 onCheckIn();
