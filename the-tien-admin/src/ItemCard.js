@@ -721,7 +721,7 @@ export default function ItemCard({ item, onRefetch, index }) {
                               {formatVND(sub.gia_tri)}
                             </h3>
                             <div className="font-normal leading-5 text-gray-500">
-                              {sub.san_pham}
+                              #{sub.id_don_hang} - {sub.san_pham}
                             </div>
                           </li>
                         ))}
@@ -963,7 +963,7 @@ export default function ItemCard({ item, onRefetch, index }) {
                               {formatVND(sub.gia_tri)}
                             </h3>
                             <div className="font-normal leading-5 text-gray-500">
-                              {sub.san_pham}
+                              #{sub.id_don_hang} - {sub.san_pham}
                             </div>
                           </li>
                         ))}
