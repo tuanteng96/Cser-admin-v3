@@ -985,7 +985,7 @@
             text-decoration: underline;
         }
         .fc-timegrid-event-harness {
-            //min-height: 56px;
+            min-height: var(--fc-timegrid-event-slot-height, 56px);;
             overflow: hidden;
         }
         .fc-timegrid-more-link {

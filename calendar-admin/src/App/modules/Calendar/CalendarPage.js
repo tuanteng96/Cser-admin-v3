@@ -2461,6 +2461,10 @@ function CalendarPage(props) {
       style={{
         "--fc-timegrid-slot-height":
           window.GlobalConfig?.Admin?.PosCalendarSlotHeight || "40px",
+        "--fc-timegrid-event-slot-height": window.GlobalConfig?.Admin
+          ?.isMultipleMembersBook
+          ? "auto"
+          : "56px",
       }}
     >
       <div className="px-0 container-fluid h-100">
