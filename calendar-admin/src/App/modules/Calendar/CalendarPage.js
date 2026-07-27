@@ -241,8 +241,7 @@ function CalendarPage(props) {
       : [],
   }));
 
-  let isMultipleMembers =
-    window?.top?.GlobalConfig?.Admin?.isMultipleMembersBook;
+  let isMultipleMembers = GlobalConfig?.Admin?.isMultipleMembersBook;
 
   let { pos_mng_pos_mng } = useRoles(["pos_mng_pos_mng"], {
     ID: AuthCrStockID,
@@ -815,7 +814,7 @@ function CalendarPage(props) {
         : [],
     };
     let Desc = "";
-    if (window?.top?.GlobalConfig?.APP?.SL_khach && values.AmountPeople) {
+    if (GlobalConfig?.APP?.SL_khach && values.AmountPeople) {
       Desc =
         (Desc ? Desc + "\n" : "") +
         `Số lượng khách: ${values.AmountPeople.value}`;
@@ -886,11 +885,11 @@ function CalendarPage(props) {
             FullName: values.MemberID?.text,
             EmptyPhone: true,
             IsAff: 1,
-            IsNoValidPhone: !window?.top?.GlobalConfig?.Admin?.valid_phone,
+            IsNoValidPhone: !GlobalConfig?.Admin?.valid_phone,
           },
         };
 
-        if (window?.top?.GlobalConfig?.Admin?.BookAddMore) {
+        if (GlobalConfig?.Admin?.BookAddMore) {
           objCreate.member["Source"] = values?.MemberID?.Source?.value || "";
           objCreate.member["Gender"] = values?.MemberID?.gender?.value || "";
           objCreate.member["HomeAddress"] = values?.MemberID?.Address || "";
@@ -1032,15 +1031,12 @@ function CalendarPage(props) {
         });
 
         if (values.Status === "KHACH_KHONG_DEN") {
-          if (
-            window?.top?.GlobalConfig?.Admin?.kpiCancelFinish &&
-            values?.CreateBy
-          ) {
+          if (GlobalConfig?.Admin?.kpiCancelFinish && values?.CreateBy) {
             let newData = {
               update: [
                 {
                   BookId: values?.ID,
-                  Status: window?.top?.GlobalConfig?.Admin?.kpiCancelFinish,
+                  Status: GlobalConfig?.Admin?.kpiCancelFinish,
                 },
               ],
             };
@@ -1266,7 +1262,7 @@ function CalendarPage(props) {
         : [],
     };
     let Desc = "";
-    if (window?.top?.GlobalConfig?.APP?.SL_khach && values.AmountPeople) {
+    if (GlobalConfig?.APP?.SL_khach && values.AmountPeople) {
       Desc =
         (Desc ? Desc + "\n" : "") +
         `Số lượng khách: ${values.AmountPeople.value}`;
@@ -1332,11 +1328,11 @@ function CalendarPage(props) {
               MobilePhone: values?.IsMemberCurrent?.MemberCreate?.Phone,
               FullName: values?.IsMemberCurrent?.MemberCreate?.FullName,
               EmptyPhone: true,
-              IsNoValidPhone: !window?.top?.GlobalConfig?.Admin?.valid_phone,
+              IsNoValidPhone: !GlobalConfig?.Admin?.valid_phone,
               IsAff: 1,
             },
           };
-          if (window?.top?.GlobalConfig?.Admin?.BookAddMore) {
+          if (GlobalConfig?.Admin?.BookAddMore) {
             objCreate.member["Source"] = values?.MemberID?.Source?.value || "";
             objCreate.member["Gender"] = values?.MemberID?.gender?.value || "";
             objCreate.member["HomeAddress"] = values?.MemberID?.Address || "";
@@ -1375,7 +1371,7 @@ function CalendarPage(props) {
       let rsCheckIn = await CalendarCrud.checkinMember(bodyFormCheckIn);
 
       if (
-        window?.top?.GlobalConfig?.Admin?.khachdenmuahangluon &&
+        GlobalConfig?.Admin?.khachdenmuahangluon &&
         rsCheckIn?.mc?.ID &&
         values.RootIdS &&
         values.RootIdS.length > 0
@@ -1504,12 +1500,12 @@ function CalendarPage(props) {
           queryKey: ["ListCalendarRooms"],
         });
 
-        if (window?.top?.GlobalConfig?.Admin?.kpiFinish && values?.CreateBy) {
+        if (GlobalConfig?.Admin?.kpiFinish && values?.CreateBy) {
           let newData = {
             update: [
               {
                 BookId: values?.ID,
-                Status: window?.top?.GlobalConfig?.Admin?.kpiFinish,
+                Status: GlobalConfig?.Admin?.kpiFinish,
                 Insert: true,
               },
             ],
@@ -1839,12 +1835,12 @@ function CalendarPage(props) {
 
       let RootsMinutes = await CalendarCrud.getRootsMinutes();
 
-      if (window?.top?.GlobalConfig?.Admin?.kpiCancel && values?.CreateBy) {
+      if (GlobalConfig?.Admin?.kpiCancel && values?.CreateBy) {
         let newData = {
           update: [
             {
               BookId: values?.ID,
-              Status: window?.top?.GlobalConfig?.Admin?.kpiCancel,
+              Status: GlobalConfig?.Admin?.kpiCancel,
             },
           ],
         };
@@ -2460,8 +2456,8 @@ function CalendarPage(props) {
       className={`ezs-calendar`}
       style={{
         "--fc-timegrid-slot-height":
-          window.GlobalConfig?.Admin?.PosCalendarSlotHeight || "40px",
-        "--fc-timegrid-event-slot-height": window.GlobalConfig?.Admin
+          GlobalConfig?.Admin?.PosCalendarSlotHeight || "40px",
+        "--fc-timegrid-event-slot-height": GlobalConfig?.Admin
           ?.isMultipleMembersBook
           ? "auto"
           : "56px",
@@ -2770,7 +2766,7 @@ function CalendarPage(props) {
                         )}
                       </PickerClass>
                     )}
-                    {window?.top?.GlobalConfig?.Admin?.roster && (
+                    {GlobalConfig?.Admin?.roster && (
                       <Dropdown.Item
                         href="#"
                         onClick={() => {
@@ -2781,8 +2777,7 @@ function CalendarPage(props) {
                         Cài đặt ca Roster
                       </Dropdown.Item>
                     )}
-                    {window?.top?.GlobalConfig?.Admin
-                      ?.chinhsachluongchitiet && (
+                    {GlobalConfig?.Admin?.chinhsachluongchitiet && (
                       <Dropdown.Item
                         href="#"
                         onClick={() => {
@@ -2805,7 +2800,7 @@ function CalendarPage(props) {
                         </Dropdown.Item>
                       )}
                     </PickerCalendarStaffsSort>
-                    {window?.top?.GlobalConfig?.Admin?.Feedbackpro && (
+                    {GlobalConfig?.Admin?.Feedbackpro && (
                       <PickerRatingService>
                         {({ open }) => (
                           <Dropdown.Item
@@ -3177,27 +3172,27 @@ function CalendarPage(props) {
                         extendedProps?.Star ? `(${extendedProps.Star})` : ""
                       } ${extendedProps?.MemberCurrent?.FullName ||
                         "Chưa xác định"}</span>${
-                        !window?.top?.GlobalConfig?.Admin?.PosHidePhoneCalendar
+                        !GlobalConfig?.Admin?.PosHidePhoneCalendar
                           ? `<span class="d-none d-md-inline"> - ${extendedProps
                               ?.MemberCurrent?.MobilePhone ||
                               "Chưa xác định"}</span>`
                           : ``
-                      }</div><span class="${(window?.top?.GlobalConfig?.Admin
+                      }</div><span class="${(GlobalConfig?.Admin
                         ?.toi_uu_bang_lich ||
                         !extendedProps?.isBook) &&
                         "d-none"}">${extendedProps?.BookCount?.Done ||
                         0}/${extendedProps?.BookCount?.Total || 0}</span></div>
                     <div class="${
-                      !window?.top?.GlobalConfig?.Admin?.PosCalendarHideTruncate
+                      !GlobalConfig?.Admin?.PosCalendarHideTruncate
                         ? "d-flex"
                         : ""
                     }">
                       <span class="${
-                        !window?.top?.GlobalConfig?.Admin?.hideEndBookCalendar
+                        !GlobalConfig?.Admin?.hideEndBookCalendar
                           ? "w-[85px]"
                           : "w-[38px]"
                       }">${moment(extendedProps?.BookDate).format("HH:mm")} ${
-                        !window?.top?.GlobalConfig?.Admin?.hideEndBookCalendar
+                        !GlobalConfig?.Admin?.hideEndBookCalendar
                           ? `- ${moment(extendedProps?.BookDate)
                               .add(
                                 extendedProps?.RootMinutes ||
@@ -3209,8 +3204,7 @@ function CalendarPage(props) {
                           : ``
                       } </span>
                       <span class="${
-                        !window?.top?.GlobalConfig?.Admin
-                          ?.PosCalendarHideTruncate
+                        !GlobalConfig?.Admin?.PosCalendarHideTruncate
                           ? "flex-1 text-truncate pl-5px"
                           : ""
                       }">(${extendedProps?.RootMinutes ||
@@ -3222,7 +3216,7 @@ function CalendarPage(props) {
                       }</span>
                     </div>
                     ${
-                      window.top?.GlobalConfig?.Admin?.PosCalendarSlotHeight
+                      GlobalConfig?.Admin?.PosCalendarSlotHeight
                         ? `<div class="line-clamp-2 mt-1.5"><i class="fas fa-comment-alt-edit text-white text-[14px] mr-[4px]"></i>${newDesc}</div>`
                         : ``
                     }
@@ -3245,13 +3239,13 @@ function CalendarPage(props) {
                         "Chưa xác định"}</span><span> - ${extendedProps?.RootMinutes ||
                         extendedProps?.os?.RootMinutes ||
                         60}p - ${extendedProps?.RootTitles ||
-                        "Không xác định"}</span> <span class="${(window?.top
-                        ?.GlobalConfig?.Admin?.toi_uu_bang_lich ||
+                        "Không xác định"}</span> <span class="${(GlobalConfig
+                        ?.Admin?.toi_uu_bang_lich ||
                         !extendedProps?.isBook) &&
                         "d-none"}">- ${extendedProps?.BookCount?.Done ||
                         0}/${extendedProps?.BookCount?.Total || 0}</span></div>
                         ${
-                          window.top?.GlobalConfig?.Admin?.PosCalendarSlotHeight
+                          GlobalConfig?.Admin?.PosCalendarSlotHeight
                             ? `<div class="line-clamp-2 mt-1.5"><i class="fas fa-comment-alt-edit text-white text-[14px] mr-[4px]"></i>${newDesc}</div>`
                             : ``
                         }
