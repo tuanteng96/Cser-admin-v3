@@ -178,6 +178,14 @@ function MonthlyPayroll(props) {
         title: 'Phụ cấp ngày',
         key: 'TrackValue.WorkQtyAllowance',
         cellRenderer: ({ rowData }) => {
+          if (window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong2) {
+            return PriceHelper.formatVND(
+              (rowData?.TrackValue?.WorkQtyAllowance || 0) *
+                (rowData?.TrackValue?.Config?.Values?.TRO_CAP_NGAY || 0) +
+                (rowData?.TrackValue?.WorkQtyAllowance2 || 0) *
+                  ((rowData?.TrackValue?.Config?.Values?.TRO_CAP_NGAY || 0) / 2)
+            )
+          }
           return PriceHelper.formatVND(
             (rowData?.TrackValue?.WorkQtyAllowance || 0) *
               (rowData?.TrackValue?.Config?.Values?.TRO_CAP_NGAY || 0)
@@ -256,14 +264,21 @@ function MonthlyPayroll(props) {
         title: 'Tổng lương tháng',
         key: 'Total',
         sortable: false,
-        cellRenderer: ({ rowData }) =>
-          PriceHelper.formatVND(
-            rowData?.TrackValue?.WorkQty * rowData.NGAY_LUONG_CO_BAN -
-              (rowData.TrackValue.DI_MUON + rowData.TrackValue.VE_SOM) +
-              (rowData.TrackValue.DI_SOM + rowData.TrackValue.VE_MUON) +
+        cellRenderer: ({ rowData }) => {
+          let TRO_CAP_NGAY =
+            (rowData?.TrackValue?.WorkQtyAllowance || 0) *
+            (rowData?.TrackValue?.Config?.Values?.TRO_CAP_NGAY || 0)
+
+          if (window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong2) {
+            TRO_CAP_NGAY =
               (rowData?.TrackValue?.WorkQtyAllowance || 0) *
-                (rowData?.TrackValue?.Config?.Values?.TRO_CAP_NGAY || 0)
-          ),
+                (rowData?.TrackValue?.Config?.Values?.TRO_CAP_NGAY || 0) +
+              (rowData?.TrackValue?.WorkQtyAllowance2 || 0) *
+                ((rowData?.TrackValue?.Config?.Values?.TRO_CAP_NGAY || 0) / 2)
+          }
+
+          return PriceHelper.formatVND(TRO_CAP_NGAY)
+        },
         frozen: 'right',
         className: 'font-semibold'
       },

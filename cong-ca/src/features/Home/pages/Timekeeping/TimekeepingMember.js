@@ -180,13 +180,40 @@ const RenderFooter = forwardRef(({ data, SalaryConfigMons, refetch }, ref) => {
   }
 
   const getTotalAllowance = () => {
-    if (!data || data.length === 0) return 0
-    let newData = data.filter(
-      x =>
-        x.WorkTrack.Info?.CountWork >=
-        (window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong || 0.1)
-    )
-    return newData.length * (SalaryConfigMons?.Values?.TRO_CAP_NGAY || 0)
+    if (!Array.isArray(data) || data.length === 0) return 0
+
+    const config = window.top?.GlobalConfig?.Admin
+    const fullThreshold = config?.phu_cap_ngay_cong ?? 0.1
+    const halfThreshold = config?.phu_cap_ngay_cong2
+    const allowance = SalaryConfigMons?.Values?.TRO_CAP_NGAY ?? 0
+
+    return data.reduce((total, item) => {
+      const countWork = item?.WorkTrack?.Info?.CountWork ?? 0
+
+      // Hưởng 100%
+      if (countWork >= fullThreshold) {
+        return total + allowance
+      }
+
+      // Hưởng 50% (nếu có cấu hình ngưỡng phụ)
+      if (
+        halfThreshold != null &&
+        countWork >= halfThreshold &&
+        countWork < fullThreshold
+      ) {
+        return total + allowance / 2
+      }
+
+      return total
+    }, 0)
+
+    // if (!data || data.length === 0) return 0
+    // let newData = data.filter(
+    //   x =>
+    //     x.WorkTrack.Info?.CountWork >=
+    //     (window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong || 0.1)
+    // )
+    // return newData.length * (SalaryConfigMons?.Values?.TRO_CAP_NGAY || 0)
   }
 
   const getTotalTimeToHour = () => {
@@ -919,13 +946,29 @@ function TimekeepingMember(props) {
         sortable: false,
         //headerClassName: () => 'justify-center',
         className: () => 'font-semibold',
-        cellRenderer: ({ rowData }) =>
-          rowData.WorkTrack.Info?.CountWork >=
-          (window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong || 0.1)
+        cellRenderer: ({ rowData }) => {
+          if (
+            window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong2 &&
+            window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong
+          ) {
+            if (
+              rowData.WorkTrack.Info?.CountWork >=
+                window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong2 &&
+              rowData.WorkTrack.Info?.CountWork <
+                window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong
+            ) {
+              return PriceHelper.formatVND(
+                data?.SalaryConfigMons[0].Values?.TRO_CAP_NGAY / 2
+              )
+            }
+          }
+          return rowData.WorkTrack.Info?.CountWork >=
+            (window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong || 0.1)
             ? PriceHelper.formatVND(
                 data?.SalaryConfigMons[0].Values?.TRO_CAP_NGAY
               )
             : ''
+        }
       },
       {
         width: 300,
@@ -989,6 +1032,28 @@ function TimekeepingMember(props) {
             if (data?.Dates) {
               for (let obj of data?.Dates) {
                 indexStart += 1
+
+                let TRO_CAP_NGAY =
+                  Number(obj?.WorkTrack?.Info?.CountWork) >
+                  (window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong || 0.1)
+                    ? data?.SalaryConfigMons[0]?.Values?.TRO_CAP_NGAY
+                    : ''
+
+                if (
+                  window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong2 &&
+                  window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong
+                ) {
+                  if (
+                    obj.WorkTrack.Info?.CountWork >=
+                      window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong2 &&
+                    obj.WorkTrack.Info?.CountWork <
+                      window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong
+                  ) {
+                    TRO_CAP_NGAY =
+                      data?.SalaryConfigMons[0].Values?.TRO_CAP_NGAY / 2
+                  }
+                }
+
                 if (indexStart % 2 !== 0) {
                   const rowObj = {
                     row: indexStart,
@@ -1023,10 +1088,7 @@ function TimekeepingMember(props) {
                     obj?.WorkTrack?.Info?.Desc || '',
                     Number(CountWork),
                     obj?.WorkTrack?.Info?.CountWorkTime || '',
-                    Number(obj?.WorkTrack?.Info?.CountWork) >
-                    (window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong || 0.1)
-                      ? data?.SalaryConfigMons[0]?.Values?.TRO_CAP_NGAY || ''
-                      : '',
+                    TRO_CAP_NGAY,
                     obj?.WorkTrack?.Info?.Note || ''
                   ])
                 }
@@ -1053,10 +1115,7 @@ function TimekeepingMember(props) {
                   obj?.WorkTrack?.Info?.CheckOut?.Desc || '',
                   0,
                   obj?.WorkTrack?.Info?.CountWorkTime || '',
-                  Number(obj?.WorkTrack?.Info?.CountWork) >
-                  (window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong || 0.1)
-                    ? data?.SalaryConfigMons[0]?.Values?.TRO_CAP_NGAY
-                    : '',
+                  TRO_CAP_NGAY,
                   obj?.WorkTrack?.Info?.Note || ''
                 ])
               }
@@ -1104,15 +1163,43 @@ function TimekeepingMember(props) {
 
             let getTotalAllowance = () => {
               if (!data) return 0
-              let newData = data.Dates.filter(
-                x =>
-                  x.WorkTrack.Info?.CountWork >=
-                  (window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong || 0.1)
-              )
-              return (
-                newData.length *
-                (data?.SalaryConfigMons[0]?.Values?.TRO_CAP_NGAY || 0)
-              )
+
+              const config = window.top?.GlobalConfig?.Admin
+              const phuCapNgayCong = config?.phu_cap_ngay_cong ?? 0.1
+              const phuCapNgayCong2 = config?.phu_cap_ngay_cong2
+
+              const troCapNgay =
+                data?.SalaryConfigMons?.[0]?.Values?.TRO_CAP_NGAY ?? 0
+
+              return (data?.Dates ?? []).reduce((total, item) => {
+                const countWork = item?.WorkTrack?.Info?.CountWork ?? 0
+
+                // Đủ ngưỡng chính: nhận 100%
+                if (countWork >= phuCapNgayCong) {
+                  return total + troCapNgay
+                }
+
+                // Có ngưỡng phụ và nằm trong khoảng: nhận 50%
+                if (
+                  phuCapNgayCong2 != null &&
+                  countWork >= phuCapNgayCong2 &&
+                  countWork < phuCapNgayCong
+                ) {
+                  return total + troCapNgay / 2
+                }
+
+                return total
+              }, 0)
+
+              // let newData = data.Dates.filter(
+              //   x =>
+              //     x.WorkTrack.Info?.CountWork >=
+              //     (window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong || 0.1)
+              // )
+              // return (
+              //   newData.length *
+              //   (data?.SalaryConfigMons[0]?.Values?.TRO_CAP_NGAY || 0)
+              // )
             }
 
             Response.push([

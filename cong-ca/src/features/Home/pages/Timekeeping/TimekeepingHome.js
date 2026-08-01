@@ -2281,6 +2281,28 @@ function TimekeepingHome(props) {
               if (data?.Dates) {
                 for (let obj of data?.Dates) {
                   indexStart += 1
+
+                  let TRO_CAP_NGAY =
+                    Number(obj?.WorkTrack?.Info?.CountWork) >
+                    (window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong || 0.1)
+                      ? data?.SalaryConfigMons[0]?.Values?.TRO_CAP_NGAY
+                      : ''
+
+                  if (
+                    window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong2 &&
+                    window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong
+                  ) {
+                    if (
+                      obj.WorkTrack.Info?.CountWork >=
+                        window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong2 &&
+                      obj.WorkTrack.Info?.CountWork <
+                        window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong
+                    ) {
+                      TRO_CAP_NGAY =
+                        data?.SalaryConfigMons[0].Values?.TRO_CAP_NGAY / 2
+                    }
+                  }
+
                   if (indexStart % 2 !== 0) {
                     const rowObj = {
                       row: indexStart,
@@ -2317,11 +2339,7 @@ function TimekeepingHome(props) {
                       obj?.WorkTrack?.Info?.Desc || '',
                       Number(CountWork),
                       obj?.WorkTrack?.Info?.CountWorkTime || '',
-                      Number(obj?.WorkTrack?.Info?.CountWork) >
-                      (window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong ||
-                        0.1)
-                        ? data?.SalaryConfigMons[0]?.Values?.TRO_CAP_NGAY
-                        : '',
+                      TRO_CAP_NGAY,
                       obj?.WorkTrack?.Info?.Note || ''
                     ])
                   }
@@ -2351,10 +2369,7 @@ function TimekeepingHome(props) {
                     obj?.WorkTrack?.Info?.CheckOut?.Desc || '',
                     0,
                     obj?.WorkTrack?.Info?.CountWorkTime || '',
-                    Number(obj?.WorkTrack?.Info?.CountWork) >
-                    (window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong || 0.1)
-                      ? data?.SalaryConfigMons[0]?.Values?.TRO_CAP_NGAY || ''
-                      : '',
+                    TRO_CAP_NGAY,
                     obj?.WorkTrack?.Info?.Note || ''
                   ])
                 }
