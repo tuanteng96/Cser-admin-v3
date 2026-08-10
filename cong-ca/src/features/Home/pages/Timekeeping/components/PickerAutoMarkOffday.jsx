@@ -34,6 +34,7 @@ function PickerAutoMarkOffday({ children, filters, refetch, StocksList }) {
       setItems([])
       setCrStocks(filters?.StockID || null)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible])
 
   const rosterMutation = useMutation({
@@ -220,7 +221,7 @@ function PickerAutoMarkOffday({ children, filters, refetch, StocksList }) {
         })
       }
     }
-    
+
     saveTimeKeepMutation.mutate(
       {
         edit

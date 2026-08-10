@@ -1196,7 +1196,11 @@ function TimekeepingHome(props) {
         hidden: window.top?.GlobalConfig?.Timekeeping?.Version === 1
       },
       {
-        width: width > 767 ? 130 : 140,
+        width: !window.top?.GlobalConfig?.Admin?.checkout_time_checkin
+          ? width > 767
+            ? 130
+            : 140
+          : 200,
         title: 'Vào / Ra',
         key: 'CheckIn/CheckOut',
         sortable: false,
@@ -1225,23 +1229,43 @@ function TimekeepingHome(props) {
                                 field?.value ? new Date(field?.value) : null
                               }
                               onChange={val => {
-                                form.setFieldValue(
-                                  `list[${rowIndex}].Dates[${index}].WorkTrack.CheckIn`,
-                                  val
-                                    ? moment(date.Date)
-                                        .set({
-                                          hour: moment(val).get('hour'),
-                                          minute: moment(val).get('minute'),
-                                          second: moment(val).get('second')
-                                        })
-                                        .toDate()
-                                    : ''
-                                )
+                                if (
+                                  window.top?.GlobalConfig?.Admin
+                                    ?.checkout_time_checkin
+                                ) {
+                                  form.setFieldValue(
+                                    `list[${rowIndex}].Dates[${index}].WorkTrack.CheckIn`,
+                                    val || ''
+                                  )
+                                } else {
+                                  form.setFieldValue(
+                                    `list[${rowIndex}].Dates[${index}].WorkTrack.CheckIn`,
+                                    val
+                                      ? moment(date.Date)
+                                          .set({
+                                            hour: moment(val).get('hour'),
+                                            minute: moment(val).get('minute'),
+                                            second: moment(val).get('second')
+                                          })
+                                          .toDate()
+                                      : ''
+                                  )
+                                }
                               }}
                               className="form-control w-full !font-medium text-success"
-                              dateFormat="HH:mm"
+                              dateFormat={
+                                window.top?.GlobalConfig?.Admin
+                                  ?.checkout_time_checkin
+                                  ? 'HH:mm dd/MM/yyyy'
+                                  : 'HH:mm'
+                              }
                               timeFormat="HH:mm"
-                              showTimeSelectOnly
+                              showTimeSelectOnly={
+                                window.top?.GlobalConfig?.Admin
+                                  ?.checkout_time_checkin
+                                  ? false
+                                  : true
+                              }
                               showTimeSelect
                               timeIntervals={5}
                               popperContainer={CalendarContainer}
@@ -1267,24 +1291,44 @@ function TimekeepingHome(props) {
                               selected={
                                 field?.value ? new Date(field?.value) : null
                               }
-                              onChange={val =>
-                                form.setFieldValue(
-                                  `list[${rowIndex}].Dates[${index}].WorkTrack.CheckOut`,
-                                  val
-                                    ? moment(date.Date)
-                                        .set({
-                                          hour: moment(val).get('hour'),
-                                          minute: moment(val).get('minute'),
-                                          second: moment(val).get('second')
-                                        })
-                                        .toDate()
-                                    : ''
-                                )
-                              }
+                              onChange={val => {
+                                if (
+                                  window.top?.GlobalConfig?.Admin
+                                    ?.checkout_time_checkin
+                                ) {
+                                  form.setFieldValue(
+                                    `list[${rowIndex}].Dates[${index}].WorkTrack.CheckOut`,
+                                    val || ''
+                                  )
+                                } else {
+                                  form.setFieldValue(
+                                    `list[${rowIndex}].Dates[${index}].WorkTrack.CheckOut`,
+                                    val
+                                      ? moment(date.Date)
+                                          .set({
+                                            hour: moment(val).get('hour'),
+                                            minute: moment(val).get('minute'),
+                                            second: moment(val).get('second')
+                                          })
+                                          .toDate()
+                                      : ''
+                                  )
+                                }
+                              }}
                               className="form-control w-full !font-medium text-danger"
-                              dateFormat="HH:mm"
+                              dateFormat={
+                                window.top?.GlobalConfig?.Admin
+                                  ?.checkout_time_checkin
+                                  ? 'HH:mm dd/MM/yyyy'
+                                  : 'HH:mm'
+                              }
                               timeFormat="HH:mm"
-                              showTimeSelectOnly
+                              showTimeSelectOnly={
+                                window.top?.GlobalConfig?.Admin
+                                  ?.checkout_time_checkin
+                                  ? false
+                                  : true
+                              }
                               showTimeSelect
                               timeIntervals={5}
                               popperContainer={CalendarContainer}

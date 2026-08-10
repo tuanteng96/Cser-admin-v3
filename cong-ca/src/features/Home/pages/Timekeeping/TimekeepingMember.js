@@ -413,8 +413,14 @@ const RenderFooter = forwardRef(({ data, SalaryConfigMons, refetch }, ref) => {
         id="el-footer"
         ref={refElm}
       >
-        <div className="md:w-[300px] md:min-w-[300px] w-[120px] min-w-[120px]" />
-        <div className="w-[180px] min-w-[180px]" />
+        <div className="md:w-[300px] md:min-w-[300px] w-[120px] min-w-[120px] sticky top-0 left-0" />
+        <div
+          className={
+            window.top?.GlobalConfig?.Admin?.checkout_time_checkin
+              ? 'w-[200px] min-w-[200px]'
+              : 'w-[180px] min-w-[180px]'
+          }
+        />
         <div className="w-[200px] min-w-[200px]" />
         <div
           className={clsx(
@@ -795,7 +801,9 @@ function TimekeepingMember(props) {
         )
       },
       {
-        width: 180,
+        width: window.top?.GlobalConfig?.Admin?.checkout_time_checkin
+          ? 200
+          : 180,
         title: 'Vào / Ra',
         key: 'CheckIn/CheckOut',
         sortable: false,
@@ -809,7 +817,11 @@ function TimekeepingMember(props) {
               <div className="flex items-center justify-between !text-success">
                 <span className="font-medium">
                   {rowData.WorkTrack.CheckIn
-                    ? moment(rowData.WorkTrack.CheckIn).format('HH:mm:ss')
+                    ? moment(rowData.WorkTrack.CheckIn).format(
+                        window.top?.GlobalConfig?.Admin?.checkout_time_checkin
+                          ? 'HH:mm:ss DD/MM/YYYY'
+                          : 'HH:mm:ss'
+                      )
                     : '--:--:--'}
                 </span>
                 {/* <ArrowLeftOnRectangleIcon className="w-6 ml-1.5" /> */}
@@ -817,7 +829,11 @@ function TimekeepingMember(props) {
               <div className="flex items-center justify-between !text-danger">
                 <span className="font-medium">
                   {rowData.WorkTrack.CheckOut
-                    ? moment(rowData.WorkTrack.CheckOut).format('HH:mm:ss')
+                    ? moment(rowData.WorkTrack.CheckOut).format(
+                        window.top?.GlobalConfig?.Admin?.checkout_time_checkin
+                          ? 'HH:mm:ss DD/MM/YYYY'
+                          : 'HH:mm:ss'
+                      )
                     : '--:--:--'}
                 </span>
                 {/* <ArrowRightOnRectangleIcon className="w-6 ml-1.5" /> */}
