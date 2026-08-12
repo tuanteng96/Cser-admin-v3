@@ -809,9 +809,7 @@ function CalendarPage(props) {
     }));
     let values = {
       ...v,
-      MultipleMembers: v?.MultipleMembers
-        ? v?.MultipleMembers.filter((x) => x.RootIdS)
-        : [],
+      MultipleMembers: v?.MultipleMembers || [],
     };
     let Desc = "";
     if (GlobalConfig?.APP?.SL_khach && values.AmountPeople) {
@@ -1244,9 +1242,7 @@ function CalendarPage(props) {
     if (isMultipleMembers) {
       pickerConfirmRef?.current?.open({
         ...v,
-        MultipleMembers: v?.MultipleMembers
-          ? v?.MultipleMembers.filter((x) => x.RootIdS)
-          : [],
+        MultipleMembers: v?.MultipleMembers || [],
       });
       return;
     }
@@ -1257,9 +1253,7 @@ function CalendarPage(props) {
     }));
     let values = {
       ...v,
-      MultipleMembers: v?.MultipleMembers
-        ? v?.MultipleMembers.filter((x) => x.RootIdS)
-        : [],
+      MultipleMembers: v?.MultipleMembers || [],
     };
     let Desc = "";
     if (GlobalConfig?.APP?.SL_khach && values.AmountPeople) {
