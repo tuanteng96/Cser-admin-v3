@@ -1895,7 +1895,9 @@ function TimekeepingHome(props) {
         WorkTimeToday: date?.WorkTrack?.Info?.ShiftWork,
         rowData: date,
         workTimeSetting,
-        Case: 0
+        Case: 0,
+        CheckOutTimeCheckIn:
+          window?.top?.GlobalConfig?.Admin?.checkout_time_checkin || null
       })
 
       let newRowData = { ...rowData }

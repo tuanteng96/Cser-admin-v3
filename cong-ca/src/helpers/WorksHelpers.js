@@ -324,13 +324,456 @@ const WorksHelpers = {
     }
     return initialValues
   },
+  getWorkTimeRange: ({ CrDate, TimeFrom, TimeTo, CheckOutTimeCheckIn }) => {
+    const current = moment(CrDate)
+
+    const toMinutes = time => {
+      if (!time) return 0
+
+      const [hour, minute] = time.split(':').map(Number)
+
+      return hour * 60 + minute
+    }
+
+    const setTime = (date, time) => {
+      if (!date || !time) return null
+
+      const [hour, minute] = time.split(':').map(Number)
+
+      return date.clone().set({
+        hour,
+        minute,
+        second: 0,
+        millisecond: 0
+      })
+    }
+
+    if (!CheckOutTimeCheckIn) {
+      console.log('Không có CheckOutTimeCheckIn')
+
+      return {
+        current,
+        windowStart: null,
+        windowEnd: null,
+        start: null,
+        end: null
+      }
+    }
+    
+    const [windowFrom, windowTo] = CheckOutTimeCheckIn.split(/[;,]/).map(x =>
+      x.trim()
+    )
+
+    if (!windowFrom || !windowTo) {
+      console.log('CheckOutTimeCheckIn sai format:', CheckOutTimeCheckIn)
+
+      return {
+        current,
+        windowStart: null,
+        windowEnd: null,
+        start: null,
+        end: null
+      }
+    }
+
+    const currentMinutes = current.hour() * 60 + current.minute()
+
+    const windowFromMinutes = toMinutes(windowFrom)
+    const windowToMinutes = toMinutes(windowTo)
+
+    let windowStart = null
+    let windowEnd = null
+
+    if (currentMinutes <= windowToMinutes) {
+      windowStart = setTime(current.clone().subtract(1, 'day'), windowFrom)
+
+      windowEnd = setTime(current, windowTo)
+    } else {
+      windowStart = setTime(current, windowFrom)
+
+      windowEnd = setTime(current.clone().add(1, 'day'), windowTo)
+    }
+
+    const makeShiftTime = time => {
+      if (!time) return null
+
+      const timeMinutes = toMinutes(time)
+
+      if (timeMinutes >= windowFromMinutes) {
+        return setTime(windowStart, time)
+      }
+
+      return setTime(windowEnd, time)
+    }
+
+    const start = makeShiftTime(TimeFrom)
+    let end = makeShiftTime(TimeTo)
+
+    if (start && end && end.isSameOrBefore(start)) {
+      end = end.clone().add(1, 'day')
+    }
+
+    return {
+      current,
+
+      // Mốc ngày công theo checkout_time_checkin
+      windowStart,
+      windowEnd,
+
+      // Giờ ca thực tế nếu cần sử dụng
+      start,
+      end,
+
+      windowFrom,
+      windowTo
+    }
+  },
+  getConfirmOutInByWindow: ({
+    workTimeSetting,
+    WorkShiftsSetting,
+    WorkTimeToday,
+    rowData,
+    Case,
+    CheckOutTimeCheckIn
+  }) => {
+    let { WorkTrack } = rowData
+    let { CheckIn, CheckOut, Info } = WorkTrack
+    let { Type, ShiftWork } = Info
+
+    const currentWorkDay = ShiftWork.Value
+
+    let rowValues = {
+      ...rowData,
+      WorkTrack: {
+        ...(rowData.WorkTrack || {}),
+        Info: {
+          ...(rowData?.WorkTrack?.Info || {}),
+          WorkToday: {
+            ...(rowData?.WorkTrack?.Info?.WorkToday || {}),
+            Value: currentWorkDay
+          },
+          CheckOut: {
+            ...(rowData?.WorkTrack?.Info?.CheckOut || {}),
+            WorkToday: {
+              ...(rowData?.WorkTrack?.Info?.CheckOut?.WorkToday || {}),
+              Value: currentWorkDay
+            }
+          }
+        }
+      }
+    }
+
+    if (ShiftWork?.hiddenTime) {
+      if (!CheckIn || !CheckOut) {
+        window.top.toastr.error(
+          'Vui lòng nhập giờ vào và giờ ra của nhân viên.',
+          '',
+          {
+            timeOut: 1500
+          }
+        )
+
+        return rowValues
+      }
+
+      const duration = WorksHelpers.diffTimeIgnoreDate(
+        moment(CheckIn, 'YYYY-MM-DD HH:mm').format('HH:mm'),
+        moment(CheckOut, 'YYYY-MM-DD HH:mm').format('HH:mm')
+      )
+
+      rowValues.WorkTrack.Info.CountWork = 0
+
+      rowValues.WorkTrack.Info.CheckOut.TimekeepingType = {
+        value: 'VE_MUON',
+        label: 'Về muộn'
+      }
+
+      rowValues.WorkTrack.Info.CheckOut.TimekeepingTypeValue =
+        PriceHelper.roundNumber(
+          (workTimeSetting?.SalaryHours || 0) * Math.abs(duration / 60)
+        )
+
+      rowValues.WorkTrack.Info.CheckOut.Type = {
+        label: 'Việc công ty',
+        value: 'CONG_TY'
+      }
+
+      if (rowValues.WorkTrack.Info?.CheckOut?.WorkToday?.Value) {
+        rowValues.WorkTrack.Info.CheckOut.WorkToday.Value = 0
+      }
+
+      rowValues.WorkTrack.Info.TimekeepingType = ''
+      rowValues.WorkTrack.Info.TimekeepingTypeValue = ''
+      rowValues.WorkTrack.Info.Type = ''
+      rowValues.WorkTrack.Info.WorkToday.Value = 0
+
+      return rowValues
+    }
+
+    let errors = []
+
+    if (!WorkTimeToday) {
+      errors.push('Chưa cài đặt ca làm việc')
+      return rowValues
+    }
+
+    if (WorkTimeToday?.isOff) {
+      return rowValues
+    }
+
+    if (!WorkTimeToday.TimeFrom || !WorkTimeToday.TimeTo) {
+      errors.push('Chưa cài đặt thời gian ca làm')
+      return rowValues
+    }
+
+    /**
+     * =========================
+     * CHECK IN
+     * =========================
+     */
+    if (CheckIn) {
+      const workTimeRange = WorksHelpers.getWorkTimeRange({
+        CrDate: CheckIn,
+        TimeFrom: WorkTimeToday.TimeFrom,
+        TimeTo: WorkTimeToday.TimeTo,
+        CheckOutTimeCheckIn
+      })
+
+      const duration = workTimeRange.windowStart.diff(
+        workTimeRange.current,
+        'minutes'
+      )
+
+      const shiftKey = duration > 0 ? 'DI_SOM' : 'DI_MUON'
+
+      const WorkShiftDuration = WorkShiftsSetting?.[shiftKey]
+
+      if (!Array.isArray(WorkShiftDuration)) {
+        errors.push(`Thiếu cấu hình ${shiftKey}`)
+      } else {
+        const indexShift = WorkShiftDuration.findIndex(
+          x =>
+            Math.abs(duration) >= Number(x.FromMinute) &&
+            Math.abs(duration) <= Number(x.ToMinute)
+        )
+
+        if (indexShift === -1) {
+          rowValues.WorkTrack.Info.TimekeepingType = ''
+          rowValues.WorkTrack.Info.TimekeepingTypeValue = ''
+          rowValues.WorkTrack.Info.Type = ''
+
+          errors.push('Không tìm thấy khoảng thời gian vào (IN).')
+        } else {
+          const currentShift = WorkShiftDuration[indexShift]
+          const currentValue = Number(currentShift.Value)
+
+          const shiftKeyOption = CheckInOutHelpers.getTimekeepingType({
+            [shiftKey]: {
+              Value: null
+            }
+          })?.Option
+
+          rowValues.WorkTrack.Info.TimekeepingType = shiftKeyOption
+
+          if (currentValue < 0) {
+            if (currentValue === -60 && workTimeSetting?.SalaryHours) {
+              rowValues.WorkTrack.Info.TimekeepingTypeValue =
+                Math.round(
+                  Math.abs(duration) *
+                    ((workTimeSetting?.SalaryHours || 0) / 60)
+                ) * (shiftKey === 'DI_MUON' ? -1 : 1)
+
+              rowValues.WorkTrack.Info.WorkToday.Value = currentWorkDay
+              rowValues.WorkTrack.Info.CountWork = currentWorkDay
+            } else if (currentValue > -10) {
+              rowValues.WorkTrack.Info.WorkToday.Value =
+                duration > 0
+                  ? Number((currentWorkDay - currentValue).toFixed(1))
+                  : Number((currentWorkDay + currentValue).toFixed(1))
+
+              rowValues.WorkTrack.Info.CountWork =
+                rowValues.WorkTrack.Info.WorkToday.Value
+
+              rowValues.WorkTrack.Info.TimekeepingTypeValue = 0
+            } else {
+              rowValues.WorkTrack.Info.TimekeepingTypeValue =
+                Math.round(Math.abs(duration * currentValue)) *
+                (shiftKey === 'DI_MUON' ? -1 : 1)
+
+              rowValues.WorkTrack.Info.WorkToday.Value = currentWorkDay
+              rowValues.WorkTrack.Info.CountWork = currentWorkDay
+            }
+
+            if (
+              (shiftKeyOption?.value === 'DI_SOM' &&
+                Type?.value === 'CA_NHAN') ||
+              (shiftKeyOption?.value === 'DI_MUON' && Type?.value === 'CONG_TY')
+            ) {
+              rowValues.WorkTrack.Info.TimekeepingTypeValue = 0
+              rowValues.WorkTrack.Info.CountWork = currentWorkDay
+              rowValues.WorkTrack.Info.CheckOut.WorkToday.Value = currentWorkDay
+            }
+          } else {
+            rowValues.WorkTrack.Info.TimekeepingTypeValue = Math.round(
+              currentValue > 100
+                ? currentValue
+                : Math.abs(currentValue * (workTimeSetting?.SalaryHours || 0))
+            )
+
+            if (
+              (shiftKeyOption?.value === 'DI_SOM' &&
+                Type?.value === 'CA_NHAN') ||
+              (shiftKeyOption?.value === 'DI_MUON' && Type?.value === 'CONG_TY')
+            ) {
+              rowValues.WorkTrack.Info.TimekeepingTypeValue = 0
+              rowValues.WorkTrack.Info.CountWork = 1
+              rowValues.WorkTrack.Info.CheckOut.WorkToday.Value = 1
+            }
+          }
+        }
+      }
+    }
+
+    /**
+     * =========================
+     * CHECK OUT
+     * =========================
+     */
+    if (CheckOut) {
+      const workTimeRange = WorksHelpers.getWorkTimeRange({
+        CrDate: CheckOut,
+        TimeFrom: WorkTimeToday.TimeFrom,
+        TimeTo: WorkTimeToday.TimeTo,
+        CheckOutTimeCheckIn
+      })
+
+      const duration = workTimeRange.windowEnd.diff(
+        workTimeRange.current,
+        'minutes'
+      )
+
+      const shiftKey = duration > 0 ? 'VE_SOM' : 'VE_MUON'
+
+      const WorkShiftDuration = WorkShiftsSetting?.[shiftKey]
+
+      if (!Array.isArray(WorkShiftDuration)) {
+        errors.push(`Thiếu cấu hình ${shiftKey}`)
+      } else {
+        const indexShift = WorkShiftDuration.findIndex(
+          x =>
+            Math.abs(duration) >= Number(x.FromMinute) &&
+            Math.abs(duration) <= Number(x.ToMinute)
+        )
+
+        const currentWorkDayOut = rowValues?.WorkTrack?.Info?.CountWork
+
+        if (indexShift === -1) {
+          rowValues.WorkTrack.Info.CheckOut.TimekeepingType = ''
+          rowValues.WorkTrack.Info.CheckOut.TimekeepingTypeValue = ''
+          rowValues.WorkTrack.Info.CheckOut.Type = ''
+
+          if (rowValues.WorkTrack.Info.CheckOut?.WorkToday) {
+            rowValues.WorkTrack.Info.CheckOut.WorkToday.Value =
+              currentWorkDayOut
+          }
+
+          errors.push('Không tìm thấy khoảng thời gian ra (OUT).')
+        } else {
+          const currentShift = WorkShiftDuration[indexShift]
+          const currentValue = Number(currentShift.Value)
+
+          const shiftKeyOption = CheckInOutHelpers.getTimekeepingType({
+            [shiftKey]: {
+              Value: null
+            }
+          })?.Option
+
+          rowValues.WorkTrack.Info.CheckOut.TimekeepingType = shiftKeyOption
+
+          if (currentValue < 0) {
+            if (currentValue === -60 && workTimeSetting?.SalaryHours) {
+              rowValues.WorkTrack.Info.CheckOut.TimekeepingTypeValue =
+                Math.round(
+                  Math.abs(duration) *
+                    ((workTimeSetting?.SalaryHours || 0) / 60)
+                )
+            } else if (currentValue > -10) {
+              rowValues.WorkTrack.Info.CheckOut.WorkToday.Value =
+                duration > 0
+                  ? Number(
+                      (currentWorkDayOut - Math.abs(currentValue)).toFixed(1)
+                    )
+                  : Number(
+                      (currentWorkDayOut + Math.abs(currentValue)).toFixed(1)
+                    )
+
+              rowValues.WorkTrack.Info.CountWork =
+                rowValues.WorkTrack.Info.CheckOut.WorkToday.Value
+            } else {
+              rowValues.WorkTrack.Info.CheckOut.TimekeepingTypeValue =
+                Math.round(Math.abs(duration * currentValue))
+            }
+
+            if (
+              (shiftKeyOption?.value === 'VE_SOM' &&
+                Info?.CheckOut?.Type?.value === 'CONG_TY') ||
+              (shiftKeyOption?.value === 'VE_MUON' &&
+                Info?.CheckOut?.Type?.value === 'CA_NHAN')
+            ) {
+              rowValues.WorkTrack.Info.CheckOut.TimekeepingTypeValue = 0
+              rowValues.WorkTrack.Info.CountWork = currentWorkDayOut
+              rowValues.WorkTrack.Info.CheckOut.WorkToday.Value =
+                currentWorkDayOut
+            }
+          } else {
+            rowValues.WorkTrack.Info.CheckOut.TimekeepingTypeValue =
+              currentValue > 100
+                ? currentValue
+                : Math.round(
+                    Math.abs(currentValue * (workTimeSetting?.SalaryHours || 0))
+                  )
+
+            if (
+              (shiftKeyOption?.value === 'VE_SOM' &&
+                Info?.CheckOut?.Type?.value === 'CONG_TY') ||
+              (shiftKeyOption?.value === 'VE_MUON' &&
+                Info?.CheckOut?.Type?.value === 'CA_NHAN')
+            ) {
+              rowValues.WorkTrack.Info.CheckOut.TimekeepingTypeValue = 0
+              rowValues.WorkTrack.Info.CountWork = currentWorkDayOut
+              rowValues.WorkTrack.Info.CheckOut.WorkToday.Value =
+                currentWorkDayOut
+            }
+          }
+        }
+      }
+    } else {
+      if (rowValues?.WorkTrack?.Info?.CheckOut?.WorkToday?.Value) {
+        rowValues.WorkTrack.Info.CheckOut.WorkToday.Value =
+          rowValues?.WorkTrack?.Info?.CountWork
+      }
+    }
+
+    return rowValues
+  },
   getConfirmOutIn: ({
     workTimeSetting,
     WorkShiftsSetting,
     WorkTimeToday,
     rowData,
-    Case
+    Case,
+    CheckOutTimeCheckIn
   }) => {
+    if (CheckOutTimeCheckIn) {
+      return WorksHelpers.getConfirmOutInByWindow({
+        workTimeSetting,
+        WorkShiftsSetting,
+        WorkTimeToday,
+        rowData,
+        Case,
+        CheckOutTimeCheckIn
+      })
+    }
     let { WorkTrack } = rowData
     let { CheckIn, CheckOut, Info } = WorkTrack
     let { Type, ShiftWork } = Info
