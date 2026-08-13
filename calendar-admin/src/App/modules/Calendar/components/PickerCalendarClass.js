@@ -26,6 +26,49 @@ import PickerCalendarMemberReport from "./PickerCalendarMemberReport";
 import PickerCalendarUserRequest from "./PickerCalendarUserRequest";
 import PickerCalendarStudentReport from "./PickerCalendarStudentReport";
 
+const getResourceId = (classId, date) =>
+  `${classId}|${moment(date).format("YYYY-MM-DD")}`;
+
+const toArray = (items) => {
+  if (Array.isArray(items)) return items;
+  if (!items) return [];
+
+  if (typeof items === "string") {
+    try {
+      const parsed = JSON.parse(items);
+      if (Array.isArray(parsed)) return parsed;
+      return parsed ? [parsed] : [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  return typeof items === "object" ? [items] : [];
+};
+
+const getActiveTimeSlotByDate = (clss, date) => {
+  const currentDate = moment(date);
+  const matchedCustomTimeSlot = toArray(clss?.TimeSlotCustom)
+    .slice()
+    .reverse()
+    .find(
+      (item) =>
+        item?.DateFrom &&
+        item?.DateTo &&
+        currentDate.isBetween(
+          moment(item.DateFrom, "YYYY-MM-DD"),
+          moment(item.DateTo, "YYYY-MM-DD"),
+          "day",
+          "[]",
+        ),
+    );
+
+  const source = toArray(matchedCustomTimeSlot?.TimeSlot || clss?.TimeSlot);
+  const dayIndex = currentDate.day();
+
+  return source.find((day) => Number(day.Index) === dayIndex) || null;
+};
+
 const PickerCalendarClass = forwardRef(
   ({ children, TimeOpen, TimeClose }, ref) => {
     const { AuthCrStockID } = useSelector(({ Auth }) => ({
@@ -57,6 +100,7 @@ const PickerCalendarClass = forwardRef(
           Pi: 1,
           Ps: 1000,
         });
+
         let { Items } = await CalendarCrud.getCalendarClassMembers({
           ClassIDs: [],
           TeachIDs: [],
@@ -88,152 +132,115 @@ const PickerCalendarClass = forwardRef(
         let Events = [];
 
         for (let clss of data.Items) {
-          if (clss.TimeSlot && clss.TimeSlot.length > 0) {
-            for (let day of clss.TimeSlot) {
-              if (day.Items && day.Items.length > 0) {
-                let Date =
-                  day.Index !== 0
-                    ? moment(filters.CrDate, "e")
-                        .startOf("week")
-                        .isoWeekday(day.Index)
-                        .format("YYYY-MM-DD")
-                    : moment(filters.CrDate, "e")
-                        .startOf("week")
-                        .isoWeekday(day.Index)
-                        .add(7, "day")
-                        .format("YYYY-MM-DD");
+          const weekStart = moment(filters.CrDate)
+            .clone()
+            .startOf("week");
 
-                Resources.push({
-                  id: clss.ID + "-" + day.Index,
-                  //Day: day.Title.charAt(0).toUpperCase() + day.Title.slice(1),
-                  Day: Date,
-                  Class: clss.Title,
-                  Index: clss.Order,
+          for (let offset = 0; offset < 7; offset++) {
+            const currentDate = weekStart.clone().add(offset, "day");
+            const day = getActiveTimeSlotByDate(clss, currentDate);
+
+            if (!day?.Items || day.Items.length === 0) continue;
+
+            const dateStr = currentDate.format("YYYY-MM-DD");
+            const resourceId = getResourceId(clss.ID, currentDate);
+
+            Resources.push({
+              id: resourceId,
+              Day: dateStr,
+              Class: clss.Title,
+              ClassID: clss.ID,
+              Index: clss.Order,
+            });
+
+            if (dateStr === moment().format("YYYY-MM-DD")) {
+              Events.push({
+                start: currentDate
+                  .clone()
+                  .set({
+                    hour: "00",
+                    minute: "00",
+                    second: "00",
+                  })
+                  .toDate(),
+                end: currentDate
+                  .clone()
+                  .set({
+                    hour: "23",
+                    minute: "59",
+                    second: "59",
+                  })
+                  .toDate(),
+                display: "background",
+                className: ["fc-event-active", "fc-event-active-day"],
+                resourceIds: [resourceId],
+              });
+            }
+
+            for (let item of day.Items) {
+              const startDate = currentDate
+                .clone()
+                .set({
+                  hour: moment(item.from, "HH:mm").get("hour"),
+                  minute: moment(item.from, "HH:mm").get("minute"),
+                  second: moment(item.from, "HH:mm").get("second"),
+                })
+                .toDate();
+
+              let newObj = {
+                Class: clss,
+                Day: day,
+                TimeFrom: item.from,
+                DateFrom: currentDate.toDate(),
+                start: startDate,
+                end: moment(startDate)
+                  .clone()
+                  .add(clss.Minutes, "minutes")
+                  .toDate(),
+                className: `!bg-[#d0d0d0] h-[130px]`,
+                resourceIds: [resourceId],
+              };
+
+              let index =
+                Items &&
+                Items.findIndex((o) => {
+                  return (
+                    o.OrderServiceClassID === clss.ID &&
+                    moment(o.TimeBegin, "YYYY-MM-DD HH:mm").isSame(
+                      startDate,
+                      "minute",
+                    )
+                  );
                 });
+              if (index > -1) {
+                let { Member } = Items[index];
 
-                if (Date === moment().format("YYYY-MM-DD")) {
-                  let newObjDate = {
-                    start: moment()
-                      .set({
-                        hour: "00",
-                        minute: "00",
-                        second: "00",
-                      })
-                      .toDate(),
-                    end: moment()
-                      .set({
-                        hour: "23",
-                        minute: "59",
-                        second: "59",
-                      })
-                      .toDate(),
-                    display: "background",
-                    className: ["fc-event-active", "fc-event-active-day"],
-                    resourceIds: [clss.ID + "-" + day.Index],
-                  };
-
-                  Events.push(newObjDate);
+                if (Member.Status) {
+                  newObj.className = `!bg-[#8951fc] h-[130px]`;
+                } else if (
+                  Member?.Lists &&
+                  Member?.Lists?.length > 0 &&
+                  Member?.Lists?.length === clss.MemberTotal
+                ) {
+                  newObj.className = `!bg-danger h-[130px]`;
+                  newObj.Status = 1;
+                } else {
+                  newObj.className = `!bg-success h-[130px]`;
                 }
-
-                for (let item of day.Items) {
-                  let newObj = {
-                    Class: clss,
-                    Day: day,
-                    TimeFrom: item.from,
-                    DateFrom:
-                      day.Index !== 0
-                        ? moment(filters.CrDate, "e")
-                            .startOf("week")
-                            .isoWeekday(day.Index)
-                            .toDate()
-                        : moment(filters.CrDate, "e")
-                            .startOf("week")
-                            .isoWeekday(day.Index)
-                            .add(7, "day")
-                            .toDate(),
-                    start: moment()
-                      .set({
-                        hour: moment(item.from, "HH:mm").get("hour"),
-                        minute: moment(item.from, "HH:mm").get("minute"),
-                        second: moment(item.from, "HH:mm").get("second"),
-                      })
-                      .toDate(),
-                    end: moment()
-                      .set({
-                        hour: moment(item.from, "HH:mm").get("hour"),
-                        minute: moment(item.from, "HH:mm").get("minute"),
-                        second: moment(item.from, "HH:mm").get("second"),
-                      })
-                      .add(clss.Minutes, "minutes")
-                      .toDate(),
-                    className: `!bg-[#d0d0d0] h-[130px]`,
-                    resourceIds: [clss.ID + "-" + day.Index],
-                  };
-
-                  let index =
-                    Items &&
-                    Items.findIndex((o) => {
-                      return (
-                        o.OrderServiceClassID === clss.ID &&
-                        moment(o.TimeBegin, "YYYY-MM-DD HH:mm").day() ===
-                          day.Index &&
-                        moment(o.TimeBegin, "YYYY-MM-DD HH:mm").isBetween(
-                          moment(newObj.DateFrom).set({
-                            hour: moment(newObj.TimeFrom, "HH:mm").get("hour"),
-                            minute: moment(newObj.TimeFrom, "HH:mm").get(
-                              "minute",
-                            ),
-                            second: moment(newObj.TimeFrom, "HH:mm").get(
-                              "second",
-                            ),
-                          }),
-                          moment(newObj.DateFrom).set({
-                            hour: moment(newObj.TimeFrom, "HH:mm").get("hour"),
-                            minute: moment(newObj.TimeFrom, "HH:mm").get(
-                              "minute",
-                            ),
-                            second: moment(newObj.TimeFrom, "HH:mm").get(
-                              "second",
-                            ),
-                          }),
-                          null,
-                          "[]",
-                        )
-                      );
-                    });
-                  if (index > -1) {
-                    let { Member, ID } = Items[index];
-
-                    if (Member.Status) {
-                      newObj.className = `!bg-[#8951fc] h-[130px]`;
-                    } else if (
-                      Member?.Lists &&
-                      Member?.Lists?.length > 0 &&
-                      Member?.Lists?.length === clss.MemberTotal
-                    ) {
-                      newObj.className = `!bg-danger h-[130px]`;
-                      newObj.Status = 1;
-                    } else {
-                      newObj.className = `!bg-success h-[130px]`;
-                    }
-                    newObj.ClassInfo = Items[index];
-                  }
-                  if (moment(newObj.DateFrom).isBefore(moment(), "day")) {
-                    if (index > -1) {
-                      Events.push(newObj);
-                    } else {
-                      //Ngày dự kiến đã qua nếu lop_hoc_an_ngay_du_kien = true
-                      if (
-                        !window?.top?.GlobalConfig?.Admin
-                          ?.lop_hoc_an_ngay_du_kien
-                      ) {
-                        Events.push(newObj);
-                      }
-                    }
-                  } else {
+                newObj.ClassInfo = Items[index];
+              }
+              if (moment(newObj.DateFrom).isBefore(moment(), "day")) {
+                if (index > -1) {
+                  Events.push(newObj);
+                } else {
+                  if (
+                    !window?.top?.GlobalConfig?.Admin?.lop_hoc_an_ngay_du_kien
+                  ) {
                     Events.push(newObj);
                   }
                 }
+              } else {
+                Events.push(newObj);
               }
             }
           }
@@ -293,7 +300,7 @@ const PickerCalendarClass = forwardRef(
                   .add(clss.Class.Minutes, "minutes")
                   .toDate(),
                 className: `!bg-[#d0d0d0] h-[130px]`,
-                resourceIds: [clss.Class.ID + "-" + dayIndex],
+                resourceIds: [getResourceId(clss.Class.ID, clss.TimeBegin)],
               };
 
               if (clss?.Member?.Status) {
@@ -311,16 +318,16 @@ const PickerCalendarClass = forwardRef(
               newObj.ClassInfo = clss;
 
               let indexResources = Resources.findIndex(
-                (x) => x.id === `${clss.Class.ID}-${dayIndex}`,
+                (x) => x.id === getResourceId(clss.Class.ID, clss.TimeBegin),
               );
               if (indexResources === -1) {
                 Resources.push({
-                  id: `${clss.Class.ID}-${dayIndex}`,
+                  id: getResourceId(clss.Class.ID, clss.TimeBegin),
                   Day: moment(clss.TimeBegin).format("YYYY-MM-DD"),
+                  ClassID: clss.Class.ID,
                   Index:
-                    Resources.find(
-                      (x) => Number(x.id.split("-")?.[0]) === clss.Class.ID,
-                    )?.Index || 0,
+                    Resources.find((x) => x.ClassID === clss.Class.ID)?.Index ||
+                    0,
                   Class: clss?.Class?.Title,
                 });
               }
