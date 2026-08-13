@@ -487,6 +487,31 @@ function ClassPage(props) {
       })
 
       if (index === -1) {
+        if (
+          isDisabled({
+            ...Books,
+            ClassInfo: null
+          })
+        ) {
+          window.top?.toastr &&
+            window.top?.toastr.error(
+              `Bạn không thể đặt lịch cho lớp ${
+                Books?.Class?.Title
+              } lúc ${moment(Books?.DateFrom)
+                .set({
+                  hour: moment(Books?.TimeFrom, 'HH:mm').get('hour'),
+                  minute: moment(Books?.TimeFrom, 'HH:mm').get('minute'),
+                  second: moment(Books?.TimeFrom, 'HH:mm').get('second')
+                })
+                .format('HH:mm DD-MM-YYYY')} vì đã quá thời gian đăng ký.`,
+              '',
+              {
+                timeOut: 1000
+              }
+            )
+          setIsLoading(false)
+          return
+        }
         let newValues = {
           ID: 0,
           StockID: StockID,
