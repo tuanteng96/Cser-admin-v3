@@ -74,7 +74,7 @@ const PickerCalendarClass = forwardRef(
     const { AuthCrStockID } = useSelector(({ Auth }) => ({
       AuthCrStockID: Auth.CrStockID,
     }));
-
+    
     const calendarRef = useRef(null);
     const wrapperRef = useRef(null);
 
@@ -337,7 +337,7 @@ const PickerCalendarClass = forwardRef(
         }
 
         Resources = Resources.sort((x, y) => moment(x.Day).diff(moment(y.Day)));
-
+        
         return {
           Resources,
           Events,

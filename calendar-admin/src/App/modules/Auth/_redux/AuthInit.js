@@ -241,7 +241,7 @@ function AuthInit({ isConfig, children }) {
         window.GlobalConfig = {
           APP: {
             Working: {
-              TimeClose: "21:00:00",
+              TimeClose: "23:00:00",
               TimeOpen: "8:00:00",
             },
             SL_khach: true,
