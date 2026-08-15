@@ -206,6 +206,7 @@ function Equally({ OrderInfo, onSubmit, loading }) {
                               return;
                             }
                           }
+                          
                           let surplus = 100 % option.length;
                           let newOption = [];
                           if (option.length <= 10) {
@@ -248,7 +249,9 @@ function Equally({ OrderInfo, onSubmit, loading }) {
                         isSearchable
                         isClearable
                         menuPosition="fixed"
-                        defaultMenuIsOpen={window.top?.GlobalConfig?.Admin?.Hoahongdsnew}
+                        defaultMenuIsOpen={
+                          window.top?.GlobalConfig?.Admin?.Hoahongdsnew
+                        }
                       />
                     </div>
                     {!window.top?.GlobalConfig?.Admin
@@ -273,7 +276,11 @@ function Equally({ OrderInfo, onSubmit, loading }) {
 
                     <div>
                       {values.ToAdd &&
-                        values.ToAdd.length > 1 &&
+                        values.ToAdd.length >
+                          (window.top?.GlobalConfig?.Admin
+                            ?.hoa_hong_tu_van_tu_set
+                            ? 0
+                            : 1) &&
                         values.ToAdd.map((item, index) => (
                           <div
                             className="mt-3 d-flex align-items-center"
@@ -572,7 +579,11 @@ function Equally({ OrderInfo, onSubmit, loading }) {
                                       border: "1px solid #B8D9FF",
                                     }}
                                   >
-                                    {x.fullName} ({isHiddenPrice ? '********' : formatVND(x.total)})
+                                    {x.fullName} (
+                                    {isHiddenPrice
+                                      ? "********"
+                                      : formatVND(x.total)}
+                                    )
                                   </span>
                                 ))
                               ) : (
@@ -601,7 +612,11 @@ function Equally({ OrderInfo, onSubmit, loading }) {
                                       border: "1px solid #99F6E4",
                                     }}
                                   >
-                                    {x.fullName} ({isHiddenPrice ? '********' : formatVND(x.total)})
+                                    {x.fullName} (
+                                    {isHiddenPrice
+                                      ? "********"
+                                      : formatVND(x.total)}
+                                    )
                                   </span>
                                 ))
                               ) : (

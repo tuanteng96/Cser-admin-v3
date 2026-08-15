@@ -13,6 +13,7 @@ import Text from "react-texty";
 
 import "react-texty/styles.css";
 import { formatVND } from "../../../helpers/FormatHelpers";
+import { formatArray } from "../../../helpers/formatArray";
 
 function Divided({ OrderInfo, onSubmit, loading, onClick }) {
   const { adminTools_byStock } = useRoles(["adminTools_byStock"]);
@@ -129,8 +130,8 @@ function Divided({ OrderInfo, onSubmit, loading, onClick }) {
           Staff: x,
           Value:
             item.Type.value === "KY_THUAT_VIEN"
-              ? getValueKTV({ item: item.Product, user: x }) / item.Staff.length
-              : getValueHH({ item: item.Product, user: x }) / item.Staff.length,
+              ? getValueKTV({ item: item.Product, user: x }) * (x?.Value / 100)
+              : getValueHH({ item: item.Product, user: x }) * (x?.Value / 100),
         })),
         Doanh_So: item.Staff.map((x) => ({
           Product: item.Product,
@@ -161,7 +162,7 @@ function Divided({ OrderInfo, onSubmit, loading, onClick }) {
               onSubmit={onToAdd}
             >
               {(formikProps) => {
-                const { values, setFieldValue } = formikProps;
+                const { values, setFieldValue, handleBlur } = formikProps;
 
                 return (
                   <Form>
@@ -175,88 +176,182 @@ function Divided({ OrderInfo, onSubmit, loading, onClick }) {
                           <div className="w-md-250px fw-bold pe-4">
                             {item.Product.ProdTitle}
                           </div>
-                          <div className="flex-1 pr-md-15px w-100 w-md-auto my-10px my-md-0">
-                            <Select
-                              isMulti
-                              classNamePrefix="select"
-                              className={`select-control`}
-                              name={`ToAdd[${index}].Staff`}
-                              options={OrderInfo.nhan_vien}
-                              value={item.Staff}
-                              placeholder="Chọn Nhân viên"
-                              noOptionsMessage={() => "Không có lựa chọn"}
-                              onChange={(option) => {
-                                if (
-                                  window.top?.GlobalConfig?.Admin
-                                    ?.so_luong_nv_buoi_dv
-                                ) {
-                                  if (
-                                    option &&
-                                    option.length >
+                          <div className="flex flex-col flex-1">
+                            <div className="flex">
+                              <div className="flex-1 pr-md-15px w-100 w-md-auto my-10px my-md-0">
+                                <Select
+                                  isMulti
+                                  classNamePrefix="select"
+                                  className={`select-control`}
+                                  name={`ToAdd[${index}].Staff`}
+                                  options={OrderInfo.nhan_vien}
+                                  value={item.Staff}
+                                  placeholder="Chọn Nhân viên"
+                                  noOptionsMessage={() => "Không có lựa chọn"}
+                                  onChange={(option) => {
+                                    if (
                                       window.top?.GlobalConfig?.Admin
                                         ?.so_luong_nv_buoi_dv
-                                  ) {
-                                    window.top?.toastr?.error(
-                                      "",
-                                      `Chỉ có thể chọn tối đa ${window.top?.GlobalConfig?.Admin?.so_luong_nv_buoi_dv} nhân viên.`,
-                                      { timeOut: 800 },
-                                    );
+                                    ) {
+                                      if (
+                                        option &&
+                                        option.length >
+                                          window.top?.GlobalConfig?.Admin
+                                            ?.so_luong_nv_buoi_dv
+                                      ) {
+                                        window.top?.toastr?.error(
+                                          "",
+                                          `Chỉ có thể chọn tối đa ${window.top?.GlobalConfig?.Admin?.so_luong_nv_buoi_dv} nhân viên.`,
+                                          { timeOut: 800 },
+                                        );
 
-                                    return;
-                                  }
-                                }
-                                const indexType = TypeStaff.findIndex(
-                                  (o) => o.value === option?.loai_hoa_hong,
-                                );
-                                if (indexType > -1) {
-                                  setFieldValue(
-                                    `ToAdd[${index}].Type`,
-                                    TypeStaff[indexType],
-                                    false,
-                                  );
-                                } else {
-                                  setFieldValue(
-                                    `ToAdd[${index}].Type`,
-                                    TypeStaff[0],
-                                    false,
-                                  );
-                                }
-                                setFieldValue(
-                                  `ToAdd[${index}].Staff`,
-                                  option,
-                                  false,
-                                );
-                              }}
-                              isSearchable
-                              isClearable
-                              menuPosition="fixed"
+                                        return;
+                                      }
+                                    }
+                                    const indexType = TypeStaff.findIndex(
+                                      (o) => o.value === option?.loai_hoa_hong,
+                                    );
+                                    if (indexType > -1) {
+                                      setFieldValue(
+                                        `ToAdd[${index}].Type`,
+                                        TypeStaff[indexType],
+                                        false,
+                                      );
+                                    } else {
+                                      setFieldValue(
+                                        `ToAdd[${index}].Type`,
+                                        TypeStaff[0],
+                                        false,
+                                      );
+                                    }
+
+                                    let surplus = 100 % option.length;
+                                    let newOption = [];
+                                    if (option.length <= 10) {
+                                      let arrCount = formatArray.arrayHH(
+                                        option.length,
+                                      );
+
+                                      newOption =
+                                        option && option.length > 0
+                                          ? option.map((item, i) => ({
+                                              ...item,
+                                              Value: arrCount[i],
+                                            }))
+                                          : [];
+                                    } else {
+                                      newOption =
+                                        option && option.length > 0
+                                          ? option.map((item, i) => ({
+                                              ...item,
+                                              Value: 0,
+                                            }))
+                                          : [];
+                                    }
+
+                                    setFieldValue(
+                                      `ToAdd[${index}].Staff`,
+                                      newOption,
+                                      false,
+                                    );
+                                  }}
+                                  isSearchable
+                                  isClearable
+                                  menuPosition="fixed"
+                                />
+                              </div>
+                              {!window.top?.GlobalConfig?.Admin
+                                ?.hoa_hong_tu_van_ktv_an && (
+                                <div className="w-md-225px">
+                                  <Select
+                                    classNamePrefix="select"
+                                    className={`select-control`}
+                                    name={`ToAdd[${index}].Type`}
+                                    options={TypeStaff}
+                                    value={item.Type}
+                                    placeholder="Chọn loại nhân viên"
+                                    noOptionsMessage={() => "Không có lựa chọn"}
+                                    onChange={(option) => {
+                                      setFieldValue(
+                                        `ToAdd[${index}].Type`,
+                                        option,
+                                        false,
+                                      );
+                                    }}
+                                    isSearchable
+                                    menuPosition="fixed"
+                                  />
+                                </div>
+                              )}
+                            </div>
+                            <FieldArray
+                              name={`ToAdd[${index}].Staff`}
+                              render={(arrayHelpers) => (
+                                <>
+                                  {values.ToAdd[index].Staff &&
+                                    values.ToAdd[index].Staff.length >
+                                      (window.top?.GlobalConfig?.Admin
+                                        ?.hoa_hong_tu_van_tu_set
+                                        ? 0
+                                        : 1) && (
+                                      <div className="border p-4 rounded mt-2.5 flex flex-col gap-3">
+                                        {(values.ToAdd[index].Staff || []).map(
+                                          (sub, i) => (
+                                            <div
+                                              className="d-flex align-items-center"
+                                              key={i}
+                                            >
+                                              <div className="w-200px font-weight-bold">
+                                                {sub.Fn}
+                                              </div>
+                                              <div className="flex-1">
+                                                <div className="position-relative">
+                                                  <NumberFormat
+                                                    isAllowed={(values) => {
+                                                      const {
+                                                        formattedValue,
+                                                        floatValue,
+                                                      } = values;
+                                                      return (
+                                                        formattedValue === "" ||
+                                                        floatValue <= 100
+                                                      );
+                                                    }}
+                                                    allowNegative={false}
+                                                    name={`ToAdd[${index}].Staff[${i}].Value`}
+                                                    placeholder={"Nhập giá trị"}
+                                                    className={`form-control`}
+                                                    isNumericString={true}
+                                                    //thousandSeparator={true}
+                                                    value={sub.Value}
+                                                    onValueChange={(val) => {
+                                                      setFieldValue(
+                                                        `ToAdd[${index}].Staff[${i}].Value`,
+                                                        val.floatValue
+                                                          ? val.floatValue
+                                                          : val.value,
+                                                        false,
+                                                      );
+                                                    }}
+                                                    onBlur={handleBlur}
+                                                  />
+                                                  <div className="top-0 right-0 position-absolute h-100 w-45px d-flex align-items-center justify-content-center">
+                                                    %
+                                                  </div>
+                                                </div>
+                                              </div>
+                                            </div>
+                                          ),
+                                        )}
+                                      </div>
+                                    )}
+                                </>
+                              )}
                             />
                           </div>
-                          {!window.top?.GlobalConfig?.Admin
-                            ?.hoa_hong_tu_van_ktv_an && (
-                            <div className="w-md-225px">
-                              <Select
-                                classNamePrefix="select"
-                                className={`select-control`}
-                                name={`ToAdd[${index}].Type`}
-                                options={TypeStaff}
-                                value={item.Type}
-                                placeholder="Chọn loại nhân viên"
-                                noOptionsMessage={() => "Không có lựa chọn"}
-                                onChange={(option) => {
-                                  setFieldValue(
-                                    `ToAdd[${index}].Type`,
-                                    option,
-                                    false,
-                                  );
-                                }}
-                                isSearchable
-                                menuPosition="fixed"
-                              />
-                            </div>
-                          )}
                         </div>
                       ))}
+
                     <div className="flex mb-3">
                       <div className="w-md-250px fw-bold"></div>
                       <div className="flex justify-between flex-1 gap-2">
@@ -436,7 +531,12 @@ function Divided({ OrderInfo, onSubmit, loading, onClick }) {
                     <Table bordered responsive>
                       <thead>
                         <tr>
-                          <th className="w-20 align-middle min-w-250px" rowSpan={2}>Sản phẩm</th>
+                          <th
+                            className="w-20 align-middle min-w-250px"
+                            rowSpan={2}
+                          >
+                            Sản phẩm
+                          </th>
                           <th className="w-40 text-center min-w-250px">
                             Hoa hồng
                           </th>
@@ -464,7 +564,11 @@ function Divided({ OrderInfo, onSubmit, loading, onClick }) {
                                       border: "1px solid #B8D9FF",
                                     }}
                                   >
-                                    {x.fullName} ({isHiddenPrice ? '********' : formatVND(x.total)})
+                                    {x.fullName} (
+                                    {isHiddenPrice
+                                      ? "********"
+                                      : formatVND(x.total)}
+                                    )
                                   </span>
                                 ))
                               ) : (
@@ -493,7 +597,11 @@ function Divided({ OrderInfo, onSubmit, loading, onClick }) {
                                       border: "1px solid #99F6E4",
                                     }}
                                   >
-                                    {x.fullName} ({isHiddenPrice ? '********' : formatVND(x.total)})
+                                    {x.fullName} (
+                                    {isHiddenPrice
+                                      ? "********"
+                                      : formatVND(x.total)}
+                                    )
                                   </span>
                                 ))
                               ) : (

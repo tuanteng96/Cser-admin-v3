@@ -9,7 +9,7 @@ if (!process.env.NODE_ENV || process.env.NODE_ENV === "development") {
         ParentID: 0,
       },
       {
-        ID: 11643,
+        ID: 12708,
         Title: "Cser Hà Nội",
         ParentID: 778,
       },
@@ -51,14 +51,14 @@ if (!process.env.NODE_ENV || process.env.NODE_ENV === "development") {
     User: {
       ID: 1,
     },
-    CrStockID: 11643,
+    CrStockID: 12708,
   };
 
   window.top.token =
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMjQ2MTAxMDE5MDAwMDEiLCJuYmYiOjE3Njc4NjAwNzMsImV4cCI6MTg1NDI2MDA3MywiaWF0IjoxNzY3ODYwMDczfQ.t0IqEGueTW_MFKmXVOh00di2hz8bV96m4OgQX3aI7pE";
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMjQ2MTAxMDE5MDAwMDEiLCJuYmYiOjE3ODYwMDk0NTYsImV4cCI6MTg3MjQwOTQ1NiwiaWF0IjoxNzg2MDA5NDU2fQ.KNfHDRJyrtasK14XpvtK58GW6WVIj9dg8XXuMCpfA3U";
 
   window.top.OrderBonus23Info = {
-    OrderID: 61218,
+    OrderID: 64334,
     Order: {
       //Status: "finish",
       //AdminAction: "TANG_DH_KET_THUC_NO",
@@ -70,6 +70,7 @@ if (!process.env.NODE_ENV || process.env.NODE_ENV === "development") {
 
   window.top.GlobalConfig = {
     Admin: {
+      hoa_hong_tu_van_tu_set: true,
       so_luong_nv_buoi_dv: 2,
       thuong_ds_nang_cao: false,
       hoa_hong_an_gia: true,
