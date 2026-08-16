@@ -772,6 +772,29 @@ function CalendarPage(props) {
       });
   };
 
+  useEffect(() => {
+    try {
+      const url = new URL(window.parent.location.href);
+
+      if (url.searchParams.get("event") === "book") {
+        url.searchParams.delete("event");
+
+        onOpenModal()
+
+        window.parent.history.replaceState(
+          {},
+          "",
+          url.pathname +
+            (url.searchParams.toString()
+              ? `?${url.searchParams.toString()}`
+              : ""),
+        );
+      }
+    } catch (error) {
+      console.log(error);
+    }
+  }, []);
+
   //Open Modal Booking
   const onOpenModal = () => {
     setIsModal(true);
