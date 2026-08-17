@@ -795,6 +795,25 @@ function CalendarPage(props) {
     }
   }, []);
 
+  useEffect(() => {
+    let timer;
+
+    const handleResize = () => {
+      clearTimeout(timer);
+
+      timer = setTimeout(() => {
+        calendarRef.current?.getApi()?.updateSize();
+      }, 450);
+    };
+
+    window.addEventListener("resize", handleResize);
+
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("resize", handleResize);
+    };
+  }, []);
+
   //Open Modal Booking
   const onOpenModal = (initValues = null) => {
     setInitialValue(initValues);
@@ -802,6 +821,10 @@ function CalendarPage(props) {
   };
 
   window.top.NewBook = onOpenModal;
+
+  window.top.resizeCalendar = () => {
+    calendarRef.current?.getApi()?.updateSize();
+  };
 
   //Edit Modal Booking
   const onHideModal = () => {
