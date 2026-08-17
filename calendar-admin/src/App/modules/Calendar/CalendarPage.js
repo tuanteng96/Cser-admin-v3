@@ -779,7 +779,7 @@ function CalendarPage(props) {
       if (url.searchParams.get("event") === "book") {
         url.searchParams.delete("event");
 
-        onOpenModal()
+        onOpenModal();
 
         window.parent.history.replaceState(
           {},
@@ -796,7 +796,8 @@ function CalendarPage(props) {
   }, []);
 
   //Open Modal Booking
-  const onOpenModal = () => {
+  const onOpenModal = (initValues = null) => {
+    setInitialValue(initValues);
     setIsModal(true);
   };
 

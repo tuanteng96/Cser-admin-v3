@@ -9,6 +9,7 @@ import AdvancedList from "./AdvancedList";
 import PerfectScrollbar from "react-perfect-scrollbar";
 import { AppContext } from "../../App/App";
 import SelectStocksTelesale from "../Select/SelectStocksTelesale/SelectStocksTelesale";
+import clsx from "clsx";
 
 SidebarCalendar.propTypes = {
   onOpenModal: PropTypes.func,
@@ -90,36 +91,39 @@ function SidebarCalendar({
 
   return (
     <div className="ezs-calendar__sidebar">
-      <div className="header-sidebar p-15px">
-        <div className="d-flex justify-content-between align-items-center">
-          {!isTelesales && (
-            <div className="d-flex w-xl-100">
-              <button
-                className="bg-[#222] text-white !rounded-[4px] btn-sm h-[40px] px-15px w-100 hover:opacity-80"
-                type="button"
-                onClick={onOpenModal}
-              >
-                {width > 1200 ? (
-                  "Tạo đặt lịch mới"
-                ) : (
-                  <i className="fal fa-plus !pr-0"></i>
-                )}
-              </button>
+      {!window?.top?.GlobalConfig?.Admin?.newpos_an_nut && (
+        <div className="header-sidebar p-15px">
+          <div className="d-flex justify-content-between align-items-center">
+            {!isTelesales && (
+              <div className="d-flex w-xl-100">
+                <button
+                  className="bg-[#222] text-white !rounded-[4px] btn-sm h-[40px] px-15px w-100 hover:opacity-80"
+                  type="button"
+                  onClick={onOpenModal}
+                >
+                  {width > 1200 ? (
+                    "Tạo đặt lịch mới"
+                  ) : (
+                    <i className="fal fa-plus !pr-0"></i>
+                  )}
+                </button>
+              </div>
+            )}
+            <div className="d-xl-none align-items-center font-size-lg font-weight-bolder">
+              {headerTitle}
             </div>
-          )}
-          <div className="d-xl-none align-items-center font-size-lg font-weight-bolder">
-            {headerTitle}
+            <button
+              className="p-0 btn btn-info h-40px d-xl-none w-45px"
+              onClick={onOpenFilter}
+            >
+              <i className="p-0 fa-regular fa-magnifying-glass font-size-md"></i>
+            </button>
           </div>
-          <button
-            className="p-0 btn btn-info h-40px d-xl-none w-45px"
-            onClick={onOpenFilter}
-          >
-            <i className="p-0 fa-regular fa-magnifying-glass font-size-md"></i>
-          </button>
         </div>
-      </div>
+      )}
+
       <div
-        className={`sidebar-bg ${isFilter ? "show" : ""}`}
+        className={clsx("sidebar-bg", isFilter && "show")}
         onClick={onHideFilter}
       ></div>
       <Formik
@@ -131,9 +135,11 @@ function SidebarCalendar({
           const { values, setFieldValue, handleBlur } = formikProps;
           return (
             <Form
-              className={`${
-                isFilter ? "show" : ""
-              } sidebar-body d-flex flex-column`}
+              className={clsx(
+                "sidebar-body d-flex flex-column",
+                isFilter && "show",
+                window?.top?.GlobalConfig?.Admin?.newpos_an_nut && "mt-15px",
+              )}
             >
               <PerfectScrollbar
                 options={perfectScrollbarOptions}
