@@ -815,12 +815,17 @@ function CalendarPage(props) {
   }, []);
 
   //Open Modal Booking
-  const onOpenModal = (initValues = null) => {
-    setInitialValue(initValues);
+  const onOpenModal = () => {
     setIsModal(true);
   };
 
-  window.top.NewBook = onOpenModal;
+  window.top.NewBook = (e) => {
+    if (e) {
+      setInitialValue({ ...e, StockID: e?.StockID || AuthCrStockID });
+    }
+
+    onOpenModal();
+  };
 
   window.top.resizeCalendar = () => {
     calendarRef.current?.getApi()?.updateSize();

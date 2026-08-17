@@ -336,7 +336,7 @@ function ModalCalendar({
     if (show) {
       
       if (initialValue.ID) {
-        let newDesc = initialValue.Desc;
+        let newDesc = initialValue?.Desc || "";
         let AmountPeople = {
           label: "1 khách",
           value: 1,
@@ -364,7 +364,7 @@ function ModalCalendar({
 
         let UserServiceIDs = [];
 
-        if (initialValue.UserServiceIDs) {
+        if (initialValue?.UserServiceIDs) {
           let UserServiceIDsSplit = initialValue.UserServiceIDs.split(
             ",",
           ).map((x) => Number(x));
@@ -387,7 +387,7 @@ function ModalCalendar({
 
         setInitialValues((prevState) => ({
           ...prevState,
-          ID: initialValue.ID,
+          ID: initialValue?.ID,
           MemberID: {
             label:
               initialValue?.Member?.MobilePhone === "0000000000"
