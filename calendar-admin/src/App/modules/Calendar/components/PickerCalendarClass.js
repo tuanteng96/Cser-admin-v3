@@ -29,6 +29,17 @@ import PickerCalendarStudentReport from "./PickerCalendarStudentReport";
 const getResourceId = (classId, date) =>
   `${classId}|${moment(date).format("YYYY-MM-DD")}`;
 
+const getEventDateTime = (viewDate, timeValue) =>
+  moment(viewDate)
+    .clone()
+    .set({
+      hour: moment(timeValue, "HH:mm").get("hour"),
+      minute: moment(timeValue, "HH:mm").get("minute"),
+      second: moment(timeValue, "HH:mm").get("second"),
+      millisecond: 0,
+    })
+    .toDate();
+
 const toArray = (items) => {
   if (Array.isArray(items)) return items;
   if (!items) return [];
@@ -130,6 +141,7 @@ const PickerCalendarClass = forwardRef(
         });
         let Resources = [];
         let Events = [];
+        const calendarDate = moment(filters.CrDate).clone().startOf("day");
 
         for (let clss of data.Items) {
           const weekStart = moment(filters.CrDate)
@@ -178,14 +190,16 @@ const PickerCalendarClass = forwardRef(
             }
 
             for (let item of day.Items) {
-              const startDate = currentDate
+              const actualStartDate = currentDate
                 .clone()
                 .set({
                   hour: moment(item.from, "HH:mm").get("hour"),
                   minute: moment(item.from, "HH:mm").get("minute"),
                   second: moment(item.from, "HH:mm").get("second"),
+                  millisecond: 0,
                 })
                 .toDate();
+              const startDate = getEventDateTime(calendarDate, item.from);
 
               let newObj = {
                 Class: clss,
@@ -207,7 +221,7 @@ const PickerCalendarClass = forwardRef(
                   return (
                     o.OrderServiceClassID === clss.ID &&
                     moment(o.TimeBegin, "YYYY-MM-DD HH:mm").isSame(
-                      startDate,
+                      actualStartDate,
                       "minute",
                     )
                   );
@@ -273,35 +287,20 @@ const PickerCalendarClass = forwardRef(
                         .add(7, "day")
                         .toDate(),
                 start: moment()
-                  .set({
-                    hour: moment(clss.TimeBegin, "YYYY-MM-DD HH:mm").get(
-                      "hour",
-                    ),
-                    minute: moment(clss.TimeBegin, "YYYY-MM-DD HH:mm").get(
-                      "minute",
-                    ),
-                    second: moment(clss.TimeBegin, "YYYY-MM-DD HH:mm").get(
-                      "second",
-                    ),
-                  })
                   .toDate(),
-                end: moment()
-                  .set({
-                    hour: moment(clss.TimeBegin, "YYYY-MM-DD HH:mm").get(
-                      "hour",
-                    ),
-                    minute: moment(clss.TimeBegin, "YYYY-MM-DD HH:mm").get(
-                      "minute",
-                    ),
-                    second: moment(clss.TimeBegin, "YYYY-MM-DD HH:mm").get(
-                      "second",
-                    ),
-                  })
-                  .add(clss.Class.Minutes, "minutes")
-                  .toDate(),
+                end: moment().toDate(),
                 className: `!bg-[#d0d0d0] h-[130px]`,
                 resourceIds: [getResourceId(clss.Class.ID, clss.TimeBegin)],
               };
+
+              newObj.start = getEventDateTime(
+                calendarDate,
+                moment(clss.TimeBegin).format("HH:mm"),
+              );
+              newObj.end = moment(newObj.start)
+                .clone()
+                .add(clss.Class.Minutes, "minutes")
+                .toDate();
 
               if (clss?.Member?.Status) {
                 newObj.className = `!bg-[#8951fc] h-[130px]`;
@@ -337,7 +336,6 @@ const PickerCalendarClass = forwardRef(
         }
 
         Resources = Resources.sort((x, y) => moment(x.Day).diff(moment(y.Day)));
-        
         return {
           Resources,
           Events,
@@ -542,6 +540,15 @@ const PickerCalendarClass = forwardRef(
 
       return () => clearTimeout(timer);
     }, [visible, data?.Resources]);
+
+    useEffect(() => {
+      if (!visible || !filters.CrDate) return;
+
+      const calendarApi = calendarRef.current?.getApi?.();
+      if (!calendarApi) return;
+
+      calendarApi.gotoDate(filters.CrDate);
+    }, [visible, filters.CrDate]);
 
     const addMutation = useMutation({
       mutationFn: async (body) => {
@@ -798,7 +805,7 @@ const PickerCalendarClass = forwardRef(
                     handleWindowResize={true}
                     themeSystem="unthemed"
                     //locale={viLocales}
-                    initialDate={new Date()}
+                    initialDate={filters.CrDate || new Date()}
                     initialView="resourceTimelineDay"
                     schedulerLicenseKey="GPL-My-Project-Is-Open-Source"
                     aspectRatio="3"
