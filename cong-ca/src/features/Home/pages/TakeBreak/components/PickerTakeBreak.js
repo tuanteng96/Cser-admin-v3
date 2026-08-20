@@ -43,7 +43,65 @@ const CreateSchema = yup
   })
   .required()
 
-function PickerTakeBreak({ children, item }) {
+const getContractLeaveStats = contractMonth => {
+  if (!contractMonth) {
+    return {
+      total: 0,
+      used: 0,
+      remaining: 0
+    }
+  }
+
+  const start = moment(contractMonth, ['MM/YYYY', 'M.YYYY'], true)
+
+  if (!start.isValid()) {
+    return {
+      total: 0,
+      used: 0,
+      remaining: 0
+    }
+  }
+
+  const year = start.year()
+  const startMonth = start.month() + 1
+
+  const now = moment()
+
+  // Tổng số ngày nghỉ từ tháng ký đến hết năm
+  const total = 12 - startMonth + 1
+
+  let used = 0
+
+  // Chỉ tính đã nghỉ nếu đang cùng năm hợp đồng
+  if (now.year() === year) {
+    const currentMonth = now.month() + 1
+
+    if (currentMonth >= startMonth) {
+      used = currentMonth - startMonth + 1
+    }
+  } else if (now.year() > year) {
+    used = total
+  }
+
+  return {
+    total,
+    used,
+    remaining: Math.max(total - used, 0)
+  }
+}
+
+const getTotalLeaveDays = (list = []) => {
+  return list.reduce((total, item) => {
+    if (!item.From || !item.To) return total
+
+    const from = moment(item.From).startOf('day')
+    const to = moment(item.To).startOf('day')
+
+    return total + to.diff(from, 'days') + 1
+  }, 0)
+}
+
+function PickerTakeBreak({ children, item, StockID }) {
   const { TimeOpen, TimeClose, checkout_time } = useSelector(({ auth }) => ({
     TimeClose: auth?.GlobalConfig?.APP?.Working?.TimeClose || '23:45:00',
     TimeOpen: auth?.GlobalConfig?.APP?.Working?.TimeOpen || '00:00:00'
@@ -71,6 +129,72 @@ function PickerTakeBreak({ children, item }) {
     Status: 'CHO_DUYET',
     Type: OptionsType[0].value
   })
+  const [Sum, setSum] = useState({
+    total: 0,
+    used: 0,
+    remaining: 0
+  })
+
+  const getValueByName = ({ Items, Name, Key = 'Value' }) => {
+    if (!Items || Items.length === 0 || !Name) return 0
+    let index = Items.findIndex(x => x.Name === Name)
+    return index > -1 ? Items[index][Key] : 0
+  }
+
+  const workOffDoneMutation = useMutation({
+    mutationFn: body => worksheetApi.getWorkOffDone(body)
+  })
+
+  const fetchWorkOffDone = (selectedUserID, fromDate) => {
+    const currentStockID = item?.StockID || StockID
+
+    if (!selectedUserID || !currentStockID) return
+
+    workOffDoneMutation.mutate(
+      {
+        UserID: selectedUserID,
+        Mon: moment(fromDate || new Date()).format('MM/YYYY'),
+        StockID: currentStockID
+      },
+      {
+        onSuccess: result => {
+          if (result?.data) {
+            let UserSalaryConfig = result?.data?.UserSalaryConfig || []
+            let lst = result?.data?.lst || []
+
+            let sum = {
+              total: 0,
+              used: 0,
+              remaining: 0
+            }
+
+            let ConfigUserID = UserSalaryConfig?.find(
+              x => x?.User?.ID === Number(selectedUserID)
+            )
+
+            if (ConfigUserID) {
+              let NGAY_KY_HOP_DONG = getValueByName({
+                Items: ConfigUserID?.Settings,
+                Name: 'NGAY_KY_HOP_DONG'
+              })
+              sum.total = getContractLeaveStats(NGAY_KY_HOP_DONG)?.total || 0
+
+              lst = lst.filter(x => x.Type === 1)
+
+              sum.used = getTotalLeaveDays(lst)
+
+              sum.remaining = Math.max(sum.total - sum.used, 0)
+
+              setSum(sum)
+            }
+          }
+        },
+        onError: error => {
+          console.error('UserSalary24@workoffdone', error)
+        }
+      }
+    )
+  }
 
   useEffect(() => {
     if (visible) {
@@ -117,6 +241,12 @@ function PickerTakeBreak({ children, item }) {
       }
     }
   }, [visible, item])
+
+  useEffect(() => {
+    if (!visible || !initialValues?.UserID?.value) return
+
+    fetchWorkOffDone(initialValues.UserID.value, initialValues.From)
+  }, [visible, initialValues?.UserID?.value, initialValues?.From])
 
   const onHide = () => setVisible(false)
 
@@ -224,11 +354,45 @@ function PickerTakeBreak({ children, item }) {
                       name="UserID"
                       onChange={otp => {
                         setFieldValue('UserID', otp, false)
+                        if (otp?.value) {
+                          fetchWorkOffDone(otp.value, values.From)
+                        }
                       }}
                       value={values.UserID}
                       isClearable={true}
                       adv={true}
                     />
+
+                    {window.top?.GlobalConfig?.Admin
+                      ?.Nola_chinhsachluongchitiet &&
+                      values.UserID && (
+                        <div className="mt-2 flex flex-wrap items-center gap-2 text-[13px] font-medium">
+                          {workOffDoneMutation.isLoading ? (
+                            'Đang tải dữ liệu ...'
+                          ) : (
+                            <>
+                              <span className="inline-flex items-center bg-gray-100 text-gray-600 px-2 py-0.5 rounded">
+                                Tổng:&nbsp;
+                                <strong className="font-medium text-gray-800">
+                                  {Sum.total}
+                                </strong>
+                              </span>
+                              <span className="inline-flex items-center bg-rose-50 text-rose-600 px-2 py-0.5 rounded">
+                                Đã dùng:&nbsp;
+                                <strong className="font-medium">
+                                  {Sum.used}
+                                </strong>
+                              </span>
+                              <span className="inline-flex items-center bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded">
+                                Còn lại:&nbsp;
+                                <strong className="font-medium">
+                                  {Sum.remaining}
+                                </strong>
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      )}
                   </div>
                   <div className="form-group mb-15px">
                     <label className="font-label text-muted mb-5px">

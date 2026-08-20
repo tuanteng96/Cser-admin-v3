@@ -222,7 +222,10 @@ function TakeBreakPage(props) {
               </button>
             )}
 
-            <PickerTakeBreak item={rowData}>
+            <PickerTakeBreak
+              item={rowData}
+              StockID={filters.StockID ? filters.StockID.value : ''}
+            >
               {({ open }) => (
                 <button
                   type="button"
@@ -471,7 +474,9 @@ function TakeBreakPage(props) {
                 </Dropdown.Toggle>
 
                 <Dropdown.Menu>
-                  <PickerTakeBreak>
+                  <PickerTakeBreak
+                    StockID={filters.StockID ? filters.StockID.value : ''}
+                  >
                     {({ open }) => (
                       <Dropdown.Item onClick={open}>
                         Tạo lịch nghỉ
@@ -485,7 +490,9 @@ function TakeBreakPage(props) {
               </Dropdown>
             </div>
             <div className="hidden lg:block">
-              <PickerTakeBreak>
+              <PickerTakeBreak
+                StockID={filters.StockID ? filters.StockID.value : ''}
+              >
                 {({ open }) => (
                   <button
                     type="button"

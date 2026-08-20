@@ -78,7 +78,7 @@ function AuthInit(props) {
               Title: 'Cser Hồ Chí Minh'
             },
             {
-              ID: 12708,
+              ID: 12731,
               Title: '11622.Cser Đà Nẵng'
             },
             {
@@ -100,7 +100,7 @@ function AuthInit(props) {
               Title: 'Cser Hồ Chí Minh'
             },
             {
-              ID: 12708,
+              ID: 12731,
               Title: '11622.Cser Đà Nẵng'
             },
             {
@@ -112,14 +112,14 @@ function AuthInit(props) {
               Title: 'Cơ sở B'
             }
           ],
-          CrStockID: 12708, //8975
+          CrStockID: 12731, //8975
           rightsSum: {
             cong_ca: {
               hasRight: true,
               stocks: [
                 { ID: 12676, Title: 'Cser Hà Nội' },
                 { ID: 12677, Title: 'Cser Hồ Chí Minh' },
-                { ID: 12708, Title: 'Cser Đà nẵng' }
+                { ID: 12731, Title: 'Cser Đà nẵng' }
               ],
               IsAllStock: true
             }
@@ -176,7 +176,7 @@ function AuthInit(props) {
                             Title: 'Cser Hồ Chí Minh'
                           },
                           {
-                            ID: 12708,
+                            ID: 12731,
                             Title: 'Cser Đà nẵng'
                           }
                         ]
@@ -189,7 +189,7 @@ function AuthInit(props) {
           }
         }
         window.token =
-          'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMjQ2MTAxMDE5MDAwMDEiLCJuYmYiOjE3ODQ3NzI4ODMsImV4cCI6MTg3MTE3Mjg4MywiaWF0IjoxNzg0NzcyODgzfQ.Q_tgGv-oZApZUXNIc2aOEYwKXQua0UPfJ3VEcK17Er8'
+          'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMjQ2MTAxMDE5MDAwMDEiLCJuYmYiOjE3ODYwMDk0NTYsImV4cCI6MTg3MjQwOTQ1NiwiaWF0IjoxNzg2MDA5NDU2fQ.KNfHDRJyrtasK14XpvtK58GW6WVIj9dg8XXuMCpfA3U'
         window.GlobalConfig = {
           Admin: {
             checkout_time_checkin: '21:00;22:00',

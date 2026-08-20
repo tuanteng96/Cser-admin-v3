@@ -359,7 +359,7 @@ const WorksHelpers = {
         end: null
       }
     }
-    
+
     const [windowFrom, windowTo] = CheckOutTimeCheckIn.split(/[;,]/).map(x =>
       x.trim()
     )
@@ -426,6 +426,20 @@ const WorksHelpers = {
 
       windowFrom,
       windowTo
+    }
+  },
+  getSign: shiftKey => {
+    switch (shiftKey) {
+      case 'DI_MUON':
+      case 'VE_SOM':
+        return -1
+
+      case 'DI_SOM':
+      case 'VE_MUON':
+        return 1
+
+      default:
+        return 1
     }
   },
   getConfirmOutInByWindow: ({
@@ -581,7 +595,7 @@ const WorksHelpers = {
                 Math.round(
                   Math.abs(duration) *
                     ((workTimeSetting?.SalaryHours || 0) / 60)
-                ) * (shiftKey === 'DI_MUON' ? -1 : 1)
+                ) * WorksHelpers.getSign(shiftKey)
 
               rowValues.WorkTrack.Info.WorkToday.Value = currentWorkDay
               rowValues.WorkTrack.Info.CountWork = currentWorkDay
@@ -598,7 +612,7 @@ const WorksHelpers = {
             } else {
               rowValues.WorkTrack.Info.TimekeepingTypeValue =
                 Math.round(Math.abs(duration * currentValue)) *
-                (shiftKey === 'DI_MUON' ? -1 : 1)
+                WorksHelpers.getSign(shiftKey)
 
               rowValues.WorkTrack.Info.WorkToday.Value = currentWorkDay
               rowValues.WorkTrack.Info.CountWork = currentWorkDay
@@ -614,11 +628,12 @@ const WorksHelpers = {
               rowValues.WorkTrack.Info.CheckOut.WorkToday.Value = currentWorkDay
             }
           } else {
-            rowValues.WorkTrack.Info.TimekeepingTypeValue = Math.round(
-              currentValue > 100
-                ? currentValue
-                : Math.abs(currentValue * (workTimeSetting?.SalaryHours || 0))
-            )
+            rowValues.WorkTrack.Info.TimekeepingTypeValue =
+              Math.round(
+                currentValue > 100
+                  ? currentValue
+                  : Math.abs(currentValue * (workTimeSetting?.SalaryHours || 0))
+              ) * WorksHelpers.getSign(shiftKey)
 
             if (
               (shiftKeyOption?.value === 'DI_SOM' &&
@@ -696,7 +711,7 @@ const WorksHelpers = {
                 Math.round(
                   Math.abs(duration) *
                     ((workTimeSetting?.SalaryHours || 0) / 60)
-                )
+                ) * WorksHelpers.getSign(shiftKey)
             } else if (currentValue > -10) {
               rowValues.WorkTrack.Info.CheckOut.WorkToday.Value =
                 duration > 0
@@ -711,7 +726,8 @@ const WorksHelpers = {
                 rowValues.WorkTrack.Info.CheckOut.WorkToday.Value
             } else {
               rowValues.WorkTrack.Info.CheckOut.TimekeepingTypeValue =
-                Math.round(Math.abs(duration * currentValue))
+                Math.round(Math.abs(duration * currentValue)) *
+                WorksHelpers.getSign(shiftKey)
             }
 
             if (
@@ -731,7 +747,7 @@ const WorksHelpers = {
                 ? currentValue
                 : Math.round(
                     Math.abs(currentValue * (workTimeSetting?.SalaryHours || 0))
-                  )
+                  ) * WorksHelpers.getSign(shiftKey)
 
             if (
               (shiftKeyOption?.value === 'VE_SOM' &&
@@ -897,7 +913,7 @@ const WorksHelpers = {
                     Math.round(
                       Math.abs(duration) *
                         ((workTimeSetting?.SalaryHours || 0) / 60)
-                    ) * (shiftKey === 'DI_MUON' ? -1 : 1)
+                    ) * WorksHelpers.getSign(shiftKey)
                   rowValues.WorkTrack.Info.WorkToday.Value = currentWorkDay
                   rowValues.WorkTrack.Info.CountWork = currentWorkDay
                 } else if (currentValue > -10) {
@@ -914,7 +930,7 @@ const WorksHelpers = {
                 } else {
                   rowValues.WorkTrack.Info['TimekeepingTypeValue'] =
                     Math.round(Math.abs(duration * currentValue)) *
-                    (shiftKey === 'DI_MUON' ? -1 : 1)
+                    WorksHelpers.getSign(shiftKey)
                   rowValues.WorkTrack.Info.WorkToday.Value = currentWorkDay
                   rowValues.WorkTrack.Info.CountWork = currentWorkDay
                 }
@@ -931,15 +947,16 @@ const WorksHelpers = {
                     currentWorkDay
                 }
               } else {
-                rowValues.WorkTrack.Info['TimekeepingTypeValue'] = Math.round(
-                  currentValue > 100
-                    ? currentValue
-                    : Math.round(
-                        Math.abs(
-                          currentValue * (workTimeSetting?.SalaryHours || 0)
+                rowValues.WorkTrack.Info['TimekeepingTypeValue'] =
+                  Math.round(
+                    currentValue > 100
+                      ? currentValue
+                      : Math.round(
+                          Math.abs(
+                            currentValue * (workTimeSetting?.SalaryHours || 0)
+                          )
                         )
-                      )
-                )
+                  ) * WorksHelpers.getSign(shiftKey)
                 if (
                   (shiftKeyOption.value === 'DI_SOM' &&
                     Type?.value === 'CA_NHAN') ||
@@ -1007,7 +1024,7 @@ const WorksHelpers = {
                     Math.round(
                       Math.abs(duration) *
                         ((workTimeSetting?.SalaryHours || 0) / 60)
-                    )
+                    ) * WorksHelpers.getSign(shiftKey)
                 } else if (currentValue > -10) {
                   rowValues.WorkTrack.Info.CheckOut.WorkToday.Value =
                     duration > 0
@@ -1035,7 +1052,8 @@ const WorksHelpers = {
                         )
                 } else {
                   rowValues.WorkTrack.Info.CheckOut['TimekeepingTypeValue'] =
-                    Math.round(Math.abs(duration * currentValue))
+                    Math.round(Math.abs(duration * currentValue)) *
+                    WorksHelpers.getSign(shiftKey)
                 }
 
                 if (
@@ -1057,7 +1075,7 @@ const WorksHelpers = {
                         Math.abs(
                           currentValue * (workTimeSetting?.SalaryHours || 0)
                         )
-                      )
+                      ) * WorksHelpers.getSign(shiftKey)
 
                 if (
                   (shiftKeyOption.value === 'VE_SOM' &&

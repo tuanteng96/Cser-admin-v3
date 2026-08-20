@@ -1908,7 +1908,9 @@ function TimekeepingHome(props) {
           rowData?.WorkTrack?.Info?.Type?.value === 'CA_NHAN'
         ) {
           newRowData.WorkTrack.Info.TimekeepingTypeValue =
-            newRowData?.WorkTrack?.Info?.TimekeepingTypeValue * -1
+            newRowData?.WorkTrack?.Info?.TimekeepingTypeValue > 0
+              ? newRowData?.WorkTrack?.Info?.TimekeepingTypeValue * -1
+              : newRowData?.WorkTrack?.Info?.TimekeepingTypeValue
         }
       }
 
@@ -1919,7 +1921,9 @@ function TimekeepingHome(props) {
           rowData?.WorkTrack?.Info?.CheckOut?.Type?.value === 'CA_NHAN'
         ) {
           newRowData.WorkTrack.Info.CheckOut.TimekeepingTypeValue =
-            newRowData?.WorkTrack?.Info?.CheckOut?.TimekeepingTypeValue * -1
+            newRowData?.WorkTrack?.Info?.CheckOut?.TimekeepingTypeValue > 0
+              ? newRowData?.WorkTrack?.Info?.CheckOut?.TimekeepingTypeValue * -1
+              : newRowData?.WorkTrack?.Info?.CheckOut?.TimekeepingTypeValue
         }
       }
 

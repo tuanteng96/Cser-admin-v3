@@ -40,6 +40,9 @@ const worksheetApi = {
   listUserSalary: data => {
     return http.post(`/api/v3/UserSalary24@get`, JSON.stringify(data))
   },
+  getWorkOffDone: data => {
+    return http.post(`/api/v3/UserSalary24@workoffdone`, JSON.stringify(data))
+  },
   getCalendarWork: data =>
     http.post('/api/v3/WorkTrack@UserDaily', JSON.stringify(data)),
   getStocks: () => http.get(`/api/v3/web?cmd=getStock`),
