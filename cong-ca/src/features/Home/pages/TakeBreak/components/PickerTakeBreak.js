@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { Form, Formik } from 'formik'
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { Button, Modal } from 'react-bootstrap'
 import SelectStaffs from 'src/components/Selects/SelectStaffs'
 import DatePicker from 'react-datepicker'
@@ -102,7 +102,7 @@ const getTotalLeaveDays = (list = []) => {
 }
 
 function PickerTakeBreak({ children, item, StockID }) {
-  const { TimeOpen, TimeClose, checkout_time } = useSelector(({ auth }) => ({
+  const { TimeOpen, TimeClose } = useSelector(({ auth }) => ({
     TimeClose: auth?.GlobalConfig?.APP?.Working?.TimeClose || '23:45:00',
     TimeOpen: auth?.GlobalConfig?.APP?.Working?.TimeOpen || '00:00:00'
   }))
@@ -141,60 +141,62 @@ function PickerTakeBreak({ children, item, StockID }) {
     return index > -1 ? Items[index][Key] : 0
   }
 
-  const workOffDoneMutation = useMutation({
+  const { mutate: mutateWorkOffDone, isLoading: isWorkOffDoneLoading } =
+    useMutation({
     mutationFn: body => worksheetApi.getWorkOffDone(body)
-  })
+    })
 
-  const fetchWorkOffDone = (selectedUserID, fromDate) => {
-    const currentStockID = item?.StockID || StockID
+  const fetchWorkOffDone = useCallback(
+    (selectedUserID, fromDate) => {
+      if (!selectedUserID) return
 
-    if (!selectedUserID || !currentStockID) return
-
-    workOffDoneMutation.mutate(
-      {
-        UserID: selectedUserID,
-        Mon: moment(fromDate || new Date()).format('MM/YYYY'),
-        StockID: currentStockID
-      },
-      {
-        onSuccess: result => {
-          if (result?.data) {
-            let UserSalaryConfig = result?.data?.UserSalaryConfig || []
-            let lst = result?.data?.lst || []
-
-            let sum = {
-              total: 0,
-              used: 0,
-              remaining: 0
-            }
-
-            let ConfigUserID = UserSalaryConfig?.find(
-              x => x?.User?.ID === Number(selectedUserID)
-            )
-
-            if (ConfigUserID) {
-              let NGAY_KY_HOP_DONG = getValueByName({
-                Items: ConfigUserID?.Settings,
-                Name: 'NGAY_KY_HOP_DONG'
-              })
-              sum.total = getContractLeaveStats(NGAY_KY_HOP_DONG)?.total || 0
-
-              lst = lst.filter(x => x.Type === 1)
-
-              sum.used = getTotalLeaveDays(lst)
-
-              sum.remaining = Math.max(sum.total - sum.used, 0)
-
-              setSum(sum)
-            }
-          }
+      mutateWorkOffDone(
+        {
+          UserID: selectedUserID,
+          Mon: moment(fromDate || new Date()).format('MM/YYYY'),
+          StockID: ''
         },
-        onError: error => {
-          console.error('UserSalary24@workoffdone', error)
+        {
+          onSuccess: result => {
+            if (result?.data) {
+              let UserSalaryConfig = result?.data?.UserSalaryConfig || []
+              let lst = result?.data?.lst || []
+
+              let sum = {
+                total: 0,
+                used: 0,
+                remaining: 0
+              }
+
+              let ConfigUserID = UserSalaryConfig?.find(
+                x => x?.User?.ID === Number(selectedUserID)
+              )
+
+              if (ConfigUserID) {
+                let NGAY_KY_HOP_DONG = getValueByName({
+                  Items: ConfigUserID?.Settings,
+                  Name: 'NGAY_KY_HOP_DONG'
+                })
+                sum.total = getContractLeaveStats(NGAY_KY_HOP_DONG)?.total || 0
+
+                lst = lst.filter(x => x.Type === 1)
+
+                sum.used = getTotalLeaveDays(lst)
+
+                sum.remaining = Math.max(sum.total - sum.used, 0)
+
+                setSum(sum)
+              }
+            }
+          },
+          onError: error => {
+            console.error('UserSalary24@workoffdone', error)
+          }
         }
-      }
-    )
-  }
+      )
+    },
+    [mutateWorkOffDone]
+  )
 
   useEffect(() => {
     if (visible) {
@@ -243,10 +245,20 @@ function PickerTakeBreak({ children, item, StockID }) {
   }, [visible, item])
 
   useEffect(() => {
-    if (!visible || !initialValues?.UserID?.value) return
+    if (
+      !visible ||
+      !initialValues?.UserID?.value ||
+      !window.top?.GlobalConfig?.Admin?.Nola_chinhsachluongchitiet
+    )
+      return
 
     fetchWorkOffDone(initialValues.UserID.value, initialValues.From)
-  }, [visible, initialValues?.UserID?.value, initialValues?.From])
+  }, [
+    visible,
+    initialValues?.UserID?.value,
+    initialValues?.From,
+    fetchWorkOffDone
+  ])
 
   const onHide = () => setVisible(false)
 
@@ -354,7 +366,11 @@ function PickerTakeBreak({ children, item, StockID }) {
                       name="UserID"
                       onChange={otp => {
                         setFieldValue('UserID', otp, false)
-                        if (otp?.value) {
+                        if (
+                          otp?.value &&
+                          window.top?.GlobalConfig?.Admin
+                            ?.Nola_chinhsachluongchitiet
+                        ) {
                           fetchWorkOffDone(otp.value, values.From)
                         }
                       }}
@@ -367,7 +383,7 @@ function PickerTakeBreak({ children, item, StockID }) {
                       ?.Nola_chinhsachluongchitiet &&
                       values.UserID && (
                         <div className="mt-2 flex flex-wrap items-center gap-2 text-[13px] font-medium">
-                          {workOffDoneMutation.isLoading ? (
+                          {isWorkOffDoneLoading ? (
                             'Đang tải dữ liệu ...'
                           ) : (
                             <>

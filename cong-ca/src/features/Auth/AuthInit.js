@@ -192,6 +192,7 @@ function AuthInit(props) {
           'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMjQ2MTAxMDE5MDAwMDEiLCJuYmYiOjE3ODYwMDk0NTYsImV4cCI6MTg3MjQwOTQ1NiwiaWF0IjoxNzg2MDA5NDU2fQ.KNfHDRJyrtasK14XpvtK58GW6WVIj9dg8XXuMCpfA3U'
         window.GlobalConfig = {
           Admin: {
+            Nola_chinhsachluongchitiet: true,
             checkout_time_checkin: '21:00;22:00',
             roster: true,
             Chamcong_Coso_tong: true,
