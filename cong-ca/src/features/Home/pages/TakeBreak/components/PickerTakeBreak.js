@@ -32,6 +32,10 @@ let OptionsType = [
     value: 0
   },
   {
+    label: 'Nghỉ thường (Có phép)',
+    value: 2
+  },
+  {
     label: 'Nghỉ phép',
     value: 1
   }
@@ -143,7 +147,7 @@ function PickerTakeBreak({ children, item, StockID }) {
 
   const { mutate: mutateWorkOffDone, isLoading: isWorkOffDoneLoading } =
     useMutation({
-    mutationFn: body => worksheetApi.getWorkOffDone(body)
+      mutationFn: body => worksheetApi.getWorkOffDone(body)
     })
 
   const fetchWorkOffDone = useCallback(

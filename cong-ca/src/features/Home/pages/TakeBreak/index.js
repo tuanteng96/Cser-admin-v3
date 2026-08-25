@@ -180,8 +180,15 @@ function TakeBreakPage(props) {
         title: 'Loại nghỉ',
         key: 'Type',
         sortable: false,
-        cellRenderer: ({ rowData }) =>
-          rowData?.Type === 1 ? 'Nghỉ phép' : 'Nghỉ thường'
+        cellRenderer: ({ rowData }) => {
+          if (rowData?.Type === 1) {
+            return 'Nghỉ phép'
+          }
+          if (rowData?.Type === 2) {
+            return 'Nghỉ thường (Có phép)'
+          }
+          return 'Nghỉ thường'
+        }
       },
       {
         width: 250,
