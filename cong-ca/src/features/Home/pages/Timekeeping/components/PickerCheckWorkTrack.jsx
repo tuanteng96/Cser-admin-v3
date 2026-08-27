@@ -48,7 +48,12 @@ function PickerCheckWorkTrack({ children, CrDate, Lists, StockID }) {
               k =>
                 (k.WorkTrack?.CheckIn || k.WorkTrack?.CheckOut) &&
                 (k.WorkTrack?.Info?.TimekeepingTypeValue ||
-                  k.WorkTrack?.Info?.CheckOut?.TimekeepingTypeValue)
+                  k.WorkTrack?.Info?.CheckOut?.TimekeepingTypeValue) &&
+                (!k.WorkTrack?.Info?.ShiftWork ||
+                k.WorkTrack?.Info?.ShiftWork?.value === 'CTV-THEO-GIO'
+                  ? true
+                  : k.WorkTrack?.Info?.Type?.value === 'CONG_TY' ||
+                    k.WorkTrack?.Info?.CheckOut?.Type?.value === 'CONG_TY')
             )
           : []
       }))
@@ -127,7 +132,7 @@ function PickerCheckWorkTrack({ children, CrDate, Lists, StockID }) {
 
           if (x.ServiceIn && x?.WorkTrack?.CheckIn) {
             obj.MinutesIn = moment(x.ServiceIn).diff(
-              moment(x.CheckIn),
+              moment(x?.WorkTrack?.CheckIn),
               'minutes'
             )
           }
