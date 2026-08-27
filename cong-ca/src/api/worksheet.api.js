@@ -49,6 +49,9 @@ const worksheetApi = {
   updateLatLng: body =>
     http.post(`/api/v3/cate25@UpdateLatLng`, JSON.stringify(body)),
   resetPwd: body => http.post(`/api/v3/User24@ResetPwd`, JSON.stringify(body)),
-  getRoster: body => http.post(`/api/v4/roster@get`, JSON.stringify(body))
+  getRoster: body => http.post(`/api/v4/roster@get`, JSON.stringify(body)),
+  getServicesPerformed: body =>
+    http.post(`/api/v3/r23/dich-vu/danh-sach`, JSON.stringify(body)),
+  getRootsMinutes: () => http.post(`/api/v5/Auth@Roots`)
 }
 export default worksheetApi

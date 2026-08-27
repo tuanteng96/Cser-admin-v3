@@ -1,10 +1,11 @@
 export const CheckInOutHelpers = {
   getTimekeepingType: info => {
     let obj = {
-      Value: '',
+      Value: info?.TimekeepingTypeValue || '',
       Option: ''
     }
     if (!info) return obj
+
     if (info['DI_SOM']) {
       obj = {
         Value: info['DI_SOM']?.Value,
@@ -53,7 +54,7 @@ export const CheckInOutHelpers = {
   },
   getTimekeepingOption: info => {
     let obj = {
-      Value: '',
+      Value: info?.TimekeepingTypeValue || '',
       Option: ''
     }
     if (!info) return obj
@@ -94,5 +95,5 @@ export const CheckInOutHelpers = {
       }
     }
     return obj
-  },
+  }
 }

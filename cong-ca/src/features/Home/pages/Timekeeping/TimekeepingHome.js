@@ -50,6 +50,7 @@ import { ref, onValue } from 'firebase/database'
 import PickerAutoMarkOffday from './components/PickerAutoMarkOffday'
 import { AsyncPaginate } from 'react-select-async-paginate'
 import moreApi from 'src/api/more.api'
+import PickerCheckWorkTrack from './components/PickerCheckWorkTrack'
 
 moment.locale('vi')
 
@@ -3007,137 +3008,144 @@ function TimekeepingHome(props) {
                     )}
                   />
                 </div>
-                <div className="gap-2 card-footer d-flex justify-content-end align-items-center">
-                  {window.top?.GlobalConfig?.Admin?.roster && (
-                    <PickerAutoMarkOffday
-                      filters={filters}
-                      refetch={refetch}
-                      StocksList={StocksList}
+                <div className="flex items-center justify-between card-footer">
+                  <div>
+                    <PickerCheckWorkTrack
+                      CrDate={filters.From}
+                      Lists={values?.list || []}
+                      StockID={filters.StockID}
+                      WorkShifts={Configs?.WorkShifts?.WorkShifts}
                     >
                       {({ open }) => (
                         <button
                           onClick={open}
+                          className="btn btn-warning fw-500"
                           type="button"
-                          className={clsx(
-                            'bg-[#ecf1f6] fw-500 border-0 h-[39px] rounded w-[42px]'
-                          )}
                         >
-                          <i className="fal fa-clipboard-list-check text-[18px]"></i>
+                          Kiểm tra công
                         </button>
                       )}
-                    </PickerAutoMarkOffday>
-                  )}
-                  {adminTools_byStock?.hasRight && (
-                    <PickerRatio
-                      filters={filters}
-                      onSubmit={val => {
-                        autoUpdateRatio(values, formikProps.resetForm, val)
-                      }}
-                    >
-                      {({ open }) => (
-                        <button
-                          onClick={open}
-                          type="button"
-                          className={clsx(
-                            'bg-[#ecf1f6] fw-500 border-0 h-[39px] rounded w-[45px]'
-                          )}
-                        >
-                          <i className="fal fa-users-cog text-[16px]"></i>
-                        </button>
-                      )}
-                    </PickerRatio>
-                  )}
-                  {/* <Dropdown>
-                    <Dropdown.Toggle variant="primary" id="dropdown-basic">
-                      Xuất Excel
-                    </Dropdown.Toggle>
-
-                    <Dropdown.Menu>
-                      <Dropdown.Item href="#/action-1">Action</Dropdown.Item>
-                      <Dropdown.Item href="#/action-2">
-                        Another action
-                      </Dropdown.Item>
-                      <Dropdown.Item href="#/action-3">
-                        Something else
-                      </Dropdown.Item>
-                    </Dropdown.Menu>
-                  </Dropdown> */}
-                  {!isHidden && (
-                    <>
-                      {window.top?.GlobalConfig?.Admin?.sua_ngay_cong && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            autoUpdate(values, formikProps.resetForm)
-                          }
-                          className={clsx(
-                            'btn btn-primary fw-500',
-                            saveTimeKeepMutation.isLoading &&
-                              'spinner spinner-white spinner-right'
-                          )}
-                        >
-                          Tự động tính lại
-                        </button>
-                      )}
-                      {changed ? (
-                        <button
-                          type="button"
-                          disabled={isLoading}
-                          className={clsx(
-                            'btn btn-warning fw-500',
-                            isLoading && 'spinner spinner-white spinner-right'
-                          )}
-                          onClick={() => {
-                            Swal.fire({
-                              icon: 'warning',
-                              title: 'Tải lại dữ liệu ?',
-                              html: `Khi tải lại dữ liệu. Dữ liệu bạn đã nhập nhưng chưa thực hiện lưu thay đổi sẽ bị mất. Bạn vui lòng kiểm tra để không bị mất dữ liệu.`,
-                              confirmButtonText: 'Xác nhận',
-                              cancelButtonText: 'Đóng',
-                              showCloseButton: true,
-                              showCancelButton: true,
-                              customClass: {
-                                confirmButton: 'btn btn-success'
-                                //cancelButton: "btn btn-danger",
-                              },
-                              showLoaderOnConfirm: true,
-                              preConfirm: () => {
-                                return new Promise(async (resolve, reject) => {
-                                  await refetch()
-                                  resolve()
-                                })
-                              },
-                              allowOutsideClick: () => !Swal.isLoading()
-                            }).then(result => {
-                              if (result.isConfirmed) {
-                                window?.top?.toastr?.success(
-                                  'Tải lại thành công.',
-                                  '',
-                                  {
-                                    timeOut: 200
-                                  }
-                                )
-                              }
-                            })
-                          }}
-                        >
-                          Tải lại dữ liệu
-                        </button>
-                      ) : (
-                        <button
-                          type="submit"
-                          disabled={saveTimeKeepMutation.isLoading}
-                          className={clsx(
-                            'btn btn-success fw-500',
-                            saveTimeKeepMutation.isLoading &&
-                              'spinner spinner-white spinner-right'
-                          )}
-                        >
-                          Lưu thay đổi
-                        </button>
-                      )}
-                    </>
-                  )}
+                    </PickerCheckWorkTrack>
+                  </div>
+                  <div className="gap-2 d-flex justify-content-end align-items-center">
+                    {window.top?.GlobalConfig?.Admin?.roster && (
+                      <PickerAutoMarkOffday
+                        filters={filters}
+                        refetch={refetch}
+                        StocksList={StocksList}
+                      >
+                        {({ open }) => (
+                          <button
+                            onClick={open}
+                            type="button"
+                            className={clsx(
+                              'bg-[#ecf1f6] fw-500 border-0 h-[39px] rounded w-[42px]'
+                            )}
+                          >
+                            <i className="fal fa-clipboard-list-check text-[18px]"></i>
+                          </button>
+                        )}
+                      </PickerAutoMarkOffday>
+                    )}
+                    {adminTools_byStock?.hasRight && (
+                      <PickerRatio
+                        filters={filters}
+                        onSubmit={val => {
+                          autoUpdateRatio(values, formikProps.resetForm, val)
+                        }}
+                      >
+                        {({ open }) => (
+                          <button
+                            onClick={open}
+                            type="button"
+                            className={clsx(
+                              'bg-[#ecf1f6] fw-500 border-0 h-[39px] rounded w-[45px]'
+                            )}
+                          >
+                            <i className="fal fa-users-cog text-[16px]"></i>
+                          </button>
+                        )}
+                      </PickerRatio>
+                    )}
+                    {!isHidden && (
+                      <>
+                        {window.top?.GlobalConfig?.Admin?.sua_ngay_cong && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              autoUpdate(values, formikProps.resetForm)
+                            }
+                            className={clsx(
+                              'btn btn-primary fw-500',
+                              saveTimeKeepMutation.isLoading &&
+                                'spinner spinner-white spinner-right'
+                            )}
+                          >
+                            Tự động tính lại
+                          </button>
+                        )}
+                        {changed ? (
+                          <button
+                            type="button"
+                            disabled={isLoading}
+                            className={clsx(
+                              'btn btn-warning fw-500',
+                              isLoading && 'spinner spinner-white spinner-right'
+                            )}
+                            onClick={() => {
+                              Swal.fire({
+                                icon: 'warning',
+                                title: 'Tải lại dữ liệu ?',
+                                html: `Khi tải lại dữ liệu. Dữ liệu bạn đã nhập nhưng chưa thực hiện lưu thay đổi sẽ bị mất. Bạn vui lòng kiểm tra để không bị mất dữ liệu.`,
+                                confirmButtonText: 'Xác nhận',
+                                cancelButtonText: 'Đóng',
+                                showCloseButton: true,
+                                showCancelButton: true,
+                                customClass: {
+                                  confirmButton: 'btn btn-success'
+                                  //cancelButton: "btn btn-danger",
+                                },
+                                showLoaderOnConfirm: true,
+                                preConfirm: () => {
+                                  return new Promise(
+                                    async (resolve, reject) => {
+                                      await refetch()
+                                      resolve()
+                                    }
+                                  )
+                                },
+                                allowOutsideClick: () => !Swal.isLoading()
+                              }).then(result => {
+                                if (result.isConfirmed) {
+                                  window?.top?.toastr?.success(
+                                    'Tải lại thành công.',
+                                    '',
+                                    {
+                                      timeOut: 200
+                                    }
+                                  )
+                                }
+                              })
+                            }}
+                          >
+                            Tải lại dữ liệu
+                          </button>
+                        ) : (
+                          <button
+                            type="submit"
+                            disabled={saveTimeKeepMutation.isLoading}
+                            className={clsx(
+                              'btn btn-success fw-500',
+                              saveTimeKeepMutation.isLoading &&
+                                'spinner spinner-white spinner-right'
+                            )}
+                          >
+                            Lưu thay đổi
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </div>
                 </div>
               </div>
             </Form>
