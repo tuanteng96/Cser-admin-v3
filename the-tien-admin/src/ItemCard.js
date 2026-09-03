@@ -85,7 +85,7 @@ const PopoverDate = ({ children, CreateDate, sub, positions = ["right"] }) => {
     mutationFn: (body) =>
       axiosClient.post(
         `/api/v3/moneycard?cmd=update_date`,
-        JSON.stringify(body)
+        JSON.stringify(body),
       ),
   });
 
@@ -116,7 +116,7 @@ const PopoverDate = ({ children, CreateDate, sub, positions = ["right"] }) => {
               setIsPopoverOpen(false);
             });
         },
-      }
+      },
     );
   };
 
@@ -205,7 +205,7 @@ const PopoverDate = ({ children, CreateDate, sub, positions = ["right"] }) => {
   );
 };
 
-const PickerModal = ({ children, item }) => {
+const PickerModal = ({ children, item, CHINH_SUA_NGAY, adminTools }) => {
   const [visible, setVisible] = useState(false);
   const queryClient = useQueryClient();
   const { handleSubmit, control, reset } = useForm({
@@ -262,7 +262,7 @@ const PickerModal = ({ children, item }) => {
               setVisible(false);
             });
         },
-      }
+      },
     );
   };
 
@@ -274,7 +274,7 @@ const PickerModal = ({ children, item }) => {
       })}
       <Modal
         dialogClassName="!max-w-[400px]"
-        contentClassName="border-0"
+        contentClassName="border-0 !h-full"
         show={visible}
         onHide={() => setVisible(false)}
         scrollable={true}
@@ -300,6 +300,7 @@ const PickerModal = ({ children, item }) => {
                     onChange={(date) => onChange(date)}
                     dateFormat="dd/MM/yyyy"
                     placeholderText="Chọn ngày"
+                    disabled={!adminTools?.hasRight || !CHINH_SUA_NGAY}
                   />
                 )}
               />
@@ -324,6 +325,7 @@ const PickerModal = ({ children, item }) => {
                     allowLeadingZeros
                     thousandSeparator={true}
                     allowNegative={false}
+                    disabled={!adminTools?.hasRight}
                   />
                 )}
               />
@@ -372,6 +374,7 @@ const PickerModal = ({ children, item }) => {
                     allowLeadingZeros
                     thousandSeparator={true}
                     allowNegative={false}
+                    disabled={!adminTools?.hasRight}
                   />
                 )}
               />
@@ -396,6 +399,7 @@ const PickerModal = ({ children, item }) => {
                     allowLeadingZeros
                     thousandSeparator={true}
                     allowNegative={false}
+                    disabled={!adminTools?.hasRight}
                   />
                 )}
               />
@@ -466,11 +470,11 @@ export default function ItemCard({ item, onRefetch, index }) {
                   : "Khóa thẻ tiền thành công"
               }`,
               "",
-              { timeOut: 2000 }
+              { timeOut: 2000 },
             );
           });
         },
-      }
+      },
     );
   };
 
@@ -488,12 +492,18 @@ export default function ItemCard({ item, onRefetch, index }) {
     queryKey: ["todos", item],
     queryFn: async () => {
       let { data } = await axiosClient.get(
-        `/api/v3/moneycard?cmd=detail&id_the_tien=${item.id}`
+        `/api/v3/moneycard?cmd=detail&id_the_tien=${item.id}`,
       );
       return data?.data || [];
     },
     enabled: isOpen,
   });
+
+  let CHINH_SUA_NGAY =
+    window?.top?.Info?.Groups &&
+    window?.top?.Info?.Groups.some(
+      (x) => x.Title && x.Title.toUpperCase() === "GIA HẠN THẺ TIỀN",
+    );
 
   if (width < 768) {
     return (
@@ -573,7 +583,11 @@ export default function ItemCard({ item, onRefetch, index }) {
         <div className="flex items-center justify-between p-3 border-t">
           <div>
             {adminTools_byStock?.hasRight && (
-              <PickerModal item={item}>
+              <PickerModal
+                item={item}
+                CHINH_SUA_NGAY={CHINH_SUA_NGAY}
+                adminTools={adminTools_byStock}
+              >
                 {({ open }) => (
                   <button
                     onClick={open}
@@ -706,9 +720,9 @@ export default function ItemCard({ item, onRefetch, index }) {
                               {({ open }) => (
                                 <time
                                   className="mb-1 font-normal leading-none text-gray-400 cursor-pointer"
-                                  onClick={() =>
-                                    adminTools_byStock?.hasRight && open()
-                                  }
+                                  onClick={() => {
+                                    adminTools_byStock?.hasRight && open();
+                                  }}
                                 >
                                   {moment(sub.ngay).format("HH:mm DD/MM/YYYY")}
                                   {adminTools_byStock?.hasRight && (
@@ -809,8 +823,12 @@ export default function ItemCard({ item, onRefetch, index }) {
           data-action="true"
         >
           <div>
-            {adminTools_byStock?.hasRight && (
-              <PickerModal item={item}>
+            {(adminTools_byStock?.hasRight || CHINH_SUA_NGAY) && (
+              <PickerModal
+                item={item}
+                CHINH_SUA_NGAY={CHINH_SUA_NGAY}
+                adminTools={adminTools_byStock}
+              >
                 {({ open }) => (
                   <button
                     onClick={open}
