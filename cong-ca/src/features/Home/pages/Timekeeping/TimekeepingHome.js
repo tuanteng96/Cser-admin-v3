@@ -2028,6 +2028,14 @@ function TimekeepingHome(props) {
             Value: Math.abs(WorkTrack.Info.TimekeepingTypeValue)
           }
         }
+
+        if (WorkTrack.Info.TimekeepingType.value === 'DI_MUON') {
+          typeof obj.Info['DI_SOM'] !== 'undefined' && delete obj.Info['DI_SOM']
+        }
+        if (WorkTrack.Info.TimekeepingType.value === 'DI_SOM') {
+          typeof obj.Info['DI_MUON'] !== 'undefined' &&
+            delete obj.Info['DI_MUON']
+        }
       } else {
         delete obj.Info['DI_SOM']
         delete obj.Info['DI_MUON']
@@ -2048,6 +2056,15 @@ function TimekeepingHome(props) {
           obj.Info.CheckOut[WorkTrack.Info.CheckOut.TimekeepingType.value] = {
             Value: Math.abs(WorkTrack.Info.CheckOut.TimekeepingTypeValue)
           }
+        }
+
+        if (WorkTrack.Info.CheckOut.TimekeepingType.value === 'VE_SOM') {
+          typeof obj.Info.CheckOut['VE_MUON'] !== 'undefined' &&
+            delete obj.Info.CheckOut['VE_MUON']
+        }
+        if (WorkTrack.Info.CheckOut.TimekeepingType.value === 'VE_MUON') {
+          typeof obj.Info.CheckOut['VE_SOM'] !== 'undefined' &&
+            delete obj.Info.CheckOut['VE_SOM']
         }
       } else {
         delete obj.Info?.CheckOut['VE_SOM']
