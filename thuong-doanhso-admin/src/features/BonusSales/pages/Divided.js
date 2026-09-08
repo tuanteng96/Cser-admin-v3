@@ -136,7 +136,7 @@ function Divided({ OrderInfo, onSubmit, loading, onClick }) {
         Doanh_So: item.Staff.map((x) => ({
           Product: item.Product,
           Staff: x,
-          Value: item.Product.gia_tri_doanh_so / item.Staff.length,
+          Value: (item.Product.gia_tri_doanh_so * x?.Value) / 100,
         })),
       }));
 

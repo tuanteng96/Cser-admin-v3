@@ -178,6 +178,7 @@ function Equally({ OrderInfo, onSubmit, loading }) {
                 return (
                   <Form>
                     <div className="mb-3 d-flex">
+                      
                       <Select
                         isMulti
                         classNamePrefix="select"
