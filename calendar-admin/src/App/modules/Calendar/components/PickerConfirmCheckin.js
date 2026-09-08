@@ -351,12 +351,6 @@ const PickerConfirmCheckin = forwardRef(
           objBooking.Phone = "";
         }
 
-        // var bodyFormCheckIn = new FormData();
-        // bodyFormCheckIn.append("cmd", "checkin");
-        // bodyFormCheckIn.append("mid", objBooking.MemberID);
-        // bodyFormCheckIn.append("desc", "");
-        // let rsCheckIn = await CalendarCrud.checkinMember(bodyFormCheckIn);
-
         let newItemHistory = ArrayHelpers.transformHistory({
           CreateDate: moment().format("HH:mm DD-MM-YYYY"),
           Staff: {

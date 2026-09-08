@@ -300,7 +300,7 @@ const PickerModal = ({ children, item, CHINH_SUA_NGAY, adminTools }) => {
                     onChange={(date) => onChange(date)}
                     dateFormat="dd/MM/yyyy"
                     placeholderText="Chọn ngày"
-                    disabled={!adminTools?.hasRight || !CHINH_SUA_NGAY}
+                    disabled={!adminTools?.hasRight && !CHINH_SUA_NGAY}
                   />
                 )}
               />
