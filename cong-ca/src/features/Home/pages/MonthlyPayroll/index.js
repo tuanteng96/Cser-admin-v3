@@ -265,19 +265,34 @@ function MonthlyPayroll(props) {
         key: 'Total',
         sortable: false,
         cellRenderer: ({ rowData }) => {
-          let TRO_CAP_NGAY =
+          // let TRO_CAP_NGAY =
+          //   (rowData?.TrackValue?.WorkQtyAllowance || 0) *
+          //   (rowData?.TrackValue?.Config?.Values?.TRO_CAP_NGAY || 0)
+
+          let TONG_LUONG_THANG =
+            rowData?.TrackValue?.WorkQty * rowData.NGAY_LUONG_CO_BAN -
+            (rowData?.TrackValue?.DI_MUON + rowData?.TrackValue?.VE_SOM) +
+            (rowData?.TrackValue?.DI_SOM + rowData?.TrackValue?.VE_MUON) +
             (rowData?.TrackValue?.WorkQtyAllowance || 0) *
-            (rowData?.TrackValue?.Config?.Values?.TRO_CAP_NGAY || 0)
+              (rowData?.TrackValue?.Config?.Values?.TRO_CAP_NGAY || 0)
 
           if (window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong2) {
-            TRO_CAP_NGAY =
+            TONG_LUONG_THANG =
+              rowData?.TrackValue?.WorkQty * rowData.NGAY_LUONG_CO_BAN -
+              (rowData?.TrackValue?.DI_MUON + rowData?.TrackValue?.VE_SOM) +
+              (rowData?.TrackValue?.DI_SOM + rowData?.TrackValue?.VE_MUON) +
               (rowData?.TrackValue?.WorkQtyAllowance || 0) *
                 (rowData?.TrackValue?.Config?.Values?.TRO_CAP_NGAY || 0) +
               (rowData?.TrackValue?.WorkQtyAllowance2 || 0) *
                 ((rowData?.TrackValue?.Config?.Values?.TRO_CAP_NGAY || 0) / 2)
+            // TRO_CAP_NGAY =
+            //   (rowData?.TrackValue?.WorkQtyAllowance || 0) *
+            //     (rowData?.TrackValue?.Config?.Values?.TRO_CAP_NGAY || 0) +
+            //   (rowData?.TrackValue?.WorkQtyAllowance2 || 0) *
+            //     ((rowData?.TrackValue?.Config?.Values?.TRO_CAP_NGAY || 0) / 2)
           }
 
-          return PriceHelper.formatVND(TRO_CAP_NGAY)
+          return PriceHelper.formatVND(TONG_LUONG_THANG)
         },
         frozen: 'right',
         className: 'font-semibold'
@@ -360,6 +375,24 @@ function MonthlyPayroll(props) {
 
               if (data?.list && data?.list.length > 0) {
                 for (let [index, item] of data?.list.entries()) {
+                  let TONG_LUONG_THANG =
+                    item?.TrackValue?.WorkQty * item.NGAY_LUONG_CO_BAN -
+                    (item.TrackValue.DI_MUON + item.TrackValue.VE_SOM) +
+                    (item.TrackValue.DI_SOM + item.TrackValue.VE_MUON) +
+                    (item?.TrackValue?.WorkQtyAllowance || 0) *
+                      (item?.TrackValue?.Config?.Values?.TRO_CAP_NGAY || 0)
+
+                  if (window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong2) {
+                    TONG_LUONG_THANG =
+                      item?.TrackValue?.WorkQty * item.NGAY_LUONG_CO_BAN -
+                      (item.TrackValue.DI_MUON + item.TrackValue.VE_SOM) +
+                      (item.TrackValue.DI_SOM + item.TrackValue.VE_MUON) +
+                      (item?.TrackValue?.WorkQtyAllowance || 0) *
+                        (item?.TrackValue?.Config?.Values?.TRO_CAP_NGAY || 0) +
+                      (item?.TrackValue?.WorkQtyAllowance2 || 0) *
+                        ((item?.TrackValue?.Config?.Values?.TRO_CAP_NGAY || 0) /
+                          2)
+                  }
                   let newArray = [
                     index + 1,
                     item?.User?.FullName,
@@ -375,11 +408,7 @@ function MonthlyPayroll(props) {
                       ? `-${item?.TrackValue.DI_MUON + item?.TrackValue.VE_SOM}`
                       : item?.TrackValue.DI_MUON + item?.TrackValue.VE_SOM,
                     item?.TrackValue.DI_SOM + item?.TrackValue.VE_MUON,
-                    item?.TrackValue?.WorkQty * item.NGAY_LUONG_CO_BAN -
-                      (item.TrackValue.DI_MUON + item.TrackValue.VE_SOM) +
-                      (item.TrackValue.DI_SOM + item.TrackValue.VE_MUON) +
-                      (item?.TrackValue?.WorkQtyAllowance || 0) *
-                        (item?.TrackValue?.Config?.Values?.TRO_CAP_NGAY || 0)
+                    TONG_LUONG_THANG
                   ]
                   Response.push(newArray)
                 }
