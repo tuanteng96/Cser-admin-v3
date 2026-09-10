@@ -582,7 +582,7 @@ export default function ItemCard({ item, onRefetch, index }) {
         </div>
         <div className="flex items-center justify-between p-3 border-t">
           <div>
-            {adminTools_byStock?.hasRight && (
+            {(adminTools_byStock?.hasRight || CHINH_SUA_NGAY) && (
               <PickerModal
                 item={item}
                 CHINH_SUA_NGAY={CHINH_SUA_NGAY}
