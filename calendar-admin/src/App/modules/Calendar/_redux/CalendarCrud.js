@@ -106,15 +106,15 @@ const updateProcesingBook = (data) =>
   axiosClient.post(`/api/v3/UnDone@update`, JSON.stringify(data));
 
 const getBooking = ({
-  MemberID,
+  MemberID = "",
   From,
   To,
   StockID,
   Status,
-  UserServiceIDs,
-  StatusMember,
-  StatusBook,
-  StatusAtHome,
+  UserServiceIDs = "",
+  StatusMember = "",
+  StatusBook = "",
+  StatusAtHome = "",
   Tags = "",
   IsMassage = false,
   isMultipleMembersBook = "",
@@ -335,6 +335,9 @@ const memberDataAdd = () => {
 
 const getTimeNow = () => axiosClient.get(`/api/v3/servertime@now`);
 
+const getRoster = (body) =>
+  axiosClient.post(`/api/v4/roster@get`, JSON.stringify(body));
+
 const CalendarCrud = {
   getMembers,
   getStaffs,
@@ -397,5 +400,6 @@ const CalendarCrud = {
   getTimeNow,
   getRootForBook,
   getCardServicesRootID,
+  getRoster,
 };
 export default CalendarCrud;

@@ -11,7 +11,7 @@ import ModalCalendar from "../../../components/ModalCalendar/ModalCalendar";
 import SidebarCalendar from "../../../components/SidebarCalendar/SidebarCalendar";
 import Cookies from "js-cookie";
 import { toast } from "react-toastify";
-
+import { validateBooking } from "../../../helpers/validateBooking";
 import "../../../_assets/sass/pages/_calendar.scss";
 import CalendarCrud from "./_redux/CalendarCrud";
 import { useWindowSize } from "../../../hooks/useWindowSize";
@@ -45,6 +45,7 @@ import { setCrStockID } from "../Auth/_redux/authSlice";
 import axios from "axios";
 import ArrayHelpers from "../../../helpers/ArrayHelpers";
 import { isEqual, omit } from "lodash";
+import ModalRoomAdv from "../../../components/ModalRoom/ModalRoomAdv";
 
 moment.locale("vi");
 
@@ -214,6 +215,7 @@ function CalendarPage(props) {
     GTimeClose,
     StocksList,
     isRooms,
+    isRooms_nang_cao,
     Stocks,
     SettingBookOnline,
     lop_hoc_pt,
@@ -228,6 +230,7 @@ function CalendarPage(props) {
     GTimeOpen: JsonConfig?.APP?.Working?.TimeOpen || "00:00:00",
     GTimeClose: JsonConfig?.APP?.Working?.TimeClose || "23:59:00",
     isRooms: JsonConfig?.Admin?.isRooms,
+    isRooms_nang_cao: JsonConfig?.Admin?.isRooms_nang_cao,
     SettingBookOnline: JsonConfig?.Admin?.SettingBookOnline,
     lop_hoc_pt: JsonConfig?.Admin?.lop_hoc_pt,
     GlobalConfig: JsonConfig,
@@ -859,6 +862,32 @@ function CalendarPage(props) {
       ...prevState,
       isBtnBooking: true,
     }));
+    if (isRooms_nang_cao) {
+      const { valid, message } = await validateBooking({
+        Booking: v,
+      });
+      if (!valid) {
+        const result = await Swal.fire({
+          title: "Cảnh báo đặt lịch",
+          text: message,
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonColor: "#3085d6",
+          cancelButtonColor: "#d33",
+          confirmButtonText: "Tiếp tục đặt lịch",
+          cancelButtonText: "Huỷ",
+        });
+
+        if (!result.isConfirmed) {
+          setBtnLoading((prevState) => ({
+            ...prevState,
+            isBtnBooking: false,
+          }));
+          return;
+        }
+      }
+    }
+
     let values = {
       ...v,
       MultipleMembers: v?.MultipleMembers || [],
@@ -2790,6 +2819,15 @@ function CalendarPage(props) {
                       <Dropdown.Item href="#" onClick={onOpenModalRoom}>
                         Cài đặt phòng
                       </Dropdown.Item>
+                    )}
+                    {!isTelesales && isRooms_nang_cao && (
+                      <ModalRoomAdv>
+                        {({ open }) => (
+                          <Dropdown.Item href="#" onClick={open}>
+                            Cài đặt tags giường
+                          </Dropdown.Item>
+                        )}
+                      </ModalRoomAdv>
                     )}
                     {SettingBookOnline && (
                       <PickerSettingBookOnline
