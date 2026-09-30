@@ -353,12 +353,17 @@ const SelectWorkTime = ({ rowData, WorkTrack, ...props }) => {
             value: x.Title + '-' + x.Value
           }))
         })
-      } else {
-        Options.push({
-          label: 'Cộng tác viên',
-          options: listHoursWork
-        })
       }
+      Options.push({
+        label: 'Cộng tác viên',
+        options: listHoursWork
+      })
+      // else {
+      //   Options.push({
+      //     label: 'Cộng tác viên',
+      //     options: listHoursWork
+      //   })
+      // }
     } else {
       if (workTimeOptions.length > 0) {
         Options = [
@@ -615,12 +620,12 @@ function TimekeepingHome(props) {
     return moment(date).isoWeekday() - 1
   }
 
-  const getShiftWork = ({ WorkToday, WorkTimeSetting, date }) => {
+  const getShiftWork = ({ WorkToday, WorkTimeSetting, date, item }) => {
     if (WorkToday?.hiddenTime) {
-      let Value = WorkToday.CrValue
-      if (WorkToday?.TotalTime > 0) {
-        Value = WorkToday?.TotalTime / 60
-      }
+      // let Value = WorkToday.CrValue
+      // if (WorkToday?.TotalTime > 0) {
+      //   Value = WorkToday?.TotalTime / 60
+      // }
       return {
         Title: 'CTV: Theo giờ',
         label: 'CTV: Theo giờ',
@@ -2082,7 +2087,7 @@ function TimekeepingHome(props) {
 
       obj.Info.Type = WorkTrack?.Info?.Type?.value || ''
 
-      obj.Info.CheckOut.Type = WorkTrack?.Info?.CheckOut?.Type?.value
+      obj.Info.CheckOut.Type = WorkTrack?.Info?.CheckOut?.Type?.value || ''
       // if (WorkTrack.Info.Type) {
       //   obj.Info.Type = WorkTrack.Info.Type.value
       // }
@@ -2120,6 +2125,17 @@ function TimekeepingHome(props) {
             index: WorkTrack?.Info?.ShiftWork?.index,
             isOff: WorkTrack?.Info?.ShiftWork?.isOff
           }
+          if (WorkTrack?.Info?.ShiftWork?.hiddenTime) {
+            delete obj.Info.WorkToday['TimeFrom']
+            delete obj.Info.WorkToday['TimeTo']
+            delete obj.Info.WorkToday['index']
+            delete obj.Info.WorkToday['isOff']
+
+            obj.Info.WorkToday['label'] = 'CTV: Theo giờ'
+            obj.Info.WorkToday['value'] = 'CTV-THEO-GIO'
+            obj.Info.WorkToday['SubTitle'] = 'CTV: Theo giờ'
+            obj.Info.WorkToday['TimeTitle'] = 'CTV: Theo giờ'
+          }
         }
 
         if (obj.CheckOut && obj.Info.CheckOut?.WorkToday) {
@@ -2133,6 +2149,18 @@ function TimekeepingHome(props) {
             index: WorkTrack?.Info?.ShiftWork?.index,
             isOff: WorkTrack?.Info?.ShiftWork?.isOff
           }
+
+          if (WorkTrack?.Info?.ShiftWork?.hiddenTime) {
+            delete obj.Info.CheckOut.WorkToday['TimeFrom']
+            delete obj.Info.CheckOut.WorkToday['TimeTo']
+            delete obj.Info.CheckOut.WorkToday['index']
+            delete obj.Info.CheckOut.WorkToday['isOff']
+
+            obj.Info.CheckOut.WorkToday['label'] = 'CTV: Theo giờ'
+            obj.Info.CheckOut.WorkToday['value'] = 'CTV-THEO-GIO'
+            obj.Info.CheckOut.WorkToday['SubTitle'] = 'CTV: Theo giờ'
+            obj.Info.CheckOut.WorkToday['TimeTitle'] = 'CTV: Theo giờ'
+          }
         }
 
         delete obj?.Info?.ShiftWork
@@ -2140,7 +2168,7 @@ function TimekeepingHome(props) {
 
       newValues.edit.push(obj)
     }
-   
+
     saveTimeKeepMutation.mutate(newValues, {
       onSuccess: () => {
         refetch().then(
