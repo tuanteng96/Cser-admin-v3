@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
+import ReactDOM from "react-dom";
 import { useDispatch, useSelector } from "react-redux";
 import FullCalendar from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/daygrid";
@@ -857,26 +858,155 @@ function CalendarPage(props) {
     return "Cập nhật lịch thành công !";
   };
 
-  const onSubmitBooking = async (v) => {
+  const onSubmitBooking = async (v, formikHelpers) => {
     setBtnLoading((prevState) => ({
       ...prevState,
       isBtnBooking: true,
     }));
-    if (isRooms_nang_cao) {
-      const { valid, message } = await validateBooking({
+    if (isRooms_nang_cao && !v?.ID) {
+      const { valid, message, errors } = await validateBooking({
         Booking: v,
       });
       if (!valid) {
+        // const staffError = errors?.find((error) => error.type === "STAFF");
+
+        // const bedErrors = errors?.filter((error) => error.type === "BED");
+
+        const otherStocks = StocksList.filter(
+          (stock) => String(stock.ID) !== String(v.StockID),
+        );
+
+        let selectedStock = null;
+        let dropdownContainer = null;
+        let validationRequest = 0;
+        let canContinue = true;
         const result = await Swal.fire({
           title: "Cảnh báo đặt lịch",
-          text: message,
+          html: message,
           icon: "warning",
           showCancelButton: true,
           confirmButtonColor: "#3085d6",
           cancelButtonColor: "#d33",
           confirmButtonText: "Tiếp tục đặt lịch",
           cancelButtonText: "Huỷ",
+          preConfirm: () => canContinue,
+          didOpen: () => {
+            if (!otherStocks.length) return;
+
+            dropdownContainer = document.createElement("div");
+            dropdownContainer.className = "mx-1 d-inline-block";
+            Swal.getActions().insertBefore(
+              dropdownContainer,
+              Swal.getConfirmButton(),
+            );
+
+            const renderStockDropdown = () => {
+              ReactDOM.render(
+                <Dropdown>
+                  <Dropdown.Toggle
+                    id="booking-warning-stock-dropdown"
+                    variant="warning"
+                    type="button"
+                    className="!h-[40px] !py-0"
+                  >
+                    {selectedStock?.Title ||
+                      StocksList.find(
+                        (stock) => String(stock.ID) === String(v.StockID),
+                      )?.Title ||
+                      "Đổi cơ sở"}
+                  </Dropdown.Toggle>
+                  <Dropdown.Menu style={{ maxHeight: 240, overflowY: "auto" }}>
+                    {StocksList.map((stock) => (
+                      <Dropdown.Item
+                        as="button"
+                        type="button"
+                        key={stock.ID}
+                        active={
+                          String(selectedStock?.ID ?? v.StockID) ===
+                          String(stock.ID)
+                        }
+                        onClick={async () => {
+                          selectedStock = stock;
+                          const request = ++validationRequest;
+                          canContinue = false;
+                          renderStockDropdown();
+                          Swal.update({
+                            title: "Kiểm tra đặt lịch",
+                            html: "",
+                            text: `Đang kiểm tra lịch tại cơ sở ${stock.Title}...`,
+                            icon: "info",
+                          });
+                          Swal.getConfirmButton().disabled = true;
+
+                          try {
+                            const check = await validateBooking({
+                              Booking: { ...v, StockID: stock.ID },
+                            });
+                            if (
+                              request !== validationRequest ||
+                              !dropdownContainer
+                            )
+                              return;
+
+                            Swal.update({
+                              title: check.valid
+                                ? "Lịch đặt hợp lệ"
+                                : "Cảnh báo đặt lịch",
+                              html: check.valid
+                                ? ""
+                                : check.message ||
+                                  "Lịch đặt chưa hợp lệ tại cơ sở đã chọn.",
+                              text: check.valid
+                                ? `Cơ sở ${stock.Title} có thể tiếp nhận khách theo dịch vụ và khung giờ đã chọn.`
+                                : "",
+                              icon: check.valid ? "success" : "warning",
+                            });
+                            canContinue = Boolean(
+                              pos_mng_pos_mng?.StockRoles?.some(
+                                (role) => String(role.ID) === String(stock.ID),
+                              ),
+                            );
+                            Swal.getConfirmButton().disabled = !canContinue;
+                          } catch (error) {
+                            if (
+                              request !== validationRequest ||
+                              !dropdownContainer
+                            )
+                              return;
+                            Swal.update({
+                              title: "Không thể kiểm tra lịch",
+                              html: "Vui lòng chọn lại cơ sở để thử lại.",
+                              icon: "error",
+                            });
+                            Swal.getConfirmButton().disabled = true;
+                          }
+                        }}
+                      >
+                        {stock.Title}
+                      </Dropdown.Item>
+                    ))}
+                  </Dropdown.Menu>
+                </Dropdown>,
+                dropdownContainer,
+              );
+            };
+
+            renderStockDropdown();
+          },
+          willClose: () => {
+            validationRequest += 1;
+            if (dropdownContainer) {
+              ReactDOM.unmountComponentAtNode(dropdownContainer);
+              dropdownContainer.remove();
+              dropdownContainer = null;
+            }
+          },
         });
+
+        if (result.isConfirmed && selectedStock) {
+          v = { ...v, StockID: selectedStock.ID };
+          await formikHelpers.setFieldValue("StockID", selectedStock.ID);
+        }
 
         if (!result.isConfirmed) {
           setBtnLoading((prevState) => ({
@@ -1130,8 +1260,46 @@ function CalendarPage(props) {
             action: "ADD_EDIT",
           });
         if (isMultipleMembers) {
+          const newItem = { ...rs.data.items[0] };
+
+          if (GlobalConfig?.debug) {
+            let { books } = await CalendarCrud.getBookID(newItem?.ID);
+
+            if (!books || books.length === 0) {
+              let ErrorBooks = localStorage.getItem("ErrorBooks");
+              ErrorBooks = ErrorBooks ? JSON.parse(ErrorBooks) : [];
+
+              localStorage.setItem(
+                "ErrorBooks",
+                JSON.stringify([
+                  ...ErrorBooks,
+                  {
+                    ID: newItem?.ID,
+                    ClickDate: moment().format("HH:mm DD/MM/YYYY"),
+                    JSON: objBooking,
+                  },
+                ]),
+              );
+
+              toast.error(
+                `Lưu lịch không thành công. Bạn cần liên hệ hỗ trợ kiểm tra ngay. `,
+                {
+                  position: toast.POSITION.TOP_RIGHT,
+                  autoClose: 3500,
+                },
+              );
+
+              setBtnLoading((prevState) => ({
+                ...prevState,
+                isBtnBooking: false,
+              }));
+
+              return;
+            }
+          }
+
           ListCalendars.refetch().then(() => {
-            toast.success(getTextToast(values.Status), {
+            toast.success(`${getTextToast(values.Status)}`, {
               position: toast.POSITION.TOP_RIGHT,
               autoClose: 1500,
             });
@@ -1142,10 +1310,49 @@ function CalendarPage(props) {
             onHideModal();
           });
         } else {
+          const newItem = { ...rs.data.items[0] };
+
+          if (GlobalConfig?.debug) {
+            let { books } = await CalendarCrud.getBookID(newItem?.ID);
+
+            if (!books || books.length === 0) {
+              let ErrorBooks = localStorage.getItem("ErrorBooks");
+              ErrorBooks = ErrorBooks ? JSON.parse(ErrorBooks) : [];
+
+              localStorage.setItem(
+                "ErrorBooks",
+                JSON.stringify([
+                  ...ErrorBooks,
+                  {
+                    ID: newItem?.ID,
+                    ClickDate: moment().format("HH:mm DD/MM/YYYY"),
+                    JSON: objBooking,
+                  },
+                ]),
+              );
+
+              toast.error(
+                `Lưu lịch không thành công. Bạn cần liên hệ hỗ trợ kiểm tra ngay. `,
+                {
+                  position: toast.POSITION.TOP_RIGHT,
+                  autoClose: 3500,
+                },
+              );
+
+              setBtnLoading((prevState) => ({
+                ...prevState,
+                isBtnBooking: false,
+              }));
+
+              return;
+            }
+          }
+
           toast.success(getTextToast(values.Status), {
             position: toast.POSITION.TOP_RIGHT,
             autoClose: 1500,
           });
+
           setBtnLoading((prevState) => ({
             ...prevState,
             isBtnBooking: false,
@@ -1157,138 +1364,118 @@ function CalendarPage(props) {
             (oldData) => {
               if (!Array.isArray(oldData)) return oldData;
 
-              if (rs?.data?.items?.length > 0) {
-                const newItem = { ...rs.data.items[0] };
+              const isValidItem =
+                Number(filters?.StockID) === Number(newItem.StockID) &&
+                filters?.From === moment(newItem.BookDate).format("YYYY-MM-DD");
 
-                if (newItem.UserServiceIDs) {
-                  let UserServiceIDsSplit = newItem.UserServiceIDs.split(
-                    ",",
-                  ).map((x) => Number(x));
-
-                  if (
-                    window?.top?.Info?.AllGroups &&
-                    window?.top?.Info?.AllGroups.length > 0
-                  ) {
-                    newItem.UserServices = window?.top?.Info?.AllGroups.flatMap(
-                      (g) => (Array.isArray(g.Users) ? g.Users : []),
-                    ) // gom tất cả user
-                      .filter((u) => UserServiceIDsSplit.includes(u.ID)) // lọc user có trong UserService
-                      .reduce((acc, user) => {
-                        // loại trừ trùng ID
-                        if (!acc.some((u) => u.ID === user.ID)) acc.push(user);
-                        return acc;
-                      }, []);
-                  }
-                }
-
-                if (
-                  newItem.UserID &&
-                  window?.top?.Info?.AllGroups &&
-                  window?.top?.Info?.AllGroups.length > 0
-                ) {
-                  newItem.UserName = window?.top?.Info?.AllGroups.flatMap((g) =>
-                    Array.isArray(g.Users) ? g.Users : [],
-                  ) // gom tất cả user
-                    .filter((u) => u.ID === newItem.UserID)
-                    .reduce((acc, user) => {
-                      // loại trừ trùng ID
-                      if (!acc.some((u) => u.ID === user.ID)) acc.push(user);
-                      return acc;
-                    }, [])
-                    .map((u) => u.FullName)
-                    .toString();
-                }
-
-                newItem.RootMinutes = 0;
-
-                if (
-                  RootsMinutes &&
-                  RootsMinutes.length > 0 &&
-                  values.RootIdS &&
-                  values.RootIdS.length > 0
-                ) {
-                  let newRootMinutes = RootsMinutes.filter((x) =>
-                    values.RootIdS.map((i) => i.value).includes(x.ID),
-                  );
-                  if (newRootMinutes && newRootMinutes.length > 0) {
-                    newItem.RootMinutes = newRootMinutes.reduce(
-                      (sum, item) => sum + (Number(item.ServiceMinutes) || 0),
-                      0,
-                    );
-                  }
-                }
-
-                const TreatmentJson = newItem?.TreatmentJson
-                  ? JSON.parse(newItem.TreatmentJson)
-                  : "";
-
-                const formattedItem = {
-                  ...newItem,
-                  Status: newItem.Status,
-                  start: newItem.BookDate,
-                  end: moment(newItem.BookDate)
-                    .add(newItem.RootMinutes ?? 60, "minutes")
-                    .toDate(),
-                  title:
-                    values.RootIdS && values.RootIdS.length > 0
-                      ? values.RootIdS.map((item) => item.label).toString()
-                      : "",
-                  RootTitles:
-                    values.RootIdS && values.RootIdS.length > 0
-                      ? values.RootIdS.map((item) => item.label).toString()
-                      : "",
-                  className: `fc-event-solid-${getStatusClss(
-                    newItem.Status,
-                    newItem,
-                  )}`,
-                  resourceIds:
-                    topCalendar?.type?.value === "resourceTimelineDay"
-                      ? [TreatmentJson?.ID || TreatmentJson?.value || 0]
-                      : newItem.UserServices &&
-                        Array.isArray(newItem.UserServices) &&
-                        newItem.UserServices.length > 0
-                      ? newItem.UserServices.map((x) => x.ID)
-                      : [0],
-                  MemberCurrent: {
-                    FullName:
-                      newItem?.IsAnonymous ||
-                      newItem.Member?.MobilePhone === "0000000000"
-                        ? newItem?.FullName
-                        : newItem?.Member?.FullName,
-                    MobilePhone:
-                      newItem?.IsAnonymous ||
-                      newItem.Member?.MobilePhone === "0000000000"
-                        ? newItem?.Phone
-                        : newItem?.Member?.MobilePhone,
-                  },
-                  Star: checkStar(newItem),
-                  isBook: true,
-                  CreateDate: initialValue?.ID
-                    ? initialValue.CreateDate
-                    : newItem.CreateDate,
-                };
-
-                // Kiểm tra xem item đã có trong danh sách chưa
-                const exists = oldData.some((item) => item.ID === newItem.ID);
-
-                // Nếu đã có thì cập nhật, nếu chưa có thì thêm mới
-                let updatedData = exists
-                  ? oldData.map((item) =>
-                      item.ID === newItem.ID ? formattedItem : item,
-                    )
-                  : [...oldData, formattedItem];
-
-                // Lọc theo filter.Status (nếu có)
-                if (filters.Status && filters.Status.length > 0) {
-                  updatedData = updatedData.filter((x) =>
-                    filters.Status.includes(x.Status),
-                  );
-                }
-
-                return updatedData;
+              // Lịch đã chuyển sang cơ sở khác hoặc ngày khác:
+              // nếu đang có trong danh sách hiện tại thì loại bỏ
+              if (!isValidItem) {
+                return oldData.filter((item) => item.ID !== newItem.ID);
               }
 
-              return oldData;
+              const allUsers =
+                window?.top?.Info?.AllGroups?.flatMap((group) =>
+                  Array.isArray(group.Users) ? group.Users : [],
+                ) || [];
+
+              if (newItem.UserServiceIDs) {
+                const userServiceIDs = newItem.UserServiceIDs.split(",").map(
+                  Number,
+                );
+
+                newItem.UserServices = allUsers.filter(
+                  (user, index, users) =>
+                    userServiceIDs.includes(user.ID) &&
+                    users.findIndex((item) => item.ID === user.ID) === index,
+                );
+              }
+
+              if (newItem.UserID) {
+                newItem.UserName = allUsers
+                  .filter(
+                    (user, index, users) =>
+                      user.ID === newItem.UserID &&
+                      users.findIndex((item) => item.ID === user.ID) === index,
+                  )
+                  .map((user) => user.FullName)
+                  .join(",");
+              }
+
+              newItem.RootMinutes = 0;
+
+              if (RootsMinutes?.length > 0 && values.RootIdS?.length > 0) {
+                const selectedRootIDs = values.RootIdS.map(
+                  (item) => item.value,
+                );
+
+                newItem.RootMinutes = RootsMinutes.filter((item) =>
+                  selectedRootIDs.includes(item.ID),
+                ).reduce(
+                  (total, item) => total + (Number(item.ServiceMinutes) || 0),
+                  0,
+                );
+              }
+
+              const TreatmentJson = newItem?.TreatmentJson
+                ? JSON.parse(newItem.TreatmentJson)
+                : {};
+
+              const rootTitles =
+                values.RootIdS?.map((item) => item.label).join(",") || "";
+
+              const formattedItem = {
+                ...newItem,
+                start: newItem.BookDate,
+                end: moment(newItem.BookDate)
+                  .add(newItem.RootMinutes ?? 60, "minutes")
+                  .toDate(),
+                title: rootTitles,
+                RootTitles: rootTitles,
+                className: `fc-event-solid-${getStatusClss(
+                  newItem.Status,
+                  newItem,
+                )}`,
+                resourceIds:
+                  topCalendar?.type?.value === "resourceTimelineDay"
+                    ? [TreatmentJson?.ID || TreatmentJson?.value || 0]
+                    : newItem.UserServices?.length > 0
+                    ? newItem.UserServices.map((item) => item.ID)
+                    : [0],
+                MemberCurrent: {
+                  FullName:
+                    newItem?.IsAnonymous ||
+                    newItem.Member?.MobilePhone === "0000000000"
+                      ? newItem?.FullName
+                      : newItem?.Member?.FullName,
+                  MobilePhone:
+                    newItem?.IsAnonymous ||
+                    newItem.Member?.MobilePhone === "0000000000"
+                      ? newItem?.Phone
+                      : newItem?.Member?.MobilePhone,
+                },
+                Star: checkStar(newItem),
+                isBook: true,
+                CreateDate: initialValue?.ID
+                  ? initialValue.CreateDate
+                  : newItem.CreateDate,
+              };
+
+              const exists = oldData.some((item) => item.ID === newItem.ID);
+
+              let updatedData = exists
+                ? oldData.map((item) =>
+                    item.ID === newItem.ID ? formattedItem : item,
+                  )
+                : [...oldData, formattedItem];
+
+              if (filters?.Status?.length > 0) {
+                updatedData = updatedData.filter((item) =>
+                  filters.Status.includes(item.Status),
+                );
+              }
+
+              return updatedData;
             },
           );
         }

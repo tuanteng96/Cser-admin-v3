@@ -1,13 +1,6 @@
 import moment from "moment";
 import CalendarCrud from "../App/modules/Calendar/_redux/CalendarCrud";
 
-/**
- * Chuẩn hóa Rels thành mảng loại giường.
- *
- * "Giường đơn,Giường đôi"
- * =>
- * ["Giường đơn", "Giường đôi"]
- */
 const normalizeRels = (rels) => {
   if (!rels) return [];
 
@@ -22,9 +15,42 @@ const normalizeRels = (rels) => {
   ];
 };
 
+const getRoomLabel = (room) => {
+  if (!room) return "";
+
+  if (typeof room === "string") {
+    return room.trim();
+  }
+
+  return String(room.label ?? room.Title ?? room.value ?? "").trim();
+};
+
 /**
- * Lấy ID dịch vụ từ RootIdS.
+ * Chống chèn HTML từ dữ liệu động.
  */
+const escapeHtml = (value) => {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+};
+
+/**
+ * Nội dung cần chú ý:
+ * - Có dấu ngoặc kép
+ * - Màu đỏ
+ * - Font medium
+ */
+const highlight = (value) => {
+  return (
+    `<span class="text-red-500 font-medium">` +
+    `"${escapeHtml(value)}"` +
+    `</span>`
+  );
+};
+
 const getRootServiceID = (rootIdS) => {
   if (!rootIdS) return null;
 
@@ -35,9 +61,6 @@ const getRootServiceID = (rootIdS) => {
   return rootIdS.value ?? rootIdS.ID ?? rootIdS.id ?? null;
 };
 
-/**
- * Tìm Rels và ServiceMinutes cho một Client.
- */
 const enrichClient = (client, rootsMinutes = []) => {
   const serviceID = getRootServiceID(client?.RootIdS);
 
@@ -80,9 +103,6 @@ const enrichClient = (client, rootsMinutes = []) => {
   };
 };
 
-/**
- * Thêm thông tin dịch vụ cho booking cũ.
- */
 const enrichExistingBookings = (bookings = [], rootsMinutes = []) => {
   return bookings.map((booking) => ({
     ...booking,
@@ -99,10 +119,6 @@ const enrichExistingBookings = (bookings = [], rootsMinutes = []) => {
   }));
 };
 
-/**
- * Chuyển MultipleMembers của Booking mới
- * thành InfoMore.Clients.
- */
 const normalizeCurrentBooking = (booking, rootsMinutes = []) => {
   const multipleMembers = Array.isArray(booking?.MultipleMembers)
     ? booking.MultipleMembers
@@ -128,12 +144,6 @@ const normalizeCurrentBooking = (booking, rootsMinutes = []) => {
   };
 };
 
-/**
- * Tách booking thành từng dịch vụ.
- *
- * Dịch vụ cùng Index sẽ nối tiếp nhau.
- * Index khác nhau bắt đầu từ BookDate gốc.
- */
 const splitBookingByClients = (bookings = []) => {
   return bookings.flatMap((booking) => {
     const clients = booking?.InfoMore?.Clients;
@@ -160,7 +170,6 @@ const splitBookingByClients = (bookings = []) => {
 
         InfoMore: {
           ...booking.InfoMore,
-
           Clients: [client],
         },
       };
@@ -172,9 +181,6 @@ const splitBookingByClients = (bookings = []) => {
   });
 };
 
-/**
- * Chuyển booking thành khoảng thời gian.
- */
 const bookingToIntervals = (bookings = [], source = "EXISTING") => {
   return bookings
     .map((booking) => {
@@ -192,17 +198,27 @@ const bookingToIntervals = (bookings = [], source = "EXISTING") => {
 
       const rels = normalizeRels(client?.RootIdS?.Rels);
 
+      const selectedRoom = getRoomLabel(client?.Room);
+
+      /*
+       * Có Room thì luôn kiểm tra giường,
+       * kể cả khi Rels rỗng.
+       */
+      const room =
+        selectedRoom ||
+        (source === "EXISTING" && rels.length === 1 ? rels[0] : "");
+
       return {
         ID: booking.ID ?? booking.BookID ?? booking.BookingID,
 
         source,
-
         booking,
         client,
 
         Index: client.Index ?? 0,
 
         Rels: rels,
+        Room: room,
 
         ServiceMinutes: serviceMinutes,
 
@@ -217,93 +233,11 @@ const bookingToIntervals = (bookings = [], source = "EXISTING") => {
     .filter(Boolean);
 };
 
-/**
- * Tính số tài nguyên sử dụng nhiều nhất
- * trong thời gian Booking mới hoạt động.
- */
-const getMaxResourceDuringCurrentBooking = ({
-  resourceIntervals = [],
-  currentIntervals = [],
-}) => {
-  const eventsByTime = new Map();
-
-  const createEvent = (time) => {
-    if (!eventsByTime.has(time)) {
-      eventsByTime.set(time, {
-        resource: 0,
-        currentWindow: 0,
-      });
-    }
-
-    return eventsByTime.get(time);
-  };
-
-  resourceIntervals.forEach((interval) => {
-    const startTime = interval.start.valueOf();
-
-    const endTime = interval.end.valueOf();
-
-    createEvent(startTime).resource += 1;
-
-    createEvent(endTime).resource -= 1;
-  });
-
-  currentIntervals.forEach((interval) => {
-    const startTime = interval.start.valueOf();
-
-    const endTime = interval.end.valueOf();
-
-    createEvent(startTime).currentWindow += 1;
-
-    createEvent(endTime).currentWindow -= 1;
-  });
-
-  const times = [...eventsByTime.keys()].sort((a, b) => a - b);
-
-  let resourceActive = 0;
-  let currentWindowActive = 0;
-
-  let maxUsed = 0;
-  let maxAt = null;
-
-  times.forEach((time, index) => {
-    const event = eventsByTime.get(time);
-
-    resourceActive += event.resource;
-
-    currentWindowActive += event.currentWindow;
-
-    const nextTime = times[index + 1];
-
-    if (
-      currentWindowActive > 0 &&
-      nextTime !== undefined &&
-      nextTime > time &&
-      resourceActive > maxUsed
-    ) {
-      maxUsed = resourceActive;
-      maxAt = time;
-    }
-  });
-
-  return {
-    used: maxUsed,
-
-    at: maxAt !== null ? moment(maxAt).format("HH:mm DD-MM-YYYY") : null,
-  };
-};
-
-/**
- * Tính tình trạng nhân viên trong thời gian Booking mới hoạt động.
- *
- * Nhân viên rảnh trước khi thêm lịch = Online - Đang làm dịch vụ.
- * Booking chỉ hợp lệ khi số nhân viên lịch mới cần không vượt quá
- * số nhân viên đang rảnh tại mọi thời điểm.
- */
-const getStaffAvailability = ({
+const getResourceAvailability = ({
   existingIntervals = [],
   currentIntervals = [],
-  staffOnline = 0,
+  windowIntervals = currentIntervals,
+  totalAvailable = 0,
 }) => {
   const eventsByTime = new Map();
 
@@ -312,6 +246,7 @@ const getStaffAvailability = ({
       eventsByTime.set(time, {
         existing: 0,
         current: 0,
+        window: 0,
       });
     }
 
@@ -320,32 +255,50 @@ const getStaffAvailability = ({
 
   existingIntervals.forEach((interval) => {
     const startTime = interval.start.valueOf();
+
     const endTime = interval.end.valueOf();
 
     createEvent(startTime).existing += 1;
+
     createEvent(endTime).existing -= 1;
   });
 
   currentIntervals.forEach((interval) => {
     const startTime = interval.start.valueOf();
+
     const endTime = interval.end.valueOf();
 
     createEvent(startTime).current += 1;
+
     createEvent(endTime).current -= 1;
+  });
+
+  windowIntervals.forEach((interval) => {
+    const startTime = interval.start.valueOf();
+
+    const endTime = interval.end.valueOf();
+
+    createEvent(startTime).window += 1;
+
+    createEvent(endTime).window -= 1;
   });
 
   const times = [...eventsByTime.keys()].sort((a, b) => a - b);
 
   let existingActive = 0;
   let currentActive = 0;
+  let windowActive = 0;
 
   let result = {
-    online: staffOnline,
+    total: totalAvailable,
     existingUsed: 0,
     currentRequired: 0,
     totalUsed: 0,
-    freeBeforeBooking: staffOnline,
-    availableAfterBooking: staffOnline,
+
+    freeBeforeBooking: totalAvailable,
+
+    availableAfterBooking: totalAvailable,
+
     missing: 0,
     at: null,
   };
@@ -353,20 +306,28 @@ const getStaffAvailability = ({
   times.forEach((time, index) => {
     const event = eventsByTime.get(time);
 
-    // Các thay đổi cùng thời điểm được cộng gộp nên lịch kết thúc lúc 10:00
-    // và lịch bắt đầu lúc 10:00 không bị tính là chồng lên nhau.
+    /*
+     * Lịch kết thúc 10:00 và lịch bắt đầu
+     * 10:00 không bị tính là chồng nhau.
+     */
     existingActive += event.existing;
+
     currentActive += event.current;
+
+    windowActive += event.window;
 
     const nextTime = times[index + 1];
 
-    if (currentActive <= 0 || nextTime === undefined || nextTime <= time) {
+    if (windowActive <= 0 || nextTime === undefined || nextTime <= time) {
       return;
     }
 
-    const freeBeforeBooking = Math.max(staffOnline - existingActive, 0);
+    const freeBeforeBooking = Math.max(totalAvailable - existingActive, 0);
+
     const totalUsed = existingActive + currentActive;
-    const availableAfterBooking = Math.max(staffOnline - totalUsed, 0);
+
+    const availableAfterBooking = Math.max(totalAvailable - totalUsed, 0);
+
     const missing = Math.max(currentActive - freeBeforeBooking, 0);
 
     const shouldReplace =
@@ -377,13 +338,17 @@ const getStaffAvailability = ({
 
     if (shouldReplace) {
       result = {
-        online: staffOnline,
+        total: totalAvailable,
+
         existingUsed: existingActive,
+
         currentRequired: currentActive,
+
         totalUsed,
         freeBeforeBooking,
         availableAfterBooking,
         missing,
+
         at: moment(time).format("HH:mm DD-MM-YYYY"),
       };
     }
@@ -392,9 +357,6 @@ const getStaffAvailability = ({
   return result;
 };
 
-/**
- * Kiểm tra số lượng giường và nhân viên.
- */
 const validateResources = ({
   existingBookings = [],
   currentBooking,
@@ -407,8 +369,6 @@ const validateResources = ({
 
   const currentIntervals = bookingToIntervals(currentBookings, "CURRENT");
 
-  const allIntervals = [...existingIntervals, ...currentIntervals];
-
   const stockBedTypes = stock?.BedTypes || [];
 
   const emptyResult = {
@@ -419,7 +379,10 @@ const validateResources = ({
         Title: bed.Title,
         Qty: qty,
         Used: 0,
+        Required: 0,
+        FreeBeforeBooking: qty,
         Available: qty,
+        Missing: 0,
         At: null,
       };
     }),
@@ -428,73 +391,110 @@ const validateResources = ({
       Qty: usersOnline.length,
       Used: 0,
       Required: 0,
+
       FreeBeforeBooking: usersOnline.length,
+
       Available: usersOnline.length,
+
       Missing: 0,
       At: null,
     },
   };
 
   if (currentIntervals.length === 0) {
+    const message =
+      "Booking chưa có dịch vụ hoặc dịch vụ chưa được cấu hình thời gian.";
+
     return {
       valid: false,
+      message,
+      messageText: message,
+      messages: [message],
 
-      message:
-        "Booking chưa có dịch vụ hoặc dịch vụ chưa được cấu hình thời gian.",
+      errors: [
+        {
+          type: "SERVICE",
+          message,
+          messageText: message,
+        },
+      ],
 
       result: emptyResult,
 
       details: {
-        type: "SERVICE",
+        type: "MULTIPLE_ERRORS",
+
+        errors: [
+          {
+            type: "SERVICE",
+            message,
+            messageText: message,
+          },
+        ],
       },
     };
   }
 
   const configuredBedTypes = new Set(stockBedTypes.map((item) => item.Title));
 
-  /**
-   * Kiểm tra tất cả loại giường
-   * trong Rels có được cấu hình không.
-   */
-  const invalidBedType = currentIntervals
-    .flatMap((interval) => interval.Rels || [])
-    .find((bedType) => !configuredBedTypes.has(bedType));
+  const missingRoomIntervals = currentIntervals.filter(
+    (interval) => interval.Rels.length > 0 && !interval.Room,
+  );
 
-  /**
-   * Tính số nhân viên đang bận, số nhân viên còn rảnh
-   * và số nhân viên Booking mới cần.
-   */
-  const staffResult = getStaffAvailability({
+  const invalidServiceRooms = currentIntervals.filter(
+    (interval) =>
+      interval.Room &&
+      interval.Rels.length > 0 &&
+      !interval.Rels.includes(interval.Room),
+  );
+
+  const invalidBedTypes = currentIntervals.filter(
+    (interval) => interval.Room && !configuredBedTypes.has(interval.Room),
+  );
+
+  const staffResult = getResourceAvailability({
     existingIntervals,
     currentIntervals,
-    staffOnline: usersOnline.length,
+
+    totalAvailable: usersOnline.length,
   });
 
-  /**
-   * Tính số lượng còn lại
-   * của từng loại giường.
-   */
   const bedsResult = stockBedTypes.map((bedType) => {
     const title = bedType.Title;
 
     const qty = Number(bedType.Qty || 0);
 
-    const bedIntervals = allIntervals.filter((interval) =>
-      interval.Rels?.includes(title),
+    const existingBedIntervals = existingIntervals.filter(
+      (interval) => interval.Room === title,
     );
 
-    const usage = getMaxResourceDuringCurrentBooking({
-      resourceIntervals: bedIntervals,
+    const currentBedIntervals = currentIntervals.filter(
+      (interval) => interval.Room === title,
+    );
 
-      currentIntervals,
+    const usage = getResourceAvailability({
+      existingIntervals: existingBedIntervals,
+
+      currentIntervals: currentBedIntervals,
+
+      windowIntervals: currentIntervals,
+
+      totalAvailable: qty,
     });
 
     return {
       Title: title,
       Qty: qty,
-      Used: usage.used,
 
-      Available: Math.max(qty - usage.used, 0),
+      Used: usage.existingUsed,
+
+      Required: usage.currentRequired,
+
+      FreeBeforeBooking: usage.freeBeforeBooking,
+
+      Available: usage.availableAfterBooking,
+
+      Missing: usage.missing,
 
       At: usage.at,
     };
@@ -504,19 +504,14 @@ const validateResources = ({
     Beds: bedsResult,
 
     Staff: {
-      // Tổng số nhân viên online.
-      Qty: staffResult.online,
+      Qty: staffResult.total,
 
-      // Số nhân viên đã bận trước khi thêm Booking mới.
       Used: staffResult.existingUsed,
 
-      // Số nhân viên Booking mới cần tại thời điểm cao nhất.
       Required: staffResult.currentRequired,
 
-      // Số nhân viên rảnh trước khi thêm Booking mới.
       FreeBeforeBooking: staffResult.freeBeforeBooking,
 
-      // Số nhân viên còn rảnh sau khi thêm Booking mới.
       Available: staffResult.availableAfterBooking,
 
       Missing: staffResult.missing,
@@ -525,89 +520,257 @@ const validateResources = ({
     },
   };
 
-  if (invalidBedType) {
-    return {
-      valid: false,
+  /*
+   * Gom tất cả lỗi vào đây.
+   */
+  const errors = [];
 
-      message: `Cơ sở chưa cấu hình loại giường ` + `"${invalidBedType}".`,
+  /*
+   * Dịch vụ có Rels nhưng chưa chọn Room.
+   */
+  if (missingRoomIntervals.length > 0) {
+    const items = missingRoomIntervals.map((interval) => ({
+      Index: interval.Index,
 
-      result,
+      ServiceID: getRootServiceID(interval.client?.RootIdS),
 
-      details: {
-        type: "BED_NOT_CONFIGURED",
+      ServiceName: interval.client?.RootIdS?.label || "Dịch vụ đã chọn",
 
-        bedType: invalidBedType,
-      },
-    };
+      AllowedRooms: interval.Rels,
+    }));
+
+    errors.push({
+      type: "ROOM_REQUIRED",
+
+      message: items
+        .map(
+          (item) =>
+            `Dịch vụ ${highlight(item.ServiceName)} chưa chọn loại giường.`,
+        )
+        .join("<br />"),
+
+      messageText: items
+        .map((item) => `Dịch vụ "${item.ServiceName}" chưa chọn loại giường.`)
+        .join(" "),
+
+      items,
+    });
   }
 
-  /**
-   * Kiểm tra nhân viên.
+  /*
+   * Room không thuộc Rels của dịch vụ.
+   */
+  if (invalidServiceRooms.length > 0) {
+    const items = invalidServiceRooms.map((interval) => ({
+      Index: interval.Index,
+
+      ServiceID: getRootServiceID(interval.client?.RootIdS),
+
+      ServiceName: interval.client?.RootIdS?.label || "Dịch vụ đã chọn",
+
+      Room: interval.Room,
+
+      AllowedRooms: interval.Rels,
+    }));
+
+    errors.push({
+      type: "ROOM_NOT_ALLOWED",
+
+      message: items
+        .map(
+          (item) =>
+            `Dịch vụ ${highlight(
+              item.ServiceName,
+            )} không được cài đặt với loại giường ` +
+            `${highlight(item.Room)}.`,
+        )
+        .join("<br />"),
+
+      messageText: items
+        .map(
+          (item) =>
+            `Dịch vụ "${item.ServiceName}" ` +
+            `không được cài đặt với loại giường "${item.Room}".`,
+        )
+        .join(" "),
+
+      items,
+    });
+  }
+
+  /*
+   * Room không có trong cấu hình cơ sở.
+   */
+  if (invalidBedTypes.length > 0) {
+    const items = invalidBedTypes.map((interval) => ({
+      Index: interval.Index,
+
+      ServiceID: getRootServiceID(interval.client?.RootIdS),
+
+      ServiceName: interval.client?.RootIdS?.label || "Dịch vụ đã chọn",
+
+      Room: interval.Room,
+    }));
+
+    errors.push({
+      type: "BED_NOT_CONFIGURED",
+
+      message: items
+        .map(
+          (item) =>
+            `Loại giường ${highlight(item.Room)} của dịch vụ ` +
+            `${highlight(item.ServiceName)} chưa được cấu hình tại cơ sở.`,
+        )
+        .join("<br />"),
+
+      messageText: items
+        .map(
+          (item) =>
+            `Loại giường "${item.Room}" của dịch vụ ` +
+            `"${item.ServiceName}" chưa được cấu hình tại cơ sở.`,
+        )
+        .join(" "),
+
+      items,
+    });
+  }
+
+  /*
+   * Không đủ nhân viên.
    */
   if (staffResult.missing > 0) {
     const staffMessage =
-      staffResult.online === 0
-        ? `Không thể nhận lịch vào lúc ${staffResult.at} vì hiện không có nhân viên nào có thể nhận ca, ` +
-          `thiếu ${staffResult.missing} nhân viên.`
+      staffResult.total === 0
+        ? `Không thể nhận lịch vào lúc ${highlight(
+            staffResult.at,
+          )} vì hiện không có nhân viên nào có thể nhận ca, ` +
+          `thiếu ${highlight(`${staffResult.missing} nhân viên`)}.`
         : staffResult.freeBeforeBooking === 0
-        ? `Không thể nhận lịch vào lúc ${staffResult.at}. ` +
+        ? `Không thể nhận lịch vào lúc ${highlight(staffResult.at)}. ` +
           `Tất cả nhân viên hiện tại đều đã có lịch thực hiện, ` +
-          `thiếu ${staffResult.missing} nhân viên.`
-        : `Không đủ nhân viên vào lúc ${staffResult.at}. ` +
-          `Lịch mới cần ${staffResult.currentRequired} nhân viên nhưng ` +
-          `chỉ còn ${staffResult.freeBeforeBooking} nhân viên rảnh, ` +
-          `thiếu ${staffResult.missing} nhân viên.`;
+          `thiếu ${highlight(`${staffResult.missing} nhân viên`)}.`
+        : `Không đủ nhân viên vào lúc ${highlight(staffResult.at)}. ` +
+          `Lịch mới cần ${highlight(
+            `${staffResult.currentRequired} nhân viên`,
+          )} nhưng chỉ còn ${highlight(
+            `${staffResult.freeBeforeBooking} nhân viên rảnh`,
+          )}, thiếu ${highlight(`${staffResult.missing} nhân viên`)}.`;
 
-    return {
-      valid: false,
+    const staffMessageText =
+      staffResult.total === 0
+        ? `Không thể nhận lịch vào lúc "${staffResult.at}" vì hiện không có nhân viên nào có thể nhận ca, ` +
+          `thiếu "${staffResult.missing} nhân viên".`
+        : staffResult.freeBeforeBooking === 0
+        ? `Không thể nhận lịch vào lúc "${staffResult.at}". ` +
+          `Tất cả nhân viên hiện tại đều đã có lịch thực hiện, ` +
+          `thiếu "${staffResult.missing} nhân viên".`
+        : `Không đủ nhân viên vào lúc "${staffResult.at}". ` +
+          `Lịch mới cần "${staffResult.currentRequired} nhân viên" nhưng ` +
+          `chỉ còn "${staffResult.freeBeforeBooking} nhân viên rảnh", ` +
+          `thiếu "${staffResult.missing} nhân viên".`;
 
+    errors.push({
+      type: "STAFF",
       message: staffMessage,
+      messageText: staffMessageText,
 
-      result,
+      at: staffResult.at,
 
-      details: {
-        type: "STAFF",
-        at: staffResult.at,
-        online: staffResult.online,
-        busy: staffResult.existingUsed,
-        required: staffResult.currentRequired,
-        free: staffResult.freeBeforeBooking,
-        missing: staffResult.missing,
-      },
-    };
+      online: staffResult.total,
+
+      busy: staffResult.existingUsed,
+
+      required: staffResult.currentRequired,
+
+      free: staffResult.freeBeforeBooking,
+
+      missing: staffResult.missing,
+    });
   }
 
-  /**
-   * Kiểm tra giường.
+  /*
+   * Tổng hợp tất cả loại giường bị thiếu.
    */
-  const unavailableBed = bedsResult.find((bed) => bed.Used > bed.Qty);
+  const unavailableBeds = bedsResult.filter((bed) => bed.Missing > 0);
 
-  if (unavailableBed) {
-    const missing = unavailableBed.Used - unavailableBed.Qty;
-
+  unavailableBeds.forEach((unavailableBed) => {
     const bedMessage =
-      unavailableBed.Available === 0
-        ? `Không thể nhận lịch vào lúc ${unavailableBed.At}. ` +
-          `Tất cả ${unavailableBed.Title.toLowerCase()} hiện tại đều đã được sử dụng, ` +
-          `thiếu ${missing} giường.`
-        : `Không đủ ${unavailableBed.Title.toLowerCase()} vào lúc ${
-            unavailableBed.At
-          }. ` +
-          `Lịch mới làm số lượng sử dụng vượt quá giới hạn, ` +
-          `thiếu ${missing} giường.`;
+      unavailableBed.FreeBeforeBooking === 0
+        ? `Không thể nhận lịch vào lúc ${highlight(unavailableBed.At)}. ` +
+          `Tất cả ${highlight(
+            unavailableBed.Title.toLowerCase(),
+          )} hiện tại đều đã có lịch sử dụng, ` +
+          `thiếu ${highlight(`${unavailableBed.Missing} giường`)}.`
+        : `Không đủ ${highlight(
+            unavailableBed.Title.toLowerCase(),
+          )} vào lúc ${highlight(unavailableBed.At)}. ` +
+          `Lịch mới cần ${highlight(
+            `${unavailableBed.Required} giường`,
+          )} nhưng chỉ còn ${highlight(
+            `${unavailableBed.FreeBeforeBooking} giường trống`,
+          )}, thiếu ${highlight(`${unavailableBed.Missing} giường`)}.`;
+
+    const bedMessageText =
+      unavailableBed.FreeBeforeBooking === 0
+        ? `Không thể nhận lịch vào lúc "${unavailableBed.At}". ` +
+          `Tất cả "${unavailableBed.Title.toLowerCase()}" hiện tại đều đã có lịch sử dụng, ` +
+          `thiếu "${unavailableBed.Missing} giường".`
+        : `Không đủ "${unavailableBed.Title.toLowerCase()}" vào lúc ` +
+          `"${unavailableBed.At}". ` +
+          `Lịch mới cần "${unavailableBed.Required} giường" nhưng chỉ còn ` +
+          `"${unavailableBed.FreeBeforeBooking} giường trống", ` +
+          `thiếu "${unavailableBed.Missing} giường".`;
+
+    errors.push({
+      type: "BED",
+      message: bedMessage,
+      messageText: bedMessageText,
+
+      at: unavailableBed.At,
+
+      bedType: unavailableBed.Title,
+
+      used: unavailableBed.Used,
+
+      required: unavailableBed.Required,
+
+      free: unavailableBed.FreeBeforeBooking,
+
+      available: unavailableBed.Available,
+
+      missing: unavailableBed.Missing,
+    });
+  });
+
+  /*
+   * Chỉ trả lỗi sau khi kiểm tra toàn bộ.
+   */
+  if (errors.length > 0) {
+    const messages = errors.map((error) => error.message);
 
     return {
       valid: false,
-      message: bedMessage,
+
+      /*
+       * Message dạng HTML.
+       */
+      message: messages.join("<br />"),
+
+      /*
+       * Message dạng text.
+       */
+      messageText: errors
+        .map((error) => error.messageText || error.message)
+        .join("\n"),
+
+      messages,
+      errors,
       result,
 
       details: {
-        type: "BED",
-        at: unavailableBed.At,
-        bedType: unavailableBed.Title,
-        required: unavailableBed.Used,
-        available: unavailableBed.Qty,
-        missing,
+        type: "MULTIPLE_ERRORS",
+
+        errors,
       },
     };
   }
@@ -615,6 +778,9 @@ const validateResources = ({
   return {
     valid: true,
     message: "",
+    messageText: "",
+    messages: [],
+    errors: [],
     result,
     details: null,
   };
@@ -628,10 +794,21 @@ export async function validateBooking(params) {
         : params.Booking;
 
     if (!Booking) {
+      const message = "Không tìm thấy thông tin Booking.";
+
       return {
         valid: false,
+        message,
+        messageText: message,
+        messages: [message],
 
-        message: "Không tìm thấy thông tin Booking.",
+        errors: [
+          {
+            type: "BOOKING_REQUIRED",
+            message,
+            messageText: message,
+          },
+        ],
 
         data: params,
       };
@@ -640,20 +817,44 @@ export async function validateBooking(params) {
     const { BookDate, StockID } = Booking;
 
     if (!BookDate) {
+      const message = "Booking chưa có ngày đặt lịch.";
+
       return {
         valid: false,
+        message,
+        messageText: message,
+        messages: [message],
 
-        message: "Booking chưa có ngày đặt lịch.",
+        errors: [
+          {
+            type: "BOOK_DATE_REQUIRED",
+
+            message,
+            messageText: message,
+          },
+        ],
 
         data: params,
       };
     }
 
     if (!StockID) {
+      const message = "Booking chưa chọn cơ sở.";
+
       return {
         valid: false,
+        message,
+        messageText: message,
+        messages: [message],
 
-        message: "Booking chưa chọn cơ sở.",
+        errors: [
+          {
+            type: "STOCK_REQUIRED",
+
+            message,
+            messageText: message,
+          },
+        ],
 
         data: params,
       };
@@ -703,12 +904,12 @@ export async function validateBooking(params) {
 
     let bedTypesStocks = [];
 
-    if (configs?.data && configs?.data.length > 0) {
-      let bedTypesJSON =
-        configs?.data?.find((x) => x.Name === "room_nang_Cao") || null;
+    if (configs?.data && configs.data.length > 0) {
+      const bedTypesJSON =
+        configs.data.find((item) => item.Name === "room_nang_Cao") || null;
 
-      let bedTypes = bedTypesJSON?.ValueText
-        ? JSON.parse(bedTypesJSON?.ValueText)
+      const bedTypes = bedTypesJSON?.ValueText
+        ? JSON.parse(bedTypesJSON.ValueText)
         : null;
 
       bedTypesStocks = bedTypes?.Stocks || [];
@@ -718,14 +919,13 @@ export async function validateBooking(params) {
       ? rootsMinutesResponse
       : rootsMinutesResponse?.items || [];
 
-    /**
+    /*
      * Loại booking trùng ID.
      */
     let newBooks = [...new Map(books.map((item) => [item.ID, item])).values()];
 
-    /**
-     * Chuyển osList thành
-     * InfoMore.Clients.
+    /*
+     * Chuyển osList thành InfoMore.Clients.
      */
     const osBookings = osList.map((item) => ({
       ...item,
@@ -738,6 +938,8 @@ export async function validateBooking(params) {
             Index: 0,
 
             UserServiceIDs: item.staffs || null,
+
+            Room: item.Room ?? item.room ?? item?.os?.Room ?? null,
 
             RootIdS: item?.os
               ? {
@@ -755,7 +957,7 @@ export async function validateBooking(params) {
 
     newBooks = newBooks.concat(osBookings);
 
-    /**
+    /*
      * Khi sửa lịch, loại lịch hiện tại
      * khỏi danh sách lịch cũ.
      */
@@ -769,22 +971,14 @@ export async function validateBooking(params) {
       );
     }
 
-    /**
-     * Tìm Rels, ServiceMinutes
-     * và tách lịch cũ.
-     */
     newBooks = enrichExistingBookings(newBooks, RootsMinutes);
 
     newBooks = splitBookingByClients(newBooks);
-    /**
-     * Chuyển MultipleMembers
-     * thành InfoMore.Clients.
-     */
+
     const currentBooking = normalizeCurrentBooking(Booking, RootsMinutes);
 
-    /**
-     * Danh sách nhân viên đang làm việc
-     * tại BookDate.
+    /*
+     * Danh sách nhân viên online tại BookDate.
      */
     let UsersOnline = [];
 
@@ -805,10 +999,6 @@ export async function validateBooking(params) {
 
               let to = moment(`${dateItem.Date} ${TimeTo}`, "YYYY-MM-DD HH:mm");
 
-              /*
-               * Hỗ trợ ca qua ngày:
-               * 22:00 - 06:00.
-               */
               if (to.isSameOrBefore(from)) {
                 to = to.add(1, "day");
               }
@@ -819,27 +1009,47 @@ export async function validateBooking(params) {
       );
     }
 
-    /**
-     * Tìm cấu hình giường của cơ sở.
-     */
-    const stock = bedTypesStocks.find(
+    const stockConfig = bedTypesStocks.find(
       (item) => Number(item.StockID) === Number(StockID),
     );
 
-    if (!stock) {
+    const currentNeedsBed = currentBooking?.InfoMore?.Clients?.some(
+      (client) =>
+        normalizeRels(client?.RootIdS?.Rels).length > 0 ||
+        Boolean(getRoomLabel(client?.Room)),
+    );
+
+    if (!stockConfig && currentNeedsBed) {
+      const message = "Cơ sở chưa được cấu hình số lượng giường.";
+
       return {
         valid: false,
+        message,
+        messageText: message,
+        messages: [message],
 
-        message: "Cơ sở chưa được cấu hình số lượng giường.",
+        errors: [
+          {
+            type: "BED_CONFIG_REQUIRED",
+
+            message,
+            messageText: message,
+          },
+        ],
 
         result: {
           Beds: [],
+
           Staff: {
             Qty: UsersOnline.length,
+
             Used: 0,
             Required: 0,
+
             FreeBeforeBooking: UsersOnline.length,
+
             Available: UsersOnline.length,
+
             Missing: 0,
             At: null,
           },
@@ -848,6 +1058,14 @@ export async function validateBooking(params) {
         data: params,
       };
     }
+
+    /*
+     * Không có Rels và Room vẫn kiểm tra nhân viên.
+     */
+    const stock = stockConfig || {
+      StockID,
+      BedTypes: [],
+    };
 
     const validation = validateResources({
       existingBookings: newBooks,
@@ -859,14 +1077,6 @@ export async function validateBooking(params) {
       usersOnline: UsersOnline,
     });
 
-    // console.log("Existing bookings:", newBooks);
-
-    // console.log("Current booking:", currentBooking);
-
-    // console.log("Users online:", UsersOnline);
-
-    // console.log("Validation:", validation);
-
     return {
       ...validation,
       data: params,
@@ -874,13 +1084,25 @@ export async function validateBooking(params) {
   } catch (error) {
     console.error("validateBooking error:", error);
 
+    const message = error?.message || "Có lỗi xảy ra khi kiểm tra lịch đặt.";
+
     return {
       valid: false,
+      message,
+      messageText: message,
+      messages: [message],
 
-      message: error?.message || "Có lỗi xảy ra khi kiểm tra lịch đặt.",
+      errors: [
+        {
+          type: "SYSTEM",
+          message,
+          messageText: message,
+        },
+      ],
 
       result: {
         Beds: [],
+
         Staff: {
           Qty: 0,
           Used: 0,

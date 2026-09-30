@@ -66,7 +66,7 @@ function AuthInit({ isConfig, children }) {
               Title: "Cser Hà Nội",
             },
             {
-              ID: 12677,
+              ID: 12731,
               Title: "Cser Hồ Chí Minh",
             },
             {
@@ -88,7 +88,7 @@ function AuthInit({ isConfig, children }) {
               Title: "Cser Hà Nội",
             },
             {
-              ID: 12677,
+              ID: 12731,
               Title: "Cser Hồ Chí Minh",
             },
             {
@@ -214,7 +214,7 @@ function AuthInit({ isConfig, children }) {
                             Title: "Cser Hà Nội",
                           },
                           {
-                            ID: 12677,
+                            ID: 12731,
                             Title: "Cser Hồ Chí Minh",
                           },
                           {
@@ -247,7 +247,7 @@ function AuthInit({ isConfig, children }) {
             SL_khach: true,
           },
           Admin: {
-            isMultipleMembersBook: true,
+            isMultipleMembersBook: false,
             showEndBookCalendar: true,
             BookAddMore: true,
             Feedbackpro: true,
@@ -272,6 +272,7 @@ function AuthInit({ isConfig, children }) {
             PosStatus: ["KHACH_DEN"],
             PosCalendarSlotHeight: "",
           },
+          debug: true,
         };
       }
       checkInfo(() => {

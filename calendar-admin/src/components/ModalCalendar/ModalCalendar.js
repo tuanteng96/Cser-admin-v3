@@ -309,20 +309,6 @@ function ModalCalendar({
         }));
       } else {
         onHide();
-        let ErrorBooks = localStorage.getItem("ErrorBookID");
-        ErrorBooks = ErrorBooks ? JSON.parse(ErrorBooks) : [];
-
-        localStorage.setItem(
-          "ErrorBookID",
-          JSON.stringify([
-            ...ErrorBooks,
-            {
-              ID: initialValue?.ID,
-              ClickDate: moment().format("HH:mm DD/MM/YYYY"),
-              JSON: rs,
-            },
-          ]),
-        );
       }
     },
     enabled: Boolean(initialValue?.ID) && show,
