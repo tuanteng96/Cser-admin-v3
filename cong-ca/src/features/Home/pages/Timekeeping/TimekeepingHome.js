@@ -46,7 +46,7 @@ import { useRoles } from 'src/hooks/useRoles'
 import ExcelHepers from 'src/helpers/ExcelHepers'
 import PickerRatio from './components/PickerRatio'
 import useFirebase from 'src/hooks/useFirebase'
-import { ref, onValue } from 'firebase/database'
+import { ref, onValue, remove } from 'firebase/database'
 import PickerAutoMarkOffday from './components/PickerAutoMarkOffday'
 import { AsyncPaginate } from 'react-select-async-paginate'
 import moreApi from 'src/api/more.api'
@@ -639,6 +639,7 @@ function TimekeepingHome(props) {
         // CrValue: Value
       }
     }
+
     if (Configs?.data?.WorkTimes) {
       let index = Configs?.data?.WorkTimes.findIndex(
         x => x.ID === WorkTimeSetting?.ShiftID
@@ -893,15 +894,23 @@ function TimekeepingHome(props) {
       if (!snapshot.exists() || filters?.From !== moment().format('DD/MM/YYYY'))
         return
 
-      if (isInitial) {
-        isInitial = false
-        return
-      }
+      const isInitialSnapshot = isInitial
+      isInitial = false
 
       // Debounce: chỉ gọi refetch sau 500ms kể từ thay đổi cuối
       if (debounceTimer) clearTimeout(debounceTimer)
-      debounceTimer = setTimeout(() => {
+      debounceTimer = setTimeout(async () => {
         //console.log('Có dữ liệu mới:', snapshot.val())
+        try {
+          await remove(adminRef)
+          //console.log('Đã xoá toàn bộ dữ liệu admincc/')
+        } catch (error) {
+          console.error('Không thể xoá dữ liệu admincc:', error)
+          return
+        }
+
+        if (isInitialSnapshot) return
+
         //refetch()
         window?.top?.toastr?.warning?.('Có nhân viên chấm công mới.')
         setChanged(true)
@@ -2107,7 +2116,9 @@ function TimekeepingHome(props) {
             TimeTo: WorkTrack?.Info?.ShiftWork?.TimeTo,
             Title: WorkTrack?.Info?.ShiftWork?.Title,
             CrValue: WorkTrack?.Info?.ShiftWork?.Value,
-            hiddenTime: WorkTrack?.Info?.ShiftWork?.hiddenTime || false
+            hiddenTime: WorkTrack?.Info?.ShiftWork?.hiddenTime || false,
+            index: WorkTrack?.Info?.ShiftWork?.index,
+            isOff: WorkTrack?.Info?.ShiftWork?.isOff
           }
         }
 
@@ -2118,7 +2129,9 @@ function TimekeepingHome(props) {
             TimeTo: WorkTrack?.Info?.ShiftWork?.TimeTo,
             Title: WorkTrack?.Info?.ShiftWork?.Title,
             CrValue: WorkTrack?.Info?.ShiftWork?.Value,
-            hiddenTime: WorkTrack?.Info?.ShiftWork?.hiddenTime || false
+            hiddenTime: WorkTrack?.Info?.ShiftWork?.hiddenTime || false,
+            index: WorkTrack?.Info?.ShiftWork?.index,
+            isOff: WorkTrack?.Info?.ShiftWork?.isOff
           }
         }
 
@@ -2127,7 +2140,7 @@ function TimekeepingHome(props) {
 
       newValues.edit.push(obj)
     }
-
+   
     saveTimeKeepMutation.mutate(newValues, {
       onSuccess: () => {
         refetch().then(

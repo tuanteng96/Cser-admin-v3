@@ -3010,7 +3010,7 @@ function AuthInit(props) {
           }
         }
         window.token =
-          'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxMDY2NyIsIlRva2VuSWQiOiIxMTI2MDEwNTgzMTAwMDEzIiwibmJmIjoxNzY0OTIyNzUwLCJleHAiOjE4NTEzMjI3NTAsImlhdCI6MTc2NDkyMjc1MH0.CwIjj8epbd3UAKnV5P4q9eZfgAAQ6bVDieg4xpR4l8k'
+          'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxMDY3MSIsIlRva2VuSWQiOiIxMTI2MDEwNDg0NzAwMDE5IiwibmJmIjoxNzg5MzgwNzU0LCJleHAiOjE4NzU3ODA3NTQsImlhdCI6MTc4OTM4MDc1NH0.SRN8hrJ-d4PdHgdlJrgVOZVoBXcLbpD2UQE0siW0Vfg'
         window.GlobalConfig = {
           Admin: {
             roster: true
