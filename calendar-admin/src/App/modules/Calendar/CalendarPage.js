@@ -861,12 +861,13 @@ function CalendarPage(props) {
   const onSubmitBooking = async (v, formikHelpers) => {
     setBtnLoading((prevState) => ({
       ...prevState,
-      isBtnBooking: true,
+      //isBtnBooking: true,
     }));
     if (isRooms_nang_cao && !v?.ID) {
-      const { valid, message, errors } = await validateBooking({
+      const { valid, message, errors, result } = await validateBooking({
         Booking: v,
       });
+
       if (!valid) {
         // const staffError = errors?.find((error) => error.type === "STAFF");
 

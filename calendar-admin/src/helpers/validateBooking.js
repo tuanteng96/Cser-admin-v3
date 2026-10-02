@@ -97,7 +97,9 @@ const enrichClient = (client, rootsMinutes = []) => {
           BedTypes: normalizedRels,
 
           ServiceMinutes:
-            Number(root?.ServiceMinutes) || Number(rootIdS.ServiceMinutes) || 0,
+            Number(root?.ServiceMinutes) ||
+            Number(rootIdS.ServiceMinutes) ||
+            30,
         }
       : null,
   };
@@ -362,6 +364,7 @@ const validateResources = ({
   currentBooking,
   stock,
   usersOnline = [],
+  userTasks = [],
 }) => {
   const currentBookings = splitBookingByClients([currentBooking]);
 
@@ -370,6 +373,8 @@ const validateResources = ({
   const currentIntervals = bookingToIntervals(currentBookings, "CURRENT");
 
   const stockBedTypes = stock?.BedTypes || [];
+
+  const userAvailable = Math.max(usersOnline.length - userTasks.length, 0);
 
   const emptyResult = {
     Beds: stockBedTypes.map((bed) => {
@@ -389,12 +394,12 @@ const validateResources = ({
 
     Staff: {
       Qty: usersOnline.length,
-      Used: 0,
+      Used: userTasks.length,
       Required: 0,
 
-      FreeBeforeBooking: usersOnline.length,
+      FreeBeforeBooking: userAvailable,
 
-      Available: usersOnline.length,
+      Available: userAvailable,
 
       Missing: 0,
       At: null,
@@ -453,10 +458,10 @@ const validateResources = ({
   );
 
   const staffResult = getResourceAvailability({
-    existingIntervals,
+    // userTasks đã được trừ để tính số nhân viên rảnh.
     currentIntervals,
 
-    totalAvailable: usersOnline.length,
+    totalAvailable: userAvailable,
   });
 
   const bedsResult = stockBedTypes.map((bedType) => {
@@ -504,9 +509,9 @@ const validateResources = ({
     Beds: bedsResult,
 
     Staff: {
-      Qty: staffResult.total,
+      Qty: usersOnline.length,
 
-      Used: staffResult.existingUsed,
+      Used: userTasks.length,
 
       Required: staffResult.currentRequired,
 
@@ -640,7 +645,7 @@ const validateResources = ({
    */
   if (staffResult.missing > 0) {
     const staffMessage =
-      staffResult.total === 0
+      usersOnline.length === 0
         ? `Không thể nhận lịch vào lúc ${highlight(
             staffResult.at,
           )} vì hiện không có nhân viên nào có thể nhận ca, ` +
@@ -657,7 +662,7 @@ const validateResources = ({
           )}, thiếu ${highlight(`${staffResult.missing} nhân viên`)}.`;
 
     const staffMessageText =
-      staffResult.total === 0
+      usersOnline.length === 0
         ? `Không thể nhận lịch vào lúc "${staffResult.at}" vì hiện không có nhân viên nào có thể nhận ca, ` +
           `thiếu "${staffResult.missing} nhân viên".`
         : staffResult.freeBeforeBooking === 0
@@ -676,9 +681,9 @@ const validateResources = ({
 
       at: staffResult.at,
 
-      online: staffResult.total,
+      online: usersOnline.length,
 
-      busy: staffResult.existingUsed,
+      busy: userTasks.length,
 
       required: staffResult.currentRequired,
 
@@ -927,9 +932,10 @@ export async function validateBooking(params) {
     /*
      * Chuyển osList thành InfoMore.Clients.
      */
+
     const osBookings = osList.map((item) => ({
       ...item,
-
+      BookDate: item?.os?.BookDate || "",
       InfoMore: {
         ...item.InfoMore,
 
@@ -937,17 +943,17 @@ export async function validateBooking(params) {
           {
             Index: 0,
 
-            UserServiceIDs: item.staffs || null,
+            UserServiceIDs: null,
 
-            Room: item.Room ?? item.room ?? item?.os?.Room ?? null,
+            Room: item?.os?.Room || "",
 
             RootIdS: item?.os
               ? {
-                  ...item.os,
+                  ...item?.os,
 
-                  ID: item.ProdServiceID2 || item.ProdServiceID,
+                  ID: item?.os?.ProdServiceID2 || item?.os?.ProdServiceID,
 
-                  value: item.ProdServiceID2 || item.ProdServiceID,
+                  value: item?.os?.ProdServiceID2 || item?.os?.ProdServiceID,
                 }
               : null,
           },
@@ -976,6 +982,31 @@ export async function validateBooking(params) {
     newBooks = splitBookingByClients(newBooks);
 
     const currentBooking = normalizeCurrentBooking(Booking, RootsMinutes);
+
+    const bookingTime = moment(BookDate);
+
+    const userTasks = newBooks
+      .filter((item) => {
+        const serviceMinutes = Number(
+          item?.InfoMore?.Clients?.[0]?.RootIdS?.ServiceMinutes || 0,
+        );
+
+        return (
+          item.BookDate && moment(item.BookDate).isValid() && serviceMinutes > 0
+        );
+      })
+      .map((item) => ({
+        ...item,
+        BookDateEnd: moment(item.BookDate)
+          .add(
+            Number(item.InfoMore.Clients[0].RootIdS.ServiceMinutes),
+            "minutes",
+          )
+          .format("YYYY-MM-DDTHH:mm:ss"),
+      }))
+      .filter((item) =>
+        bookingTime.isBetween(item.BookDate, item.BookDateEnd, undefined, "[)"),
+      );
 
     /*
      * Danh sách nhân viên online tại BookDate.
@@ -1024,6 +1055,7 @@ export async function validateBooking(params) {
 
       return {
         valid: false,
+        userTasks,
         message,
         messageText: message,
         messages: [message],
@@ -1075,10 +1107,12 @@ export async function validateBooking(params) {
       stock,
 
       usersOnline: UsersOnline,
+      userTasks,
     });
 
     return {
       ...validation,
+      userTasks,
       data: params,
     };
   } catch (error) {
