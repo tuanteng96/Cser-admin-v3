@@ -479,13 +479,13 @@ const WorksHelpers = {
 
     if (ShiftWork?.hiddenTime) {
       if (!CheckIn || !CheckOut) {
-        window.top.toastr.error(
-          'Vui lòng nhập giờ vào và giờ ra của nhân viên.',
-          '',
-          {
-            timeOut: 1500
-          }
-        )
+        // window.top.toastr.error(
+        //   'Vui lòng nhập giờ vào và giờ ra của nhân viên.',
+        //   '',
+        //   {
+        //     timeOut: 1500
+        //   }
+        // )
 
         return rowValues
       }
@@ -815,13 +815,13 @@ const WorksHelpers = {
 
     if (ShiftWork?.hiddenTime) {
       if (!CheckIn || !CheckOut) {
-        window.top.toastr.error(
-          'Vui lòng nhập giờ vào và giờ ra của nhân viên.',
-          '',
-          {
-            timeOut: 1500
-          }
-        )
+        // window.top.toastr.error(
+        //   'Vui lòng nhập giờ vào và giờ ra của nhân viên.',
+        //   '',
+        //   {
+        //     timeOut: 1500
+        //   }
+        // )
         return rowValues
       }
 
