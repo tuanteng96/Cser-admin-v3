@@ -78,7 +78,7 @@ function AuthInit(props) {
               Title: 'Cser Hồ Chí Minh'
             },
             {
-              ID: 12731,
+              ID: 11340,
               Title: '11622.Cser Đà Nẵng'
             },
             {
@@ -100,7 +100,7 @@ function AuthInit(props) {
               Title: 'Cser Hồ Chí Minh'
             },
             {
-              ID: 12731,
+              ID: 11340,
               Title: '11622.Cser Đà Nẵng'
             },
             {
@@ -112,14 +112,14 @@ function AuthInit(props) {
               Title: 'Cơ sở B'
             }
           ],
-          CrStockID: 12731, //8975
+          CrStockID: 11340, //8975
           rightsSum: {
             cong_ca: {
               hasRight: true,
               stocks: [
                 { ID: 12676, Title: 'Cser Hà Nội' },
                 { ID: 12677, Title: 'Cser Hồ Chí Minh' },
-                { ID: 12731, Title: 'Cser Đà nẵng' }
+                { ID: 11340, Title: 'Cser Đà nẵng' }
               ],
               IsAllStock: true
             }
@@ -176,7 +176,7 @@ function AuthInit(props) {
                             Title: 'Cser Hồ Chí Minh'
                           },
                           {
-                            ID: 12731,
+                            ID: 11340,
                             Title: 'Cser Đà nẵng'
                           }
                         ]
@@ -189,11 +189,11 @@ function AuthInit(props) {
           }
         }
         window.token =
-          'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjEyMjU4MDk0NzU4MDA4ODkiLCJuYmYiOjE3OTAyNjMxODUsImV4cCI6MTg3NjY2MzE4NSwiaWF0IjoxNzkwMjYzMTg1fQ.XBXHobyZVmdI_a2MhA-e9mAkapdjxkXeyGZ4PF14YcA'
+          'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxMDgwOCIsIlRva2VuSWQiOiIxMTI2MjAzMzYwNTAwMjQxIiwibmJmIjoxNzkxMDQ1NzEyLCJleHAiOjE4Nzc0NDU3MTIsImlhdCI6MTc5MTA0NTcxMn0.6QW7AYyxLhRHhmFc8oyqixsEIxUhJn8ECUG5kOQwuaM'
         window.GlobalConfig = {
           Admin: {
             Nola_chinhsachluongchitiet: true,
-            checkout_time_checkin: '21:00;22:00',
+            checkout_time_checkin: '05:00;05:00',
             roster: true,
             Chamcong_Coso_tong: true,
             phu_cap_ngay_cong2: 0.4,

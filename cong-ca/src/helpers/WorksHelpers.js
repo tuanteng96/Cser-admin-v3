@@ -384,7 +384,7 @@ const WorksHelpers = {
     let windowStart = null
     let windowEnd = null
 
-    if (currentMinutes <= windowToMinutes) {
+    if (currentMinutes < windowToMinutes) {
       windowStart = setTime(current.clone().subtract(1, 'day'), windowFrom)
 
       windowEnd = setTime(current, windowTo)
@@ -553,7 +553,7 @@ const WorksHelpers = {
         CheckOutTimeCheckIn
       })
 
-      const duration = workTimeRange.windowStart.diff(
+      const duration = workTimeRange.start.diff(
         workTimeRange.current,
         'minutes'
       )
@@ -662,10 +662,7 @@ const WorksHelpers = {
         CheckOutTimeCheckIn
       })
 
-      const duration = workTimeRange.windowEnd.diff(
-        workTimeRange.current,
-        'minutes'
-      )
+      const duration = workTimeRange.end.diff(workTimeRange.current, 'minutes')
 
       const shiftKey = duration > 0 ? 'VE_SOM' : 'VE_MUON'
 
