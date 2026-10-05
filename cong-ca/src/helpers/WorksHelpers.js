@@ -453,7 +453,7 @@ const WorksHelpers = {
     let { WorkTrack } = rowData
     let { CheckIn, CheckOut, Info } = WorkTrack
     let { Type, ShiftWork } = Info
-
+    
     const currentWorkDay = ShiftWork.Value
 
     let rowValues = {

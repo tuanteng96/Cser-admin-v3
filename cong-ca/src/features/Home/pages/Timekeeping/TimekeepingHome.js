@@ -1891,24 +1891,59 @@ function TimekeepingHome(props) {
     [width, CrDate, usrmng, isHidden]
   )
 
-  const onAutoSalaryRow = rowIndex => {
-    const formik = formikRef.current
-    const values = formik?.values
-
-    if (!formik || !values?.list?.[rowIndex]) return
-
-    const member = values.list[rowIndex]
+  const calculateSalaryMember = member => {
     const workTimeSetting = member?.WorkTimeSetting
       ? JSON.parse(member?.WorkTimeSetting)
       : null
 
-    let newDates = (member?.Dates || []).map(date => {
-      if (!date?.WorkTrack?.CheckIn) return date
+    const getCountWork = info => {
+      const checkOutWorkToday = info?.CheckOut?.WorkToday
+      return Object.prototype.hasOwnProperty.call(
+        checkOutWorkToday || {},
+        'Value'
+      )
+        ? checkOutWorkToday.Value
+        : info?.WorkToday?.Value
+    }
+
+    const newDates = (member?.Dates || []).map(date => {
+      if (date?.isFinish || !date?.WorkTrack?.CheckIn) return date
+
+      // Các helper có thể sửa Info.CheckOut; dùng bản sao để giữ dữ liệu Formik.
+      const workDate = {
+        ...date,
+        WorkTrack: {
+          ...date.WorkTrack,
+          Info: {
+            ...date.WorkTrack.Info,
+            CheckOut: { ...date.WorkTrack.Info.CheckOut }
+          }
+        }
+      }
+
+      if (window?.top?.GlobalConfig?.Timekeeping?.Version === 1) {
+        const newInfo = WorksHelpers.getConfirmOutInDivide({
+          WorkTrack: workDate.WorkTrack,
+          WorkTimeSetting: workTimeSetting
+        })
+        return {
+          ...workDate,
+          WorkTrack: {
+            ...workDate.WorkTrack,
+            Info: {
+              ...newInfo,
+              CountWork: getCountWork(newInfo)
+            }
+          }
+        }
+      }
+
+      if (!date?.WorkTrack?.Info?.ShiftWork) return date
 
       let rowData = WorksHelpers.getConfirmOutIn({
         WorkShiftsSetting: Configs?.data?.WorkShifts,
         WorkTimeToday: date?.WorkTrack?.Info?.ShiftWork,
-        rowData: date,
+        rowData: workDate,
         workTimeSetting,
         Case: 0,
         CheckOutTimeCheckIn:
@@ -1944,40 +1979,29 @@ function TimekeepingHome(props) {
 
       return {
         ...date,
-        ...newRowData
+        ...newRowData,
+        WorkTrack: {
+          ...newRowData.WorkTrack,
+          Info: {
+            ...newRowData.WorkTrack.Info,
+            CountWork: getCountWork(newRowData.WorkTrack.Info)
+          }
+        }
       }
     })
 
-    if (window?.top?.GlobalConfig?.Timekeeping?.Version === 1) {
-      // Áp dụng riêng cho queenpearl.ezs.vn
-      newDates = (member?.Dates || []).map(date => {
-        if (!date?.WorkTrack?.CheckIn) return date
-        let newDate = { ...date }
-        let { WorkTrack } = date
+    return { ...member, Dates: newDates }
+  }
 
-        let newInfo = WorksHelpers.getConfirmOutInDivide({
-          WorkTrack,
-          WorkTimeSetting: workTimeSetting
-        })
+  const onAutoSalaryRow = rowIndex => {
+    const formik = formikRef.current
+    const values = formik?.values
 
-        newDate.WorkTrack.Info = newInfo
-        newDates.push(newDate)
-
-        return {
-          ...date,
-          WorkTrack: {
-            ...(date?.WorkTrack || {}),
-            Info: newInfo
-          }
-        }
-      })
-    }
+    if (!formik || !values?.list?.[rowIndex]) return
 
     const newList = [...values.list]
-    newList[rowIndex] = {
-      ...member,
-      Dates: newDates
-    }
+
+    newList[rowIndex] = calculateSalaryMember(values.list[rowIndex])
 
     formik.setValues({
       ...values,
@@ -2189,44 +2213,11 @@ function TimekeepingHome(props) {
     })
   }
 
-  const autoUpdate = (values, resetForm) => {
-    let { list } = values
-    let newList = list.filter(
-      x =>
-        x.Dates.filter(d => d?.WorkTrack?.CheckIn || d?.WorkTrack?.CheckOut)
-          .length > 0
-    )
-    let result = []
-    for (let member of newList) {
-      let newMember = {
-        ...member
-      }
-      if (
-        member.Dates.filter(
-          d => d?.WorkTrack?.CheckIn || d?.WorkTrack?.CheckOut
-        ).length > 0
-      ) {
-        let newDates = []
-        for (let date of member.Dates) {
-          let newDate = { ...date }
-          let { WorkTrack } = date
-
-          let newInfo = WorksHelpers.getConfirmOutInDivide({
-            WorkTrack,
-            WorkTimeSetting: member?.WorkTimeSetting
-              ? JSON.parse(member?.WorkTimeSetting)
-              : null
-          })
-
-          newDate.WorkTrack.Info = newInfo
-          newDates.push(newDate)
-        }
-        newMember.Dates = newDates
-      }
-
-      result.push(newMember)
-    }
-    resetForm({ list: result })
+  const autoUpdate = (values, setValues) => {
+    setValues({
+      ...values,
+      list: (values?.list || []).map(calculateSalaryMember)
+    })
   }
 
   const autoUpdateRatio = (values, resetForm, ratio) => {
@@ -3593,11 +3584,13 @@ function TimekeepingHome(props) {
                     )}
                     {!isHidden && (
                       <>
-                        {window.top?.GlobalConfig?.Admin?.sua_ngay_cong && (
+                        {(window.top?.GlobalConfig?.Admin?.sua_ngay_cong ||
+                          window?.top?.GlobalConfig?.Admin
+                            ?.checkout_time_checkin) && (
                           <button
                             type="button"
                             onClick={() =>
-                              autoUpdate(values, formikProps.resetForm)
+                              autoUpdate(values, formikProps.setValues)
                             }
                             className={clsx(
                               'btn btn-primary fw-500',
