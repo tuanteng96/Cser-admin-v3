@@ -94,7 +94,7 @@ function PickerClassManage({ children }) {
         setInitialValue({
           ID: data?.ID,
           CreateDate: moment(data.CreateDate, "YYYY-MM-DD HH:mm").format(
-            "YYYY-MM-DD HH:mm"
+            "YYYY-MM-DD HH:mm",
           ),
           StockID: data?.StockID,
           TimeBegin: initialValues?.DateFrom
@@ -102,10 +102,10 @@ function PickerClassManage({ children }) {
                 .set({
                   hour: moment(initialValues?.TimeFrom, "HH:mm").get("hour"),
                   minute: moment(initialValues?.TimeFrom, "HH:mm").get(
-                    "minute"
+                    "minute",
                   ),
                   second: moment(initialValues?.TimeFrom, "HH:mm").get(
-                    "second"
+                    "second",
                   ),
                 })
                 .format("YYYY-MM-DD HH:mm:ss")
@@ -136,10 +136,10 @@ function PickerClassManage({ children }) {
                 .set({
                   hour: moment(initialValues?.TimeFrom, "HH:mm").get("hour"),
                   minute: moment(initialValues?.TimeFrom, "HH:mm").get(
-                    "minute"
+                    "minute",
                   ),
                   second: moment(initialValues?.TimeFrom, "HH:mm").get(
-                    "second"
+                    "second",
                   ),
                 })
                 .format("YYYY-MM-DD HH:mm:ss")
@@ -309,7 +309,7 @@ function PickerClassManage({ children }) {
                           "px-3.5 py-2.5 text-[14px] cursor-pointer hover:bg-[#F3F6F9] hover:text-primary",
                           rowData.Status &&
                             rowData.Status === item.value &&
-                            "text-primary bg-[#F3F6F9]"
+                            "text-primary bg-[#F3F6F9]",
                         )}
                         onClick={() => {
                           onAttendance({
@@ -330,7 +330,7 @@ function PickerClassManage({ children }) {
                   disabled={
                     initialValue.Member?.Status ||
                     moment().isSameOrBefore(
-                      moment(initialValue?.TimeBegin, "YYYY-MM-DD HH:mm")
+                      moment(initialValue?.TimeBegin, "YYYY-MM-DD HH:mm"),
                     )
                   }
                   type="button"
@@ -355,7 +355,7 @@ function PickerClassManage({ children }) {
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [initialValue]
+    [initialValue],
   );
 
   const checkClassMutation = useMutation({
@@ -390,6 +390,7 @@ function PickerClassManage({ children }) {
   const addMutation = useMutation({
     mutationFn: async (body) => {
       let rs = await CalendarCrud.CalendarClassMembersAddEdit(body);
+
       await refetch();
       await queryClient.invalidateQueries({ queryKey: ["CalendarClass"] });
       return rs;
@@ -437,7 +438,7 @@ function PickerClassManage({ children }) {
         "",
         {
           timeOut: 600,
-        }
+        },
       );
     } else {
       Swal.fire({
@@ -450,18 +451,18 @@ function PickerClassManage({ children }) {
                     ${moment()
                       .set({
                         hour: moment(initialValues?.TimeFrom, "HH:mm").get(
-                          "hour"
+                          "hour",
                         ),
                         minute: moment(initialValues?.TimeFrom, "HH:mm").get(
-                          "minute"
+                          "minute",
                         ),
                         second: moment(initialValues?.TimeFrom, "HH:mm").get(
-                          "second"
+                          "second",
                         ),
                       })
                       .add(initialValues?.Class?.Minutes, "minutes")
                       .format(
-                        "HH:mm"
+                        "HH:mm",
                       )})</span> . Hành động sẽ không được hoàn tác khi thực hiện.`,
         confirmButtonText: "Xác nhận",
         cancelButtonText: "Đóng",
@@ -569,7 +570,7 @@ function PickerClassManage({ children }) {
                 !(
                   x?.Member?.ID === rowData?.Member?.ID &&
                   x?.Os?.ID === rowData?.Os?.ID
-                )
+                ),
             );
             let newValues = {
               arr: [
@@ -601,7 +602,7 @@ function PickerClassManage({ children }) {
                 onSuccess: () => {
                   resolve();
                 },
-              }
+              },
             );
           }
         });
@@ -654,7 +655,7 @@ function PickerClassManage({ children }) {
             let index = CrClass?.Member?.Lists?.findIndex(
               (x) =>
                 x.Member.ID === rowData.Member.ID &&
-                rowData?.Os?.ID === x?.Os?.ID
+                rowData?.Os?.ID === x?.Os?.ID,
             );
             if (index > -1) {
               let CrStatus = CrClass?.Member?.Lists[index].Status;
@@ -695,7 +696,7 @@ function PickerClassManage({ children }) {
                     MemberID: rowData?.Member?.ID,
                     Title: "Tích điểm khi đi tập",
                     Desc: `Đi tập lớp ${CrClass?.Class?.Title} lúc ${moment(
-                      CrClass?.TimeBegin
+                      CrClass?.TimeBegin,
                     ).format("HH:mm DD/MM/YYYY")}.`,
                     CreateDate: moment().format("YYYY-MM-DD HH:mm"),
                     Point: window?.top?.GlobalConfig?.Admin?.lop_hoc_diem,
@@ -723,7 +724,7 @@ function PickerClassManage({ children }) {
                     : null,
                   OsReset: {
                     osID: rowData?.Os?.ID,
-                    isRestore: Boolean(!Status?.value)
+                    isRestore: Boolean(!Status?.value),
                   },
                   deletePoint: deletePoints,
                 },
@@ -731,7 +732,7 @@ function PickerClassManage({ children }) {
                   onSuccess: () => {
                     resolve();
                   },
-                }
+                },
               );
             } else {
               await refetch();
@@ -869,7 +870,7 @@ function PickerClassManage({ children }) {
             "",
             {
               timeOut: 200,
-            }
+            },
           );
         },
       });
@@ -938,20 +939,158 @@ function PickerClassManage({ children }) {
               error: "Lớp không tồn tại hoặc đã bị xoá.",
             });
           } else {
-            let newValues = {
-              arr: [
-                {
-                  ...initialValue,
-                  TeacherID: CrClass?.TeacherID,
-                  Member: {
-                    ...CrClass.Member,
-                    Status: CrClass.Member?.Status ? "" : "1",
+            if (CrClass?.Member?.Status === initialValue.Member?.Status) {
+              let newValues = {
+                arr: [
+                  {
+                    ...initialValue,
+                    TeacherID: CrClass?.TeacherID,
+                    Member: {
+                      ...CrClass.Member,
+                      Status: CrClass.Member?.Status ? "" : "1",
+                    },
                   },
-                },
-              ],
-            };
-            await addMutation.mutateAsync(newValues);
-            resolve();
+                ],
+              };
+              let result = await addMutation.mutateAsync(newValues);
+
+              let resultSalary = null;
+
+              if (result?.Updated && result?.Updated.length > 0) {
+                let {
+                  TeacherID,
+                  Member,
+                  TimeBegin,
+                  StockID,
+                  ID,
+                } = result?.Updated[0];
+                if (Member?.Status === "1" && data?.Class?.SalaryJSON) {
+                  let Salary = 0;
+                  let SalaryJSON =
+                    typeof data.Class.SalaryJSON === "string"
+                      ? JSON.parse(data.Class.SalaryJSON)
+                      : data.Class.SalaryJSON;
+                  if (SalaryJSON?.Type && TeacherID) {
+                    const toAmount = (value) => {
+                      const amount = Number(value);
+                      return Number.isFinite(amount) ? Math.max(0, amount) : 0;
+                    };
+
+                    if (SalaryJSON?.Type === "LUONG_CO_DINH") {
+                      Salary = toAmount(SalaryJSON.Value);
+                    } else if (SalaryJSON?.Type === "LUONG_THEO_SO_HOC_VIEN") {
+                      Salary =
+                        toAmount(SalaryJSON.Value) *
+                        (window?.top?.GlobalConfig?.Admin
+                          ?.lop_hoc_pt_luong_hv_diem_danh
+                          ? (data?.Member?.Lists || []).filter(
+                              (item) => item.Status === "DIEM_DANH_DEN",
+                            ).length
+                          : data?.Member?.Lists?.length || 0);
+                      if (
+                        SalaryJSON.MaxValue != null &&
+                        SalaryJSON.MaxValue !== ""
+                      ) {
+                        Salary = Math.min(
+                          Salary,
+                          toAmount(SalaryJSON.MaxValue),
+                        );
+                      }
+                    } else if (SalaryJSON?.Type === "LUONG_THEO_GIO") {
+                      const timeBegin = moment(
+                        data?.TimeBegin,
+                        "YYYY-MM-DD HH:mm:ss",
+                      );
+                      const timeEnd = timeBegin
+                        .clone()
+                        .add(toAmount(data?.Class?.Minutes), "minutes");
+                      const timeRanges = Array.isArray(SalaryJSON.TimeRanges)
+                        ? SalaryJSON.TimeRanges
+                        : [];
+
+                      if (timeBegin.isValid()) {
+                        // Xét cả ngày trước để tính được khung giờ kéo dài qua nửa đêm.
+                        for (
+                          let day = timeBegin
+                            .clone()
+                            .startOf("day")
+                            .subtract(1, "day");
+                          day.isBefore(timeEnd);
+                          day.add(1, "day")
+                        ) {
+                          for (const range of timeRanges) {
+                            const from = moment(range?.From, "HH:mm", true);
+                            const to = moment(range?.To, "HH:mm", true);
+                            if (!from.isValid() || !to.isValid()) continue;
+
+                            const rangeBegin = day.clone().set({
+                              hour: from.hour(),
+                              minute: from.minute(),
+                            });
+                            const rangeEnd = day.clone().set({
+                              hour: to.hour(),
+                              minute: to.minute(),
+                            });
+                            if (rangeEnd.isSameOrBefore(rangeBegin)) {
+                              rangeEnd.add(1, "day");
+                            }
+
+                            const overlapMinutes = Math.max(
+                              0,
+                              (Math.min(timeEnd.valueOf(), rangeEnd.valueOf()) -
+                                Math.max(
+                                  timeBegin.valueOf(),
+                                  rangeBegin.valueOf(),
+                                )) /
+                                60000,
+                            );
+                            Salary +=
+                              (overlapMinutes / 60) * toAmount(range?.Value);
+                          }
+                        }
+                      }
+                      Salary = Math.round(Salary);
+                    }
+
+                    resultSalary = await CalendarCrud.salaryClassAddEdit({
+                      lst: [
+                        {
+                          ID: 0,
+                          Value: Salary,
+                          UserID: TeacherID,
+                          CreateDate: moment().format("YYYY-MM-DD HH:mm:ss"),
+                          ClassID: ID,
+                          MethodTitle: `${data?.Class?.Title} (${moment(
+                            TimeBegin,
+                          ).format("HH:mm")})`,
+                          StockID: StockID,
+                          Type: "service",
+                          UserFullName: data?.Teacher?.FullName || "",
+                        },
+                      ],
+                    });
+                  }
+                } else {
+                  resultSalary = await CalendarCrud.salaryDeleteByClassID({
+                    ClassID: ID,
+                    UserID: TeacherID,
+                  });
+                }
+              }
+
+              resolve({ resultSalary, result });
+            } else {
+              await refetch();
+              await queryClient.invalidateQueries({
+                queryKey: ["CalendarClass"],
+              });
+              resolve({
+                status: 401,
+                error: CrClass?.Member?.Status
+                  ? "Lớp đã được hoàn thành."
+                  : "Lớp đã huỷ hoàn thành.",
+              });
+            }
           }
         });
       },
@@ -965,6 +1104,10 @@ function PickerClassManage({ children }) {
           if (result?.value?.error === "Lớp không tồn tại hoặc đã bị xoá.") {
             onHide();
           }
+        } else if (result?.value?.status === 401) {
+          window?.top?.toastr?.warning(result?.value?.error, "", {
+            timeOut: 600,
+          });
         } else {
           window?.top?.toastr?.success("Cập nhật thành công.", "", {
             timeOut: 600,
@@ -1004,13 +1147,13 @@ function PickerClassManage({ children }) {
                     {moment()
                       .set({
                         hour: moment(initialValues?.TimeFrom, "HH:mm").get(
-                          "hour"
+                          "hour",
                         ),
                         minute: moment(initialValues?.TimeFrom, "HH:mm").get(
-                          "minute"
+                          "minute",
                         ),
                         second: moment(initialValues?.TimeFrom, "HH:mm").get(
-                          "second"
+                          "second",
                         ),
                       })
                       .add(initialValues?.Class?.Minutes, "minutes")
@@ -1071,12 +1214,12 @@ function PickerClassManage({ children }) {
                                           (a, b) =>
                                             moment(
                                               b.CreateDate,
-                                              "YYYY-MM-DD HH:mm"
+                                              "YYYY-MM-DD HH:mm",
                                             ).valueOf() -
                                             moment(
                                               a.CreateDate,
-                                              "YYYY-MM-DD HH:mm"
-                                            ).valueOf()
+                                              "YYYY-MM-DD HH:mm",
+                                            ).valueOf(),
                                         ).map((x, i) => (
                                           <div
                                             className="border-b border-dashed last:border-0 text-[13px] px-4 py-2.5"
@@ -1087,7 +1230,7 @@ function PickerClassManage({ children }) {
                                               <span className="pl-1">
                                                 {moment(
                                                   x.CreateDate,
-                                                  "YYYY-MM-DD HH:mm"
+                                                  "YYYY-MM-DD HH:mm",
                                                 ).format("DD-MM-YYYY HH:mm")}
                                               </span>
                                             </div>
@@ -1231,7 +1374,7 @@ function PickerClassManage({ children }) {
                       <Popover className="py-2" id="popover-basic">
                         <div
                           className={clsx(
-                            "px-3.5 py-2 text-[14px] cursor-pointer hover:bg-[#F3F6F9] hover:text-primary"
+                            "px-3.5 py-2 text-[14px] cursor-pointer hover:bg-[#F3F6F9] hover:text-primary",
                           )}
                           onClick={() => {
                             document.body.click();
@@ -1240,7 +1383,7 @@ function PickerClassManage({ children }) {
                               (initialValue?.Member?.Lists?.length === 0 ||
                                 (initialValue?.Member?.Lists &&
                                   initialValue?.Member?.Lists.some(
-                                    (x) => !x.Status
+                                    (x) => !x.Status,
                                   )))
                             ) {
                               window?.top?.toastr?.error(
@@ -1248,7 +1391,7 @@ function PickerClassManage({ children }) {
                                 "",
                                 {
                                   timeOut: 600,
-                                }
+                                },
                               );
                               return;
                             }
@@ -1261,7 +1404,7 @@ function PickerClassManage({ children }) {
                                 "",
                                 {
                                   timeOut: 600,
-                                }
+                                },
                               );
                             } else {
                               onUpdateStatus();
@@ -1276,7 +1419,7 @@ function PickerClassManage({ children }) {
                         {!initialValue.Member?.Status && (
                           <div
                             className={clsx(
-                              "px-3.5 py-2 text-[14px] cursor-pointer hover:bg-[#F3F6F9] hover:text-danger text-danger"
+                              "px-3.5 py-2 text-[14px] cursor-pointer hover:bg-[#F3F6F9] hover:text-danger text-danger",
                             )}
                             onClick={() => {
                               onCancelClass();
@@ -1373,7 +1516,7 @@ function PickerClassManage({ children }) {
               )}
             </div>
           </div>,
-          document.body
+          document.body,
         )}
     </>
   );

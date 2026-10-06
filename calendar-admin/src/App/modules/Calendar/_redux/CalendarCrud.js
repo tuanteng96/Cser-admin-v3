@@ -338,6 +338,12 @@ const getTimeNow = () => axiosClient.get(`/api/v3/servertime@now`);
 const getRoster = (body) =>
   axiosClient.post(`/api/v4/roster@get`, JSON.stringify(body));
 
+const salaryClassAddEdit = (body) =>
+  axiosClient.post(`/api/v3/Salary27@Edits`, JSON.stringify(body));
+
+const salaryDeleteByClassID = (body) =>
+  axiosClient.post(`/api/v3/Salary27@DeleteByClassID`, JSON.stringify(body));
+
 const CalendarCrud = {
   getMembers,
   getStaffs,
@@ -401,5 +407,7 @@ const CalendarCrud = {
   getRootForBook,
   getCardServicesRootID,
   getRoster,
+  salaryClassAddEdit,
+  salaryDeleteByClassID,
 };
 export default CalendarCrud;
