@@ -74,7 +74,7 @@ function AuthInit(props) {
               Title: 'Cser Hà Nội'
             },
             {
-              ID: 12677,
+              ID: 11374,
               Title: 'Cser Hồ Chí Minh'
             },
             {
@@ -96,7 +96,7 @@ function AuthInit(props) {
               Title: 'Cser Hà Nội'
             },
             {
-              ID: 12677,
+              ID: 11374,
               Title: 'Cser Hồ Chí Minh'
             },
             {
@@ -118,7 +118,7 @@ function AuthInit(props) {
               hasRight: true,
               stocks: [
                 { ID: 12676, Title: 'Cser Hà Nội' },
-                { ID: 12677, Title: 'Cser Hồ Chí Minh' },
+                { ID: 11374, Title: 'Cser Hồ Chí Minh' },
                 { ID: 11340, Title: 'Cser Đà nẵng' }
               ],
               IsAllStock: true
@@ -172,7 +172,7 @@ function AuthInit(props) {
                             Title: 'Cser Hà Nội'
                           },
                           {
-                            ID: 12677,
+                            ID: 11374,
                             Title: 'Cser Hồ Chí Minh'
                           },
                           {

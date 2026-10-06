@@ -1976,7 +1976,7 @@ function TimekeepingHome(props) {
               : newRowData?.WorkTrack?.Info?.CheckOut?.TimekeepingTypeValue
         }
       }
-
+      
       return {
         ...date,
         ...newRowData,
