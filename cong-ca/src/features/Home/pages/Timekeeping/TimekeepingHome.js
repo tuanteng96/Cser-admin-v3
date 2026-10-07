@@ -3488,6 +3488,9 @@ function TimekeepingHome(props) {
                       <AutoResizer>
                         {({ width, height }) => (
                           <Table
+                            key={JSON.stringify(
+                              values?.list?.map(item => item.UserID) || []
+                            )}
                             className="BaseTable--has-hover"
                             fixed
                             rowKey="UserID"
