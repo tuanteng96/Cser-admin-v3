@@ -247,7 +247,7 @@ function AuthInit({ isConfig, children }) {
             SL_khach: true,
           },
           Admin: {
-            isMultipleMembersBook: true,
+            isMultipleMembersBook: false,
             showEndBookCalendar: true,
             BookAddMore: true,
             Feedbackpro: true,
@@ -263,7 +263,7 @@ function AuthInit({ isConfig, children }) {
             kpiCancelFinish: "Khách không đến",
             kpiSuccess: "Đặt lịch thành công",
             isRooms: true,
-            isRooms_nang_cao: true,
+            isRooms_nang_cao: false,
             isAdminBooks: false,
             SettingBookOnline: true,
             SettingBookOnlineMinutes: 0,

@@ -1422,8 +1422,9 @@ function CalendarPage(props) {
                 ? JSON.parse(newItem.TreatmentJson)
                 : {};
 
-              const rootTitles =
-                values.RootIdS?.map((item) => item.label).join(",") || "";
+              const rootTitles = values?.RootIdS
+                ? values?.RootIdS?.map((item) => item.label).join(",")
+                : "";
 
               const formattedItem = {
                 ...newItem,
@@ -1496,10 +1497,15 @@ function CalendarPage(props) {
         }));
       }
     } catch (error) {
-      toast.error(`Lưu lịch không thành công! (${JSON.stringify(error)})`, {
-        position: toast.POSITION.TOP_RIGHT,
-        autoClose: 3500,
-      });
+      console.error("Lưu lịch thất bại:", error);
+
+      toast.error(
+        `Lưu lịch không thành công! (${error?.message || String(error)})`,
+        {
+          position: toast.POSITION.TOP_RIGHT,
+          autoClose: 3500,
+        },
+      );
       setBtnLoading((prevState) => ({
         ...prevState,
         isBtnBooking: false,

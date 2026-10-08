@@ -78,7 +78,7 @@ function AuthInit(props) {
               Title: 'Cser Hồ Chí Minh'
             },
             {
-              ID: 11340,
+              ID: 12739,
               Title: '11622.Cser Đà Nẵng'
             },
             {
@@ -100,7 +100,7 @@ function AuthInit(props) {
               Title: 'Cser Hồ Chí Minh'
             },
             {
-              ID: 11340,
+              ID: 12739,
               Title: '11622.Cser Đà Nẵng'
             },
             {
@@ -112,14 +112,14 @@ function AuthInit(props) {
               Title: 'Cơ sở B'
             }
           ],
-          CrStockID: 11340, //8975
+          CrStockID: 12739, //8975
           rightsSum: {
             cong_ca: {
               hasRight: true,
               stocks: [
                 { ID: 12676, Title: 'Cser Hà Nội' },
                 { ID: 11374, Title: 'Cser Hồ Chí Minh' },
-                { ID: 11340, Title: 'Cser Đà nẵng' }
+                { ID: 12739, Title: 'Cser Đà nẵng' }
               ],
               IsAllStock: true
             }
@@ -143,7 +143,7 @@ function AuthInit(props) {
                         text: 'Quản lý nhân viên',
                         stocksList: [
                           {
-                            ID: 12676,
+                            ID: 12739,
                             Title: 'Cser Hà Nội'
                           }
                         ]
@@ -168,7 +168,7 @@ function AuthInit(props) {
                         text: 'Công ca',
                         stocksList: [
                           {
-                            ID: 12676,
+                            ID: 12739,
                             Title: 'Cser Hà Nội'
                           },
                           {
@@ -176,7 +176,7 @@ function AuthInit(props) {
                             Title: 'Cser Hồ Chí Minh'
                           },
                           {
-                            ID: 11340,
+                            ID: 12739,
                             Title: 'Cser Đà nẵng'
                           }
                         ]
@@ -189,7 +189,7 @@ function AuthInit(props) {
           }
         }
         window.token =
-          'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxMDgwOCIsIlRva2VuSWQiOiIxMTI2MjAzMzYwNTAwMjQxIiwibmJmIjoxNzkxMDQ1NzEyLCJleHAiOjE4Nzc0NDU3MTIsImlhdCI6MTc5MTA0NTcxMn0.6QW7AYyxLhRHhmFc8oyqixsEIxUhJn8ECUG5kOQwuaM'
+          'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjEyMjU4MDk0NzU4MDA4ODkiLCJuYmYiOjE3OTAyNjMxODUsImV4cCI6MTg3NjY2MzE4NSwiaWF0IjoxNzkwMjYzMTg1fQ.XBXHobyZVmdI_a2MhA-e9mAkapdjxkXeyGZ4PF14YcA'
         window.GlobalConfig = {
           Admin: {
             Nola_chinhsachluongchitiet: true,
