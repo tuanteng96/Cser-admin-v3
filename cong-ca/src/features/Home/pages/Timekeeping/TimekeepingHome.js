@@ -2225,8 +2225,13 @@ function TimekeepingHome(props) {
     let { list } = values
     let newList = list.filter(
       x =>
-        x.Dates.filter(d => d?.WorkTrack?.CheckIn || d?.WorkTrack?.CheckOut)
-          .length > 0
+        x.Dates.filter(
+          d =>
+            (d?.WorkTrack?.CheckIn &&
+              moment(d.WorkTrack.CheckIn).format('HH:mm') !== '00:00') ||
+            (d?.WorkTrack?.CheckOut &&
+              moment(d.WorkTrack.CheckOut).format('HH:mm') !== '00:00')
+        ).length > 0
     )
     let result = []
     for (let member of newList) {
