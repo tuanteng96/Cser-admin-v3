@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import axiosClient from "./axios/axiosClient";
 import { getMember } from "./helpers/GlobalHelpers";
 import ItemCard from "./ItemCard";
@@ -62,6 +62,26 @@ if (!process.env.NODE_ENV || process.env.NODE_ENV === "development") {
 }
 
 function App() {
+  const [targetCardId, setTargetCardId] = useState(null);
+
+  useEffect(() => {
+    const parentWindow = window.top;
+    const readHash = () => {
+      const match = parentWindow.location.hash.match(
+        /(?:^#|:)event:moneycards:(\d+)(?=:|$)/,
+      );
+      setTargetCardId(match ? Number(match[1]) : null);
+    };
+
+    try {
+      readHash();
+      parentWindow.addEventListener("hashchange", readHash);
+      return () => parentWindow.removeEventListener("hashchange", readHash);
+    } catch {
+      // The parent URL is only accessible when the iframe is on the same origin.
+    }
+  }, []);
+
   const { Member } = getMember();
   const MoneyCards = useQuery({
     queryKey: ["MoneyCards", Member?.ID],
@@ -72,6 +92,22 @@ function App() {
       return data?.data || [];
     },
   });
+
+  useEffect(() => {
+    if (!MoneyCards.isSuccess || targetCardId === null) return;
+
+    try {
+      const parentWindow = window.top;
+      const url = new URL(parentWindow.location.href);
+      const hash = url.hash.replace(/:event:moneycards:\d+(?=:|$).*$/, "");
+      if (hash === url.hash) return;
+
+      url.hash = hash;
+      parentWindow.history.replaceState(parentWindow.history.state, "", url.href);
+    } catch {
+      // The parent URL is only accessible when the iframe is on the same origin.
+    }
+  }, [MoneyCards.isSuccess, targetCardId]);
 
   return (
     <div className="iframe-cardmoney h-100">
@@ -120,6 +156,7 @@ function App() {
                       {MoneyCards?.data.map((item, index) => (
                         <ItemCard
                           item={item}
+                          targetCardId={targetCardId}
                           key={index}
                           index={index}
                           onRefetch={MoneyCards.refetch}
@@ -133,6 +170,7 @@ function App() {
                 {MoneyCards?.data.map((item, index) => (
                   <ItemCard
                     item={item}
+                    targetCardId={targetCardId}
                     key={index}
                     index={index}
                     onRefetch={MoneyCards.refetch}

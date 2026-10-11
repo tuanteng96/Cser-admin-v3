@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import axiosClient from "./axios/axiosClient";
 import moment from "moment";
 import "moment/locale/vi";
@@ -446,9 +446,22 @@ const PickerModal = ({ children, item, CHINH_SUA_NGAY, adminTools }) => {
   );
 };
 
-export default function ItemCard({ item, onRefetch, index }) {
+export default function ItemCard({ item, onRefetch, index, targetCardId }) {
   const [isOpen, setIsOpen] = useState(false);
+  const cardRef = useRef(null);
   const { width } = useWindowSize();
+  const isMobile = width < 768;
+
+  useEffect(() => {
+    if (targetCardId === null || Number(item.id) !== targetCardId) return;
+    if (!cardRef.current?.getClientRects().length) return;
+
+    setIsOpen(true);
+    const frame = window.requestAnimationFrame(() => {
+      cardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [item.id, targetCardId, isMobile]);
 
   const { adminTools_byStock } = useRoles(["adminTools_byStock"]);
 
@@ -507,7 +520,7 @@ export default function ItemCard({ item, onRefetch, index }) {
 
   if (width < 768) {
     return (
-      <div className="border mb-3 last:!mb-0 !rounded text-xs">
+      <div ref={cardRef} className="border mb-3 last:!mb-0 !rounded text-xs">
         <div className="p-3 border-b bg-light">
           <div>
             <span className="font-medium md:text-sm bg-success-light !text-success text-mini py-px px-1.5 !rounded font-medium inline-block mr-1.5">
@@ -753,7 +766,7 @@ export default function ItemCard({ item, onRefetch, index }) {
 
   return (
     <>
-      <tr className="border-b">
+      <tr ref={cardRef} className="border-b">
         <td className="px-4 py-3 border" data-title="Tên thẻ tiền">
           <div className="flex flex-wrap items-center">
             <span className="font-medium text-xs bg-success-light !text-success text-mini py-px px-1.5 !rounded font-medium inline-block mr-1.5">
