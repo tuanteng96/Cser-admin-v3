@@ -109,6 +109,10 @@ function App() {
     }
   }, [MoneyCards.isSuccess, targetCardId]);
 
+  const visibleCards = (MoneyCards.data || []).filter(
+    (item) => targetCardId === null || Number(item.id) === targetCardId,
+  );
+
   return (
     <div className="iframe-cardmoney h-100">
       {MoneyCards.isLoading && (
@@ -118,7 +122,7 @@ function App() {
       )}
       {!MoneyCards.isLoading && (
         <>
-          {MoneyCards?.data && MoneyCards.data.length > 0 ? (
+          {visibleCards.length > 0 ? (
             <>
               <div className="p-3 hidden md:block">
                 <div className="relative overflow-x-auto">
@@ -153,11 +157,11 @@ function App() {
                       </tr>
                     </thead>
                     <tbody>
-                      {MoneyCards?.data.map((item, index) => (
+                      {visibleCards.map((item, index) => (
                         <ItemCard
                           item={item}
                           targetCardId={targetCardId}
-                          key={index}
+                          key={item.id}
                           index={index}
                           onRefetch={MoneyCards.refetch}
                         />
@@ -167,11 +171,11 @@ function App() {
                 </div>
               </div>
               <div className="md:hidden p-3">
-                {MoneyCards?.data.map((item, index) => (
+                {visibleCards.map((item, index) => (
                   <ItemCard
                     item={item}
                     targetCardId={targetCardId}
-                    key={index}
+                    key={item.id}
                     index={index}
                     onRefetch={MoneyCards.refetch}
                   />
@@ -181,6 +185,28 @@ function App() {
           ) : (
             <div className="p-15px m-h-100 d-flex align-items-center justify-content-center text-sm">
               Chưa có thẻ tiền
+            </div>
+          )}
+          {targetCardId !== null && MoneyCards.data?.length > 1 && (
+            <div className="px-3 pb-3 text-center">
+              <button
+                type="button"
+                className="btn btn-primary text-[14px] inline-flex items-center gap-2"
+                onClick={() => setTargetCardId(null)}
+              >
+                Xem thêm
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </button>
             </div>
           )}
         </>

@@ -1,5 +1,5 @@
 import React from "react";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "react-query";
 import App from "./App";
 import axiosClient from "./axios/axiosClient";
@@ -59,6 +59,7 @@ test.each([390, 1024])("opens and scrolls to the linked card after loading at wi
   }));
   expect(axiosClient.get).toHaveBeenCalledWith("/api/v3/moneycard?cmd=detail&id_the_tien=83618");
   expect(window.location.hash).toBe("#mp:45698");
+  expect(screen.queryByRole("button", { name: "Xem thêm" })).not.toBeInTheDocument();
 });
 
 test.each([{ cards: [] }, { cards: [card] }])("cleans the parent URL only after data loads, including a missing card (%j)", async ({ cards }) => {
@@ -77,6 +78,8 @@ test.each([{ cards: [] }, { cards: [card] }])("cleans the parent URL only after 
   expect(window.location.pathname + window.location.search).toBe(path);
   expect(window.history.state).toEqual({ keep: true });
   expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+  expect(screen.queryByText(card.ten)).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Xem thêm" })).not.toBeInTheDocument();
 });
 
 test("ignores other events and card IDs, then handles a parent hash change", async () => {
@@ -84,6 +87,7 @@ test("ignores other events and card IDs, then handles a parent hash change", asy
   window.history.replaceState(null, "", "/#mp:45698:event:orders:83618");
   renderApp();
   await screen.findAllByText(card.ten);
+  expect(screen.queryByRole("button", { name: "Xem thêm" })).not.toBeInTheDocument();
   expect(screen.queryByText("Giá trị thẻ tiền")).not.toBeInTheDocument();
   act(() => {
     window.history.replaceState(null, "", "/#mp:45698:event:moneycards:123");
@@ -95,4 +99,26 @@ test("ignores other events and card IDs, then handles a parent hash change", asy
     window.dispatchEvent(new HashChangeEvent("hashchange"));
   });
   await waitFor(() => expect(screen.getAllByText("Giá trị thẻ tiền")).toHaveLength(1));
+});
+
+test.each([390, 1024])("filters the linked card and restores all cards at width %s", async (width) => {
+  window.innerWidth = width;
+  const otherCard = { ...card, id: 123, ten: "Thẻ tiền khác" };
+  axiosClient.get.mockResolvedValueOnce({ data: { data: [otherCard, { ...card, id: String(card.id) }] } });
+  window.history.replaceState(null, "", "/#mp:45698:event:moneycards:83618");
+  renderApp();
+
+  await screen.findAllByText(card.ten);
+  expect(screen.queryByText(otherCard.ten)).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Xem thêm" }));
+  expect(screen.getAllByText(otherCard.ten)).toHaveLength(2);
+  expect(screen.getAllByText(card.ten)).toHaveLength(2);
+  expect(screen.queryByRole("button", { name: "Xem thêm" })).not.toBeInTheDocument();
+
+  act(() => {
+    window.history.replaceState(null, "", "/#mp:45698:event:moneycards:123");
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+  expect(screen.queryByText(card.ten)).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Xem thêm" })).toBeInTheDocument();
 });
