@@ -220,15 +220,21 @@ const RenderFooter = forwardRef(({ data, SalaryConfigMons, refetch }, ref) => {
     if (!data || data.length === 0) return 0
     let newData = data.filter(
       x =>
-        x?.WorkTrack?.Info?.WorkToday?.hiddenTime &&
+        (x?.WorkTrack?.Info?.WorkToday?.hiddenTime ||
+          x?.WorkTrack?.Info?.WorkToday?.Type === 'CTV') &&
         x?.WorkTrack?.CheckIn &&
         x?.WorkTrack?.CheckOut
     )
     let total = 0
     for (let i of newData) {
-      total +=
-        i?.WorkTrack?.Info?.WorkToday?.SalaryHours *
-        i?.WorkTrack?.Info?.WorkToday?.TotalTime
+      const duration = moment(i.WorkTrack.CheckOut).diff(
+        moment(i.WorkTrack.CheckIn),
+        'minutes'
+      )
+      total += PriceHelper.roundNumber(
+        (i?.WorkTrack?.Info?.WorkToday?.SalaryHours || 0) *
+          (Math.max(0, duration) / 60)
+      )
     }
     return total
   }
@@ -617,10 +623,7 @@ function TimekeepingMember(props) {
   const getCountWorkTime = ({ CheckIn, CheckOut }) => {
     if (!CheckIn || !CheckOut) return 0
 
-    let duration = moment(moment(CheckOut).format('HH:mm:ss'), 'HH:mm:ss').diff(
-      moment(moment(CheckIn).format('HH:mm:ss'), 'HH:mm:ss'),
-      'minute'
-    )
+    let duration = moment(CheckOut).diff(moment(CheckIn), 'minutes')
     if (duration < 0) return 0
     return duration
   }

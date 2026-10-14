@@ -478,7 +478,7 @@ const WorksHelpers = {
       }
     }
 
-    if (ShiftWork?.hiddenTime) {
+    if (ShiftWork?.hiddenTime || ShiftWork?.Type === 'CTV') {
       if (!CheckIn || !CheckOut) {
         // window.top.toastr.error(
         //   'Vui lòng nhập giờ vào và giờ ra của nhân viên.',
@@ -491,10 +491,7 @@ const WorksHelpers = {
         return rowValues
       }
 
-      const duration = WorksHelpers.diffTimeIgnoreDate(
-        moment(CheckIn, 'YYYY-MM-DD HH:mm').format('HH:mm'),
-        moment(CheckOut, 'YYYY-MM-DD HH:mm').format('HH:mm')
-      )
+      const duration = moment(CheckOut).diff(moment(CheckIn), 'minutes')
 
       rowValues.WorkTrack.Info.CountWork = 0
 
@@ -503,10 +500,16 @@ const WorksHelpers = {
         label: 'Về muộn'
       }
 
+      let TimekeepingTypeValue = PriceHelper.roundNumber(
+        (workTimeSetting?.SalaryHours || 0) * (Math.max(0, duration) / 60)
+      )
+
+      if (window.top?.GlobalConfig?.Admin?.Nola_chinhsachluongchitiet) {
+        TimekeepingTypeValue = (TimekeepingTypeValue / 1.5) * 2
+      }
+
       rowValues.WorkTrack.Info.CheckOut.TimekeepingTypeValue =
-        PriceHelper.roundNumber(
-          (workTimeSetting?.SalaryHours || 0) * Math.abs(duration / 60)
-        )
+        TimekeepingTypeValue
 
       rowValues.WorkTrack.Info.CheckOut.Type = {
         label: 'Việc công ty',
@@ -814,7 +817,7 @@ const WorksHelpers = {
       }
     }
 
-    if (ShiftWork?.hiddenTime) {
+    if (ShiftWork?.hiddenTime || ShiftWork?.Type === 'CTV') {
       if (!CheckIn || !CheckOut) {
         // window.top.toastr.error(
         //   'Vui lòng nhập giờ vào và giờ ra của nhân viên.',
@@ -826,10 +829,7 @@ const WorksHelpers = {
         return rowValues
       }
 
-      const duration = WorksHelpers.diffTimeIgnoreDate(
-        moment(CheckIn, 'YYYY-MM-DD HH:mm').format('HH:mm'),
-        moment(CheckOut, 'YYYY-MM-DD HH:mm').format('HH:mm')
-      )
+      const duration = moment(CheckOut).diff(moment(CheckIn), 'minutes')
 
       rowValues.WorkTrack.Info.CountWork = 0
 
@@ -840,7 +840,7 @@ const WorksHelpers = {
       }
       rowValues.WorkTrack.Info.CheckOut.TimekeepingTypeValue =
         PriceHelper.roundNumber(
-          (workTimeSetting?.SalaryHours || 0) * Math.abs(duration / 60)
+          (workTimeSetting?.SalaryHours || 0) * (Math.max(0, duration) / 60)
         )
       rowValues.WorkTrack.Info.CheckOut['Type'] = {
         label: 'Việc công ty',
