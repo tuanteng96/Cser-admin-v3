@@ -666,6 +666,7 @@ function PickerRatingServiceAddEdit({ children, rowData, isRating = true, isRigh
                                     }}
                                   >
                                     <img
+                                      alt={`Ảnh đánh giá ${index + 1}`}
                                       src={toUrlServer(
                                         "/upload/image/" + images
                                       )}

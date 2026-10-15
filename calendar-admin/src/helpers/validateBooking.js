@@ -870,6 +870,7 @@ export async function validateBooking(params) {
       bookingResponse,
       rootsMinutesResponse,
       configs,
+      holidaysOff,
     ] = await Promise.all([
       CalendarCrud.getRoster({
         pi: 1,
@@ -899,6 +900,18 @@ export async function validateBooking(params) {
       CalendarCrud.getRootsMinutes(),
 
       CalendarCrud.getConfigName("room_nang_Cao"),
+      CalendarCrud.getHolidaysOff({
+        body: {
+          filter: {
+            From: moment(BookDate).format("YYYY-MM-DD"),
+            Status: "",
+            StockID: StockID,
+            To: moment(BookDate).format("YYYY-MM-DD"),
+            UserIDs: "",
+          },
+        },
+        StockID,
+      }),
     ]);
 
     const rosters = rosterResponse?.items || [];
@@ -906,6 +919,8 @@ export async function validateBooking(params) {
     const books = bookingResponse?.books || [];
 
     const osList = bookingResponse?.osList || [];
+
+    const usersOff = holidaysOff?.list || [];
 
     let bedTypesStocks = [];
 
@@ -1037,6 +1052,17 @@ export async function validateBooking(params) {
               return moment(BookDate).isBetween(from, to, undefined, "[]");
             }),
         ),
+      );
+    }
+
+    if (usersOff && usersOff.length > 0) {
+      UsersOnline = UsersOnline.filter(
+        (user) =>
+          !usersOff.some(
+            (off) =>
+              Number(off.UserID) === Number(user.UserID) &&
+              bookingTime.isBetween(off.From, off.To, undefined, "[)"),
+          ),
       );
     }
 

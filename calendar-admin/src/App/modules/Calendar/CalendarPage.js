@@ -43,7 +43,6 @@ import {
 } from "./components";
 import { useRoles } from "../../../hooks/useRoles";
 import { setCrStockID } from "../Auth/_redux/authSlice";
-import axios from "axios";
 import ArrayHelpers from "../../../helpers/ArrayHelpers";
 import { isEqual, omit } from "lodash";
 import ModalRoomAdv from "../../../components/ModalRoom/ModalRoomAdv";
@@ -78,67 +77,6 @@ window.CalendarDebugPath =
     window.location.origin !== "http://localhost:3001" &&
     window.location.origin) ||
     "https://cserbeauty.com") + "/api/v3/UrlAction@invoke";
-
-function serializeError(err) {
-  if (!err) return {};
-
-  // Xử lý stack: loại bỏ các dòng chứa file name dạng *.js, *.ts, *.jsx, *.tsx
-  let cleanedStack = "";
-  if (err.stack) {
-    cleanedStack = err.stack
-      .split("\n")
-      .filter((line) => !/\.(js|ts|jsx|tsx):\d+:\d+/.test(line)) // bỏ dòng chứa filename
-      .join("\n");
-  }
-
-  return {
-    message: err.message,
-    stack: cleanedStack || undefined,
-    name: err.name,
-    ...err,
-  };
-}
-
-const saveLogBuckets = async ({ data, message }) => {
-  let newData = { ...data };
-  if (newData?.data?.data?.items) {
-    if (newData?.data?.data?.items && newData?.data?.data?.items.length > 0) {
-      newData.BookID = newData?.data?.data?.items[0]?.ID;
-    }
-    delete newData?.data?.data?.items;
-  }
-  if (newData?.data?.data?.infos) delete newData?.data?.data?.infos;
-
-  axios.post(
-    ((window.location.origin &&
-      window.location.origin !== "http://localhost:3001" &&
-      window.location.origin) ||
-      "https://cserbeauty.com") + "/api/v3/UrlAction@invoke",
-    JSON.stringify({
-      url: "https://webhook.logbucket.net/v1",
-      headers: {
-        "Content-Type": "application/json",
-        "X-API-Key": "a237265bd51011f08fdebc2411f7dddf",
-      },
-      param: {},
-      method: "POST",
-      include: "ENV",
-      body: {
-        level: 0,
-        message,
-        data: newData,
-        timestamp: Date.now(),
-      },
-      //resultType: "json",
-    }),
-    {
-      headers: {
-        Authorization: `Bearer ${window?.top?.token ||
-          "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMjQ2MTAxMDE5MDAwMDEiLCJuYmYiOjE3NjQ5MjI4MTUsImV4cCI6MTg1MTMyMjgxNSwiaWF0IjoxNzY0OTIyODE1fQ.M6IS2MiNhBHU9dkHsIz4jtrLSxTXtVbmTp7b3CdZ-J4"}`,
-      },
-    },
-  );
-};
 
 const formatTimeOpenClose = ({ Text, InitialTime, Date }) => {
   let Times = {
@@ -864,7 +802,7 @@ function CalendarPage(props) {
       isBtnBooking: true,
     }));
     if (isRooms_nang_cao && !v?.ID) {
-      const { valid, message, errors, result } = await validateBooking({
+      const { valid, message } = await validateBooking({
         Booking: v,
       });
 
@@ -2884,15 +2822,15 @@ function CalendarPage(props) {
                     xmlns="http://www.w3.org/2000/svg"
                     viewBox="0 0 20 20"
                     fill="currentColor"
-                    class={clsx(
+                    className={clsx(
                       "w-5 h-5",
                       ListCalendars?.isFetching && "animate-spin",
                     )}
                   >
                     <path
-                      fill-rule="evenodd"
+                      fillRule="evenodd"
                       d="M15.312 11.424a5.5 5.5 0 0 1-9.201 2.466l-.312-.311h2.433a.75.75 0 0 0 0-1.5H3.989a.75.75 0 0 0-.75.75v4.242a.75.75 0 0 0 1.5 0v-2.43l.31.31a7 7 0 0 0 11.712-3.138.75.75 0 0 0-1.449-.39Zm1.23-3.723a.75.75 0 0 0 .219-.53V2.929a.75.75 0 0 0-1.5 0V5.36l-.31-.31A7 7 0 0 0 3.239 8.188a.75.75 0 1 0 1.448.389A5.5 5.5 0 0 1 13.89 6.11l.311.31h-2.432a.75.75 0 0 0 0 1.5h4.243a.75.75 0 0 0 .53-.219Z"
-                      clip-rule="evenodd"
+                      clipRule="evenodd"
                     />
                   </svg>
                 </button>

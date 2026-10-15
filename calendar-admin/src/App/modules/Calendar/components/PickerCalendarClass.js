@@ -539,7 +539,7 @@ const PickerCalendarClass = forwardRef(
       }, 200);
 
       return () => clearTimeout(timer);
-    }, [visible, data?.Resources]);
+    }, [visible, data?.Resources, filters.CrDate]);
 
     useEffect(() => {
       if (!visible || !filters.CrDate) return;

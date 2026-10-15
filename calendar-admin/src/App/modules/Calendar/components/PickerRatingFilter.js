@@ -6,10 +6,6 @@ import SelectStocks from "../../../../components/Select/SelectStocks/SelectStock
 import DatePicker from "react-datepicker";
 import vi from "date-fns/locale/vi";
 import Select from "react-select";
-import { useRoles } from "../../../../hooks/useRoles";
-import SelectOsClass from "../../../../components/Select/SelectOsClass/SelectOsClass";
-import clsx from "clsx";
-import SelectStaffs from "../../../../components/Select/SelectStaffs/SelectStaffs";
 import { useSelector } from "react-redux";
 import SelectRootService from "../../../../components/Select/SelectRootService/SelectRootService";
 
@@ -43,19 +39,7 @@ var FeedBackStatus = [
   },
 ];
 
-let Status = [
-  { label: "Đã hoàn thành", value: "1" },
-  { label: "Chưa hoàn thành", value: "0" },
-];
-
-let WorkingTime = [
-  { label: "Trong giờ", value: "1" },
-  { label: "Ngoài giờ", value: "0" },
-];
-
 function PickerRatingFilter({ children, filters, onChange }) {
-  const { adminTools_byStock } = useRoles(["adminTools_byStock"]);
-
   const { Stocks } = useSelector(({ Auth }) => ({
     Stocks: Auth?.Stocks
       ? [

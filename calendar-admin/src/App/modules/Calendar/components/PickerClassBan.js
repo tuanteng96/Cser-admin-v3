@@ -1,19 +1,17 @@
-import { Formik, Form, Field, FieldArray } from "formik";
-import React, { useEffect, useState } from "react";
+import { Formik, Form, FieldArray } from "formik";
+import React, { useState } from "react";
 import { Modal } from "react-bootstrap";
 import { createPortal } from "react-dom";
 import { useSelector } from "react-redux";
 import clsx from "clsx";
 import * as Yup from "yup";
-import { useMutation, useQuery, useQueryClient } from "react-query";
+import { useMutation, useQuery } from "react-query";
 import CalendarCrud from "../_redux/CalendarCrud";
 import {
   X,
   Trash2,
   Plus,
-  ChevronDown,
   Calendar,
-  Clock,
   BookOpen,
 } from "lucide-react";
 
@@ -25,8 +23,6 @@ import moment from "moment";
 const AddEditSchema = Yup.object().shape({});
 
 function PickerClassBan({ children, rowData }) {
-  const queryClient = useQueryClient();
-
   const { AuthCrStockID } = useSelector(({ Auth }) => ({
     AuthCrStockID: Auth.CrStockID,
   }));
@@ -214,8 +210,6 @@ function PickerClassBan({ children, rowData }) {
                   errors,
                   touched,
                   values,
-                  handleChange,
-                  handleBlur,
                   setFieldValue,
                 } = formikProps;
 

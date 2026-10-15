@@ -52,7 +52,6 @@ export const AuthMock = {
       Thumbnail2: "null.gif",
       TitleSEO: null,
       DescSEO: null,
-      KeySEO: null,
       LinkSEO: null,
       IsBuiltIn: 1,
       KeySEO: "kho",
@@ -90,7 +89,6 @@ export const AuthMock = {
       TitleSEO: "",
       DescSEO:
         "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3724.456787991938!2d105.80825751541903!3d21.01440119364303!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3135ab6176bd4321%3A0x5db62fa79dcf1cd5!2zMjIsIDQyIFbFqSBOZ-G7jWMgUGhhbiwgS2h1IHThuq1wIHRo4buDIE5hbSBUaMOgbmggQ8O0bmcsIEzDoW5nIEjhuqEsIMSQ4buRbmcgxJBhLCBIw6AgTuG7mWksIFZp4buHdCBOYW0!5e0!3m2!1svi!2s!4v1617693355188!5m2!1svi!2s",
-      KeySEO: "",
       LinkSEO: "0981883338",
       IsBuiltIn: 0,
       KeySEO: "",
@@ -128,7 +126,6 @@ export const AuthMock = {
       Thumbnail2: "2021/12/18/0_image_211218-055835oYx.png",
       TitleSEO: "",
       DescSEO: "",
-      KeySEO: "",
       LinkSEO: "0977629595",
       IsBuiltIn: 0,
       KeySEO: "",

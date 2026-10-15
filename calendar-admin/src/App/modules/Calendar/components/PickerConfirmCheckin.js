@@ -1,5 +1,5 @@
 import React, { forwardRef, useImperativeHandle, useState } from "react";
-import { Dropdown, Modal } from "react-bootstrap";
+import { Modal } from "react-bootstrap";
 import { createPortal } from "react-dom";
 import { FieldArray, Form, Formik } from "formik";
 import { useQuery, useQueryClient } from "react-query";
@@ -9,7 +9,7 @@ import { NumericFormat } from "react-number-format";
 import Select from "react-select";
 import moment from "moment";
 import { toast } from "react-toastify";
-import { isEqual, omit, set } from "lodash";
+import { isEqual, omit } from "lodash";
 
 const SelectRoots = ({ RootID = 0, ...props }) => {
   return (
@@ -57,7 +57,7 @@ const PickerConfirmCheckin = forwardRef(
     });
     const [isCheckIn, setIsCheckIn] = useState(false);
 
-    const { isLoading, isFetching } = useQuery({
+    const { isFetching } = useQuery({
       queryKey: ["ConfirmCheckin", { visible, defaultValues }],
       queryFn: async () => {
         let RootIDs = defaultValues?.RootIdS
@@ -1194,10 +1194,7 @@ const PickerConfirmCheckin = forwardRef(
               >
                 {(formikProps) => {
                   const {
-                    errors,
-                    touched,
                     values,
-                    handleBlur,
                     setFieldValue,
                     submitForm,
                   } = formikProps;

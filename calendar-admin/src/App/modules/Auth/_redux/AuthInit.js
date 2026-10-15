@@ -29,7 +29,7 @@ function AuthInit({ isConfig, children }) {
         window.Info = {
           AllGroups: [
             {
-              StockID: 12731,
+              StockID: 12746,
               Users: [
                 {
                   ID: 11407,
@@ -62,11 +62,11 @@ function AuthInit({ isConfig, children }) {
               ParentID: 0,
             },
             {
-              ID: 12731,
+              ID: 12746,
               Title: "Cser Hà Nội",
             },
             {
-              ID: 12731,
+              ID: 12746,
               Title: "Cser Hồ Chí Minh",
             },
             {
@@ -84,11 +84,11 @@ function AuthInit({ isConfig, children }) {
           ],
           StockRights: [
             {
-              ID: 12731,
+              ID: 12746,
               Title: "Cser Hà Nội",
             },
             {
-              ID: 12731,
+              ID: 12746,
               Title: "Cser Hồ Chí Minh",
             },
             {
@@ -104,7 +104,7 @@ function AuthInit({ isConfig, children }) {
               Title: "Cơ sở B",
             },
           ],
-          CrStockID: 12731, //8975
+          CrStockID: 12746, //8975
           rightsSum: {
             pos: {
               hasRight: true,
@@ -210,11 +210,11 @@ function AuthInit({ isConfig, children }) {
                         text: "Pos quản lý",
                         stocksList: [
                           {
-                            ID: 12731,
+                            ID: 12746,
                             Title: "Cser Hà Nội",
                           },
                           {
-                            ID: 12731,
+                            ID: 12746,
                             Title: "Cser Hồ Chí Minh",
                           },
                           {
@@ -247,7 +247,7 @@ function AuthInit({ isConfig, children }) {
             SL_khach: true,
           },
           Admin: {
-            isMultipleMembersBook: false,
+            isMultipleMembersBook: true,
             showEndBookCalendar: true,
             BookAddMore: true,
             Feedbackpro: true,
@@ -263,7 +263,7 @@ function AuthInit({ isConfig, children }) {
             kpiCancelFinish: "Khách không đến",
             kpiSuccess: "Đặt lịch thành công",
             isRooms: true,
-            isRooms_nang_cao: false,
+            isRooms_nang_cao: true,
             isAdminBooks: false,
             SettingBookOnline: true,
             SettingBookOnlineMinutes: 0,

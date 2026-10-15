@@ -142,6 +142,13 @@ const getConfigName = (name) => {
   );
 };
 
+const getHolidaysOff = ({ body, StockID }) => {
+  return axiosClient.post(
+    `/api/v3/userwork23@workoffList?stockid=${StockID}`,
+    JSON.stringify(body),
+  );
+};
+
 const getListBookConfig = (data) => {
   return axiosClient.post(`/api/v3/MemberBookConfig@get`, JSON.stringify(data));
 };
@@ -354,6 +361,7 @@ const CalendarCrud = {
   createMember,
   checkinMember,
   getConfigName,
+  getHolidaysOff,
   saveConfigName,
   editTagsMember,
   updateRoom,

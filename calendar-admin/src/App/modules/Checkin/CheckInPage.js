@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch, useSelector, useStore } from "react-redux";
 import { CheckIn, filterBy } from "./_redux/CheckinSlice";
 import CheckInFilter from "./CheckInFilter";
 import Skeleton from "react-loading-skeleton";
@@ -37,13 +37,14 @@ function CheckInPage(props) {
   const [initialValues] = useState({ Key: "", Type: "" });
 
   const dispatch = useDispatch();
+  const store = useStore();
 
   useEffect(() => {
     if (CrStockID) {
-      if (loading) return;
+      if (store.getState().CheckIn.loading) return;
       dispatch(CheckIn(CrStockID));
     }
-  }, [dispatch, CrStockID]);
+  }, [dispatch, CrStockID, store]);
 
   const onFilter = (values) => {
     dispatch(filterBy(values));

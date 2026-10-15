@@ -10,34 +10,31 @@ function SelectMember({ removeMembers, ...props }) {
     AuthCrStockID: Auth.CrStockID,
   }));
 
-  // Hàm fetch dữ liệu thật
-  const fetchMembers = async (inputValue) => {
-    const { data } = await CalendarCrud.getMembers(inputValue, AuthCrStockID);
-
-    const result = data
-      .map((item) => ({
-        value: item.id,
-        label: item.text,
-        phone: item.suffix,
-        Thumbnail: toUrlServer("/images/user.png"),
-      }))
-      .filter((x) =>
-        removeMembers && removeMembers.length > 0
-          ? !removeMembers.includes(x.value)
-          : true
-      );
-
-    return result;
-  };
-
   // Debounce 300ms
-  const debouncedLoadOptions = useMemo(
-    () =>
-      debounce((inputValue, callback) => {
-        fetchMembers(inputValue).then(callback);
-      }, 300),
-    [removeMembers, AuthCrStockID]
-  );
+  const debouncedLoadOptions = useMemo(() => {
+    const fetchMembers = async (inputValue) => {
+      const { data } = await CalendarCrud.getMembers(inputValue, AuthCrStockID);
+
+      const result = data
+        .map((item) => ({
+          value: item.id,
+          label: item.text,
+          phone: item.suffix,
+          Thumbnail: toUrlServer("/images/user.png"),
+        }))
+        .filter((x) =>
+          removeMembers && removeMembers.length > 0
+            ? !removeMembers.includes(x.value)
+            : true
+        );
+
+      return result;
+    };
+
+    return debounce((inputValue, callback) => {
+      fetchMembers(inputValue).then(callback);
+    }, 300);
+  }, [removeMembers, AuthCrStockID]);
 
   // Cleanup để tránh memory leak
   useEffect(() => {

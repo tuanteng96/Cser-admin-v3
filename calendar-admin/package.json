@@ -19,7 +19,7 @@
         "@testing-library/user-event": "^13.5.0",
         "antd": "^4.24.0",
         "axios": "^0.24.0",
-        "bootstrap": "4.6.0",
+        "bootstrap": "4.6.2",
         "clsx": "^2.1.1",
         "date-fns": "2.30.0",
         "formik": "^2.2.9",
@@ -72,9 +72,9 @@
         "webpack-rtl-plugin": "^1.7.0"
     },
     "scripts": {
-        "start": "react-scripts start",
+        "start": "node scripts/start.cjs",
         "build": "react-scripts build",
-        "test": "react-scripts test",
+        "test": "react-scripts test --roots ./tests --testMatch \"<rootDir>/tests/**/*.{spec,test}.{js,jsx,ts,tsx}\" --setupFilesAfterEnv ./tests/setupTests.js",
         "eject": "react-scripts eject"
     },
     "eslintConfig": {

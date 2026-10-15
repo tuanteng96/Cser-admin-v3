@@ -3,7 +3,6 @@ import { Modal } from "react-bootstrap";
 import { FieldArray, Form, Formik } from "formik";
 import DatePicker from "react-datepicker";
 import { Portal } from "react-overlays";
-import { TimePicker } from "antd";
 
 import "antd/dist/antd.min.css";
 import moment from "moment";

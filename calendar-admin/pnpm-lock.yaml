@@ -54,8 +54,8 @@ importers:
         specifier: ^0.24.0
         version: 0.24.0
       bootstrap:
-        specifier: 4.6.0
-        version: 4.6.0(jquery@3.7.1)(popper.js@1.16.1)
+        specifier: 4.6.2
+        version: 4.6.2(jquery@3.7.1)(popper.js@1.16.1)
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
@@ -4311,8 +4311,8 @@ packages:
   /boolbase@1.0.0:
     resolution: {integrity: sha512-JZOSA7Mo9sNGB8+UjSgzdLtokWAky1zbztM3WRLCbZ70/3cTANmQmOdR7y2g+J0e2WXywy1yS468tY+IruqEww==}
 
-  /bootstrap@4.6.0(jquery@3.7.1)(popper.js@1.16.1):
-    resolution: {integrity: sha512-Io55IuQY3kydzHtbGvQya3H+KorS/M9rSNyfCGCg9WZ4pyT/lCxIlpJgG1GXW/PswzC84Tr2fBYi+7+jFVQQBw==}
+  /bootstrap@4.6.2(jquery@3.7.1)(popper.js@1.16.1):
+    resolution: {integrity: sha512-51Bbp/Uxr9aTuy6ca/8FbFloBUJZLHwnhTcnjIeRn2suQWsWzcuJhGjKDB5eppVte/8oCdOL3VuwxvZDUggwGQ==}
     deprecated: This version of Bootstrap is no longer supported. Please upgrade to the latest version.
     peerDependencies:
       jquery: 1.9.1 - 3

@@ -4,7 +4,7 @@ import { Modal } from "react-bootstrap";
 import { Form, Formik } from "formik";
 import * as Yup from "yup";
 import { useState, useEffect } from "react";
-import Select, { components } from "react-select";
+import Select from "react-select";
 import { useQuery } from "react-query";
 import CalendarCrud from "../../App/modules/Calendar/_redux/CalendarCrud";
 import DatePicker from "react-datepicker";

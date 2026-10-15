@@ -5,7 +5,6 @@ import Select, { components } from "react-select";
 import { AsyncPaginate } from "react-select-async-paginate";
 import CalendarCrud from "../Calendar/_redux/CalendarCrud";
 import { useSelector } from "react-redux";
-import Cookies from "js-cookie";
 import DatePicker from "react-datepicker";
 import moment from "moment";
 import "moment/locale/vi";
@@ -1558,7 +1557,7 @@ function BookingPage() {
                                       values.Status === "KHACH_KHONG_DEN") ||
                                       btnLoading.isBtnDelete) && (
                                       <div
-                                        class="spinner-border"
+                                        className="spinner-border"
                                         role="status"
                                       ></div>
                                     )}

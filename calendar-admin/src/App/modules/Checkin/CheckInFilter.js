@@ -1,6 +1,5 @@
 import React, { useEffect } from "react";
 import PropTypes from "prop-types";
-import Select from "react-select";
 import { Form, Formik, useFormikContext } from "formik";
 
 const ValueChangeListener = () => {
@@ -21,7 +20,7 @@ function CheckInFilter({ onSubmit, initialValues, loading }) {
       enableReinitialize={true}
     >
       {(formikProps) => {
-        const { values, setFieldValue, handleBlur, handleChange } = formikProps;
+        const { values, handleBlur, handleChange } = formikProps;
         window.ResetForm = function() {
           formikProps.resetForm();
         };
