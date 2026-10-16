@@ -1037,7 +1037,7 @@ export async function validateBooking(params) {
         user.Dates?.some(
           (dateItem) =>
             dateItem.Date === bookingDateString &&
-            dateItem.WorkShiftType?.some(({ TimeFrom, TimeTo }) => {
+            dateItem?.WorkShiftType?.some(({ TimeFrom, TimeTo }) => {
               const from = moment(
                 `${dateItem.Date} ${TimeFrom}`,
                 "YYYY-MM-DD HH:mm",
