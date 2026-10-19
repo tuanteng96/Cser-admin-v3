@@ -13,6 +13,7 @@ import SidebarCalendar from "../../../components/SidebarCalendar/SidebarCalendar
 import Cookies from "js-cookie";
 import { toast } from "react-toastify";
 import { validateBooking } from "../../../helpers/validateBooking";
+import { getCalendarRoomOption } from "../../../helpers/getCalendarRoomOption";
 import "../../../_assets/sass/pages/_calendar.scss";
 import CalendarCrud from "./_redux/CalendarCrud";
 import { useWindowSize } from "../../../hooks/useWindowSize";
@@ -807,7 +808,7 @@ function CalendarPage(props) {
       const { valid, message } = await validateBooking({
         Booking: v,
       });
-
+      
       if (!valid) {
         // const staffError = errors?.find((error) => error.type === "STAFF");
 
@@ -3266,6 +3267,28 @@ function CalendarPage(props) {
                     slotMaxTime: TimeClose,
                     buttonText: "Phòng",
                     resourceAreaHeaderContent: () => "Phòng",
+                    resourceLabelContent: ({ resource }) => (
+                      <button
+                        type="button"
+                        className="p-0 text-left btn btn-link text-dark"
+                        onClick={() => {
+                          setInitialValue({
+                            TreatmentJson: getCalendarRoomOption(resource),
+                          });
+                          onOpenModal();
+                        }}
+                      >
+                        {resource.title}
+                      </button>
+                    ),
+                    dateClick: ({ resource, date }) => {
+                      if (!resource) return;
+                      setInitialValue({
+                        BookDate: date,
+                        TreatmentJson: getCalendarRoomOption(resource),
+                      });
+                      onOpenModal();
+                    },
                     slotLabelContent: ({ date, text }) => {
                       return (
                         <>

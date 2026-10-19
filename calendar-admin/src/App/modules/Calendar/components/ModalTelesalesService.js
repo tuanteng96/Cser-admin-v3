@@ -20,7 +20,7 @@ function ModalTelesalesService({ os, staffs = [], onHide }) {
   const rate = Number(os?.Rate);
   const hasRating = rate > 0 && rate <= 5;
   const textStyle = { whiteSpace: "pre-wrap", overflowWrap: "anywhere" };
-  console.log(os)
+  
   return (
     <Modal show={Boolean(os)} onHide={onHide} centered scrollable
       aria-labelledby="telesales-service-title">

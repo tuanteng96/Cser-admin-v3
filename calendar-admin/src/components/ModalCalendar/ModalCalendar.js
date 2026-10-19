@@ -445,6 +445,14 @@ function ModalCalendar({
           BookDate: initialValue?.BookDate ? initialValue.BookDate : new Date(),
           UserServiceIDs: initialValue?.UserServiceIDs || [],
           MemberID: initialValue?.MemberID || null,
+          TreatmentJson: initialValue?.TreatmentJson || "",
+          MultipleMembers: initialValue?.MultipleMembers ||
+            initialDefault.MultipleMembers.map((member) => ({
+              ...member,
+              Room: isMultipleMembers
+                ? initialValue?.TreatmentJson || null
+                : null,
+            })),
         }));
       }
     } else {

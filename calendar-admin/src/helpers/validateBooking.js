@@ -25,6 +25,11 @@ const getRoomLabel = (room) => {
   return String(room.label ?? room.Title ?? room.value ?? "").trim();
 };
 
+const roomMatchesBedType = (room, title) => {
+  const bedType = String(title).trim();
+  return room === bedType || room.match(/^\[([^\]]+)\]/)?.[1].trim() === bedType;
+};
+
 /**
  * Chống chèn HTML từ dữ liệu động.
  */
@@ -440,8 +445,6 @@ const validateResources = ({
     };
   }
 
-  const configuredBedTypes = new Set(stockBedTypes.map((item) => item.Title));
-
   const missingRoomIntervals = currentIntervals.filter(
     (interval) => interval.Rels.length > 0 && !interval.Room,
   );
@@ -450,11 +453,13 @@ const validateResources = ({
     (interval) =>
       interval.Room &&
       interval.Rels.length > 0 &&
-      !interval.Rels.includes(interval.Room),
+      !interval.Rels.some((title) => roomMatchesBedType(interval.Room, title)),
   );
 
   const invalidBedTypes = currentIntervals.filter(
-    (interval) => interval.Room && !configuredBedTypes.has(interval.Room),
+    (interval) => interval.Room && !stockBedTypes.some(
+      (bed) => roomMatchesBedType(interval.Room, bed.Title),
+    ),
   );
 
   const staffResult = getResourceAvailability({
@@ -470,11 +475,11 @@ const validateResources = ({
     const qty = Number(bedType.Qty || 0);
 
     const existingBedIntervals = existingIntervals.filter(
-      (interval) => interval.Room === title,
+      (interval) => roomMatchesBedType(interval.Room, title),
     );
 
     const currentBedIntervals = currentIntervals.filter(
-      (interval) => interval.Room === title,
+      (interval) => roomMatchesBedType(interval.Room, title),
     );
 
     const usage = getResourceAvailability({

@@ -196,10 +196,8 @@ function ModalCalendarLock({
                     render={(ListLocksHelpers) => (
                       <Fragment>
                         {values.ListLocks &&
-                          values.ListLocks.map((lock, i) => (
+                          values.ListLocks.map((lock, i) => Number(AuthCrStockID) === Number(lock.StockID) && (
                             <div
-                              className={`${Number(AuthCrStockID) !==
-                                Number(lock.StockID) && "d-none"}`}
                               key={i}
                             >
                               <FieldArray
@@ -241,7 +239,7 @@ function ModalCalendarLock({
                                                   }
                                                   onChange={(date) => {
                                                     setFieldValue(
-                                                      `ListLocks[${i}].ListDisable[${index}.Date]`,
+                                                      `ListLocks[${i}].ListDisable[${index}].Date`,
                                                       date,
                                                     );
                                                   }}
