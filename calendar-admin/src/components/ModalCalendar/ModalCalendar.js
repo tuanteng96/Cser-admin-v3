@@ -178,7 +178,10 @@ function ModalCalendar({
   const [isDebouncing, setIsDebouncing] = useState(false);
   const memberSelectRef = useRef(null);
 
-  const { adminTools_byStock } = useRoles(["adminTools_byStock"]);
+  const { adminTools_byStock, pos_mng_pos_mng } = useRoles([
+    "adminTools_byStock",
+    "pos_mng_pos_mng",
+  ]);
 
   const { isLoading } = useQuery({
     queryKey: ["BookID", show],
@@ -441,6 +444,7 @@ function ModalCalendar({
           StockID: AuthCrStockID,
           BookDate: initialValue?.BookDate ? initialValue.BookDate : new Date(),
           UserServiceIDs: initialValue?.UserServiceIDs || [],
+          MemberID: initialValue?.MemberID || null,
         }));
       }
     } else {
@@ -853,9 +857,15 @@ function ModalCalendar({
                           ) : (
                             <div
                               className="font-bold cursor-pointer text-primary"
-                              onClick={() =>
-                                (window.top.location.href = `/admin/?mdl=store&act=sell#mp:${values.MemberID?.value}`)
-                              }
+                              onClick={() => {
+                                if (pos_mng_pos_mng?.hasRight) {
+                                  window.top.location.href = `/admin/?mdl=store&act=sell#mp:${values.MemberID?.value}`;
+                                } else {
+                                  window.top.openTelesalesMember(
+                                    values.MemberID?.value,
+                                  );
+                                }
+                              }}
                             >
                               {values.MemberID?.text}
                             </div>
@@ -882,9 +892,15 @@ function ModalCalendar({
                           ) : (
                             <div
                               className="font-bold cursor-pointer text-primary"
-                              onClick={() =>
-                                (window.top.location.href = `/admin/?mdl=store&act=sell#mp:${values.MemberID?.value}`)
-                              }
+                              onClick={() => {
+                                if (pos_mng_pos_mng?.hasRight) {
+                                  window.top.location.href = `/admin/?mdl=store&act=sell#mp:${values.MemberID?.value}`;
+                                } else {
+                                  window.top.openTelesalesMember(
+                                    values.MemberID?.value,
+                                  );
+                                }
+                              }}
                             >
                               {values.MemberID?.suffix}
                             </div>
@@ -1450,7 +1466,7 @@ function ModalCalendar({
                     </div>
                   )}
                 </Modal.Body>
-                {!isTelesales && initialValues.Status !== "CHUA_XAC_NHAN" && (
+                {initialValues.Status !== "CHUA_XAC_NHAN" && (
                   <Modal.Footer className="justify-content-between">
                     <div className="d-flex w-100">
                       <div className="flex-1">
@@ -1600,24 +1616,27 @@ function ModalCalendar({
                                       </Dropdown.Menu>
                                     </Dropdown>
 
-                                    <button
-                                      type="button"
-                                      className={`btn btn-sm btn-primary ml-2 flex-1 text-truncate ${
-                                        btnLoading.isBtnGuestsArrive ||
-                                        isLoading
-                                          ? "spinner spinner-white spinner-right"
-                                          : ""
-                                      } w-auto my-0 mr-0 h-auto`}
-                                      disabled={
-                                        btnLoading.isBtnGuestsArrive ||
-                                        isLoading
-                                      }
-                                      onClick={() => onFinish(values)}
-                                    >
-                                      {initialValue?.ID && initialValue?.AtHome
-                                        ? "Khách có đến"
-                                        : "Khách đến"}
-                                    </button>
+                                    {pos_mng_pos_mng?.hasRight && (
+                                      <button
+                                        type="button"
+                                        className={`btn btn-sm btn-primary ml-2 flex-1 text-truncate ${
+                                          btnLoading.isBtnGuestsArrive ||
+                                          isLoading
+                                            ? "spinner spinner-white spinner-right"
+                                            : ""
+                                        } w-auto my-0 mr-0 h-auto`}
+                                        disabled={
+                                          btnLoading.isBtnGuestsArrive ||
+                                          isLoading
+                                        }
+                                        onClick={() => onFinish(values)}
+                                      >
+                                        {initialValue?.ID &&
+                                        initialValue?.AtHome
+                                          ? "Khách có đến"
+                                          : "Khách đến"}
+                                      </button>
+                                    )}
                                   </>
                                 )}
                               </>
@@ -1626,7 +1645,8 @@ function ModalCalendar({
                         )}
                       </div>
 
-                      {values?.CreateBy &&
+                      {pos_mng_pos_mng?.hasRight &&
+                        values?.CreateBy &&
                         window?.top?.GlobalConfig?.Admin?.kpiChot && (
                           <button
                             type="button"

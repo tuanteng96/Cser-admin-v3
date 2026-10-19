@@ -15,12 +15,23 @@ import PickerReportStaffService from "./PickerReportStaffService";
 import PickerReportMassageV2 from "./PickerReportMassageV2";
 
 const PickerCalendarRooms = forwardRef(
-  ({ children, TimeOpen, TimeClose, onOpenModal, setInitialValue }, ref) => {
+  (
+    {
+      children,
+      TimeOpen,
+      TimeClose,
+      onOpenModal,
+      setInitialValue,
+      isTelesales,
+      setTelesalesService,
+    },
+    ref,
+  ) => {
     const { AuthCrStockID, checkout_time } = useSelector(
       ({ Auth, JsonConfig }) => ({
         AuthCrStockID: Auth.CrStockID,
         checkout_time: Boolean(JsonConfig?.Admin?.checkout_time),
-      })
+      }),
     );
 
     const [visible, setVisible] = useState(false);
@@ -82,7 +93,7 @@ const PickerCalendarRooms = forwardRef(
               let i = useroff.dayList.findIndex(
                 (x) =>
                   moment(x.Day).format("DD-MM-YYYY") ===
-                  moment(filters.From).format("DD-MM-YYYY")
+                  moment(filters.From).format("DD-MM-YYYY"),
               );
               if (i > -1) {
                 let { off } = useroff.dayList[i];
@@ -175,11 +186,11 @@ const PickerCalendarRooms = forwardRef(
                   ) {
                     if (item.UserServiceIDs) {
                       let UserServiceIDsSplit = item.UserServiceIDs.split(
-                        ","
+                        ",",
                       ).map((x) => Number(x));
 
                       newItem.UserServices = window?.top?.Info?.AllGroups.flatMap(
-                        (g) => (Array.isArray(g.Users) ? g.Users : [])
+                        (g) => (Array.isArray(g.Users) ? g.Users : []),
                       ) // gom tất cả user
                         .filter((u) => UserServiceIDsSplit.includes(u.ID)) // lọc user có trong UserService
                         .reduce((acc, user) => {
@@ -192,7 +203,7 @@ const PickerCalendarRooms = forwardRef(
 
                     if (newItem.UserID) {
                       newItem.UserName = window?.top?.Info?.AllGroups.flatMap(
-                        (g) => (Array.isArray(g.Users) ? g.Users : [])
+                        (g) => (Array.isArray(g.Users) ? g.Users : []),
                       ) // gom tất cả user
                         .filter((u) => u.ID === newItem.UserID)
                         .reduce((acc, user) => {
@@ -221,7 +232,7 @@ const PickerCalendarRooms = forwardRef(
                     title: item.RootTitles,
                     className: `fc-event-solid-${getStatusClss(
                       item.Status,
-                      item
+                      item,
                     )}`,
                     MemberCurrent: {
                       FullName:
@@ -287,7 +298,7 @@ const PickerCalendarRooms = forwardRef(
                 }
                 if (item?.os?.RoomID) {
                   let index = newRooms.findIndex(
-                    (x) => x.ID === item?.os?.RoomID
+                    (x) => x.ID === item?.os?.RoomID,
                   );
                   if (index > -1) obj.RoomTitle = newRooms[index].label;
                 }
@@ -338,13 +349,13 @@ const PickerCalendarRooms = forwardRef(
                   off.resourceIds.includes(staff.id) &&
                   moment(
                     moment(CrDate).format("YYYY-MM-DD HH:mm"),
-                    "YYYY-MM-DD HH:mm"
+                    "YYYY-MM-DD HH:mm",
                   ).isBetween(
                     moment(moment(off.start, "YYYY-MM-DD HH:mm")),
                     moment(moment(off.end, "YYYY-MM-DD HH:mm")),
                     null,
-                    "[]"
-                  )
+                    "[]",
+                  ),
               );
             }
             if (dataBooks && dataBooks.length > 0) {
@@ -354,13 +365,13 @@ const PickerCalendarRooms = forwardRef(
                   x.StaffIds.includes(staff.id) &&
                   moment(
                     moment(CrDate).format("YYYY-MM-DD HH:mm"),
-                    "YYYY-MM-DD HH:mm"
+                    "YYYY-MM-DD HH:mm",
                   ).isBetween(
                     moment(moment(x.start, "YYYY-MM-DD HH:mm")),
                     moment(moment(x.end, "YYYY-MM-DD HH:mm")),
                     null,
-                    "[]"
-                  )
+                    "[]",
+                  ),
               );
               let StaffNextBooks = dataBooks.filter(
                 (x) =>
@@ -368,20 +379,20 @@ const PickerCalendarRooms = forwardRef(
                   x.StaffIds.includes(staff.id) &&
                   (moment(
                     moment(CrDate).format("YYYY-MM-DD HH:mm"),
-                    "YYYY-MM-DD HH:mm"
+                    "YYYY-MM-DD HH:mm",
                   ).isBetween(
                     moment(moment(x.start, "YYYY-MM-DD HH:mm")),
                     moment(moment(x.end, "YYYY-MM-DD HH:mm")),
                     null,
-                    "[]"
+                    "[]",
                   ) ||
                     moment(
                       moment(CrDate).format("YYYY-MM-DD HH:mm"),
-                      "YYYY-MM-DD HH:mm"
+                      "YYYY-MM-DD HH:mm",
                     ).diff(
                       moment(moment(x.start, "YYYY-MM-DD HH:mm")),
-                      "minutes"
-                    ) <= 0)
+                      "minutes",
+                    ) <= 0),
               );
 
               newStaff.Books = [...newStaff.Books, ...StaffDataBooks];
@@ -396,14 +407,14 @@ const PickerCalendarRooms = forwardRef(
                   x.StaffIds.includes(staff.id) &&
                   moment(
                     moment(CrDate).format("YYYY-MM-DD HH:mm"),
-                    "YYYY-MM-DD HH:mm"
+                    "YYYY-MM-DD HH:mm",
                   ).isBetween(
                     moment(moment(x.start, "YYYY-MM-DD HH:mm")),
                     moment(moment(x.end, "YYYY-MM-DD HH:mm")),
                     null,
-                    "[]"
+                    "[]",
                   ) &&
-                  x.Status !== "done"
+                  x.Status !== "done",
               );
 
               newStaff.Books = [...newStaff.Books, ...StaffDataBooksAuto];
@@ -412,7 +423,7 @@ const PickerCalendarRooms = forwardRef(
                 (x) =>
                   x.StaffIds &&
                   x.StaffIds.includes(staff.id) &&
-                  (x.Status === "doing" || x.Status === "done")
+                  (x.Status === "doing" || x.Status === "done"),
               );
             }
             if (staff.id === -1) {
@@ -421,19 +432,19 @@ const PickerCalendarRooms = forwardRef(
                   (!x.StaffIds || x.StaffIds.length === 0) &&
                   (moment(
                     moment(CrDate).format("YYYY-MM-DD HH:mm"),
-                    "YYYY-MM-DD HH:mm"
+                    "YYYY-MM-DD HH:mm",
                   ).isBetween(
                     moment(moment(x.start, "YYYY-MM-DD HH:mm")),
                     moment(moment(x.end, "YYYY-MM-DD HH:mm")),
                     null,
-                    "[]"
+                    "[]",
                   ) ||
                     moment(moment(x.end, "YYYY-MM-DD HH:mm")).isAfter(
                       moment(
                         moment(CrDate).format("YYYY-MM-DD HH:mm"),
-                        "YYYY-MM-DD HH:mm"
-                      )
-                    ))
+                        "YYYY-MM-DD HH:mm",
+                      ),
+                    )),
               );
             }
             rs.push(newStaff);
@@ -445,15 +456,15 @@ const PickerCalendarRooms = forwardRef(
             let obj = {
               ...x,
               Books: x.Books.sort(
-                (a, b) => new Date(a.BookDate) - new Date(b.BookDate)
+                (a, b) => new Date(a.BookDate) - new Date(b.BookDate),
               ),
               NextBooks: x.NextBooks.sort(
-                (a, b) => new Date(a.BookDate) - new Date(b.BookDate)
+                (a, b) => new Date(a.BookDate) - new Date(b.BookDate),
               ),
             };
             obj.Book = obj.Books && obj.Books.length > 0 ? obj.Books[0] : null;
             obj.NextBooks = obj.NextBooks?.filter(
-              (o) => o?.ID !== obj.Book?.ID
+              (o) => o?.ID !== obj.Book?.ID,
             );
 
             if (obj.Book && obj.Book?.os) {
@@ -461,18 +472,18 @@ const PickerCalendarRooms = forwardRef(
                 (x) =>
                   !moment(
                     moment(x.start).format("YYYY-MM-DD HH:mm"),
-                    "YYYY-MM-DD HH:mm"
+                    "YYYY-MM-DD HH:mm",
                   ).isBetween(
                     moment(moment(obj.Book?.BookDate, "YYYY-MM-DD HH:mm")),
                     moment(
                       moment(obj.Book?.BookDate, "YYYY-MM-DD HH:mm").add(
                         obj.Book?.os.RootMinutes || 90,
-                        "minutes"
-                      )
+                        "minutes",
+                      ),
                     ),
                     null,
-                    "()"
-                  )
+                    "()",
+                  ),
               );
             }
 
@@ -494,7 +505,7 @@ const PickerCalendarRooms = forwardRef(
           let index =
             rsRooms &&
             rsRooms.findIndex(
-              (x) => Number(x.StockID) === Number(AuthCrStockID)
+              (x) => Number(x.StockID) === Number(AuthCrStockID),
             );
           if (
             index > -1 &&
@@ -517,12 +528,12 @@ const PickerCalendarRooms = forwardRef(
                       };
                       obj.Books = rs
                         .filter(
-                          (k) => k.Book?.RoomID && k.Book?.RoomID === o.ID
+                          (k) => k.Book?.RoomID && k.Book?.RoomID === o.ID,
                         )
                         .sort(
                           (a, b) =>
                             new Date(a?.Book?.BookDate) -
-                            new Date(b?.Book?.BookDate)
+                            new Date(b?.Book?.BookDate),
                         );
                       obj.Book =
                         obj.Books && obj.Books.length > 0 && obj.Books[0].Book
@@ -536,20 +547,20 @@ const PickerCalendarRooms = forwardRef(
                             x.RoomID === o.ID &&
                             (moment(
                               moment(CrDate).format("YYYY-MM-DD HH:mm"),
-                              "YYYY-MM-DD HH:mm"
+                              "YYYY-MM-DD HH:mm",
                             ).isBetween(
                               moment(moment(x.start, "YYYY-MM-DD HH:mm")),
                               moment(moment(x.end, "YYYY-MM-DD HH:mm")),
                               null,
-                              "[]"
+                              "[]",
                             ) ||
                               moment(
                                 moment(CrDate).format("YYYY-MM-DD HH:mm"),
-                                "YYYY-MM-DD HH:mm"
+                                "YYYY-MM-DD HH:mm",
                               ).diff(
                                 moment(moment(x.start, "YYYY-MM-DD HH:mm")),
-                                "minutes"
-                              ) <= 0)
+                                "minutes",
+                              ) <= 0),
                         )
                         .filter((x) => x.ID !== obj.Book?.ID);
 
@@ -558,25 +569,28 @@ const PickerCalendarRooms = forwardRef(
                           (x) =>
                             !moment(
                               moment(x.start).format("YYYY-MM-DD HH:mm"),
-                              "YYYY-MM-DD HH:mm"
+                              "YYYY-MM-DD HH:mm",
                             ).isBetween(
                               moment(
-                                moment(obj.Book?.BookDate, "YYYY-MM-DD HH:mm")
+                                moment(obj.Book?.BookDate, "YYYY-MM-DD HH:mm"),
                               ),
                               moment(
                                 moment(
                                   obj.Book?.BookDate,
-                                  "YYYY-MM-DD HH:mm"
-                                ).add(obj.Book?.os.RootMinutes || 90, "minutes")
+                                  "YYYY-MM-DD HH:mm",
+                                ).add(
+                                  obj.Book?.os.RootMinutes || 90,
+                                  "minutes",
+                                ),
                               ),
                               null,
-                              "()"
-                            )
+                              "()",
+                            ),
                         );
                       }
 
                       obj.NextBooks = RoomNextBooks.sort(
-                        (a, b) => new Date(a.BookDate) - new Date(b.BookDate)
+                        (a, b) => new Date(a.BookDate) - new Date(b.BookDate),
                       );
                       return obj;
                     })
@@ -747,54 +761,59 @@ const PickerCalendarRooms = forwardRef(
                             </div>
                           )}
                         </button>
-                        <PickerReportStaffService>
-                          {({ open }) => (
-                            <button
-                              onClick={open}
-                              type="button"
-                              className="rounded-[4px] px-2.5 text-[#3F4254] bg-[#D1D3E0]"
-                            >
-                              <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                strokeWidth="1.5"
-                                stroke="currentColor"
-                                className="w-6"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z"
-                                />
-                              </svg>
-                            </button>
-                          )}
-                        </PickerReportStaffService>
-                        <PickerReportMassageV2>
-                          {({ open }) => (
-                            <button
-                              onClick={open}
-                              type="button"
-                              className="rounded-[4px] px-2.5 text-[#3F4254] bg-[#D1D3E0]"
-                            >
-                              <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                strokeWidth="1.5"
-                                stroke="currentColor"
-                                className="w-6"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z"
-                                />
-                              </svg>
-                            </button>
-                          )}
-                        </PickerReportMassageV2>
+                        {!isTelesales && (
+                          <>
+                            <PickerReportStaffService>
+                              {({ open }) => (
+                                <button
+                                  onClick={open}
+                                  type="button"
+                                  className="rounded-[4px] px-2.5 text-[#3F4254] bg-[#D1D3E0]"
+                                >
+                                  <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    strokeWidth="1.5"
+                                    stroke="currentColor"
+                                    className="w-6"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z"
+                                    />
+                                  </svg>
+                                </button>
+                              )}
+                            </PickerReportStaffService>
+                            <PickerReportMassageV2>
+                              {({ open }) => (
+                                <button
+                                  onClick={open}
+                                  type="button"
+                                  className="rounded-[4px] px-2.5 text-[#3F4254] bg-[#D1D3E0]"
+                                >
+                                  <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    strokeWidth="1.5"
+                                    stroke="currentColor"
+                                    className="w-6"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z"
+                                    />
+                                  </svg>
+                                </button>
+                              )}
+                            </PickerReportMassageV2>
+                          </>
+                        )}
+
                         <button
                           onClick={onOpenModal}
                           type="button"
@@ -873,7 +892,7 @@ const PickerCalendarRooms = forwardRef(
                           <div
                             className={clsx(
                               "border relative rounded min-h-[140px] cursor-pointer",
-                              getClassWrap(item)
+                              getClassWrap(item),
                             )}
                             key={index}
                             onClick={() => {
@@ -902,7 +921,11 @@ const PickerCalendarRooms = forwardRef(
                                   //     item?.Books[0],
                                   //     onRefresh
                                   //   );
-                                  window.top.location.href = `/admin/?mdl=store&act=sell#mp:${item?.Book?.os?.MemberID}`;
+                                  if (isTelesales) {
+                                    setTelesalesService(item.Book);
+                                  } else {
+                                    window.top.location.href = `/admin/?mdl=store&act=sell#mp:${item?.Book?.os?.MemberID}`;
+                                  }
                                 } else {
                                   setInitialValue(item?.Book);
                                   onOpenModal();
@@ -921,11 +944,11 @@ const PickerCalendarRooms = forwardRef(
                                       if (
                                         e.target.src !==
                                         toAbsoluteUrl(
-                                          "/assets/images/blank.png"
+                                          "/assets/images/blank.png",
                                         )
                                       ) {
                                         e.target.src = toAbsoluteUrl(
-                                          "/assets/images/blank.png"
+                                          "/assets/images/blank.png",
                                         );
                                       }
                                     }}
@@ -945,7 +968,7 @@ const PickerCalendarRooms = forwardRef(
                                           ...newPhotoJSON.map((x) => ({
                                             src: toAbsoluteUser(
                                               x,
-                                              "/Upload/image/"
+                                              "/Upload/image/",
                                             ),
                                           })),
                                         ];
@@ -965,7 +988,7 @@ const PickerCalendarRooms = forwardRef(
                                             items: {
                                               src: toAbsoluteUser(
                                                 item?.photo,
-                                                "/"
+                                                "/",
                                               ),
                                             },
                                             type: "image",
@@ -993,7 +1016,7 @@ const PickerCalendarRooms = forwardRef(
                                     className={clsx(
                                       item.NextBooks &&
                                         item.NextBooks.length > 0 &&
-                                        "pb-2 mb-2 border-b border-dashed"
+                                        "pb-2 mb-2 border-b border-dashed",
                                     )}
                                   >
                                     <div className="text-[12px] font-light">
@@ -1020,7 +1043,7 @@ const PickerCalendarRooms = forwardRef(
                                       </div>
                                       <div>
                                         {moment(item.Book.start).format(
-                                          "HH:mm"
+                                          "HH:mm",
                                         )}
                                         <span className="px-1">-</span>
                                         {moment(item.Book.end).format("HH:mm")}
@@ -1047,7 +1070,11 @@ const PickerCalendarRooms = forwardRef(
                                             //     item?.Books[0],
                                             //     onRefresh
                                             //   );
-                                            window.top.location.href = `/admin/?mdl=store&act=sell#mp:${book?.os?.MemberID}`;
+                                            if (isTelesales) {
+                                              setTelesalesService(book);
+                                            } else {
+                                              window.top.location.href = `/admin/?mdl=store&act=sell#mp:${book?.os?.MemberID}`;
+                                            }
                                           } else {
                                             setInitialValue(book);
                                             onOpenModal();
@@ -1153,7 +1180,11 @@ const PickerCalendarRooms = forwardRef(
                                             //     room?.Books[0],
                                             //     onRefresh
                                             //   );
-                                            window.top.location.href = `/admin/?mdl=store&act=sell#mp:${room?.Book?.os?.MemberID}`;
+                                            if (isTelesales) {
+                                              setTelesalesService(room.Book);
+                                            } else {
+                                              window.top.location.href = `/admin/?mdl=store&act=sell#mp:${room?.Book?.os?.MemberID}`;
+                                            }
                                           } else {
                                             setInitialValue(room?.Book);
                                             onOpenModal();
@@ -1165,13 +1196,13 @@ const PickerCalendarRooms = forwardRef(
                                         <div
                                           className={clsx(
                                             "w-3.5 h-3.5 rounded-full",
-                                            getClassWrap({ Book: room.Book })
+                                            getClassWrap({ Book: room.Book }),
                                           )}
                                         ></div>
                                       ) : (
                                         <div
                                           className={clsx(
-                                            "w-3.5 h-3.5 rounded-full bg-warning"
+                                            "w-3.5 h-3.5 rounded-full bg-warning",
                                           )}
                                         ></div>
                                       )}
@@ -1181,11 +1212,11 @@ const PickerCalendarRooms = forwardRef(
                                       {room.Book && (
                                         <div className="lg:w-[90px] w-full lg:text-[12px] text-[11px] flex lg:justify-end justify-center">
                                           {moment(room.Book.start).format(
-                                            "HH:mm"
+                                            "HH:mm",
                                           )}
                                           <span className="px-px">-</span>
                                           {moment(room.Book.end).format(
-                                            "HH:mm"
+                                            "HH:mm",
                                           )}
                                         </div>
                                       )}
@@ -1242,11 +1273,11 @@ const PickerCalendarRooms = forwardRef(
                 )}
               </div>
             </div>,
-            document.body
+            document.body,
           )}
       </>
     );
-  }
+  },
 );
 
 export default PickerCalendarRooms;

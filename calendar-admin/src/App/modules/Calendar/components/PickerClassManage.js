@@ -59,7 +59,10 @@ function PickerClassManage({ children }) {
 
   const [visible, setVisible] = useState(false);
 
-  const { adminTools_byStock } = useRoles(["adminTools_byStock"]);
+  const { adminTools_byStock, pos_mng_pos_mng } = useRoles([
+    "adminTools_byStock",
+    "pos_mng_pos_mng",
+  ]);
 
   const { isLoading, isFetching, refetch, data } = useQuery({
     queryKey: ["CalendarClassMembers", { initialValues, visible }],
@@ -253,7 +256,9 @@ function PickerClassManage({ children }) {
               <>
                 {rowData.Status !== "DA_HUY_LICH" ? (
                   <button
-                    disabled={initialValue.Member?.Status}
+                    disabled={
+                      initialValue.Member?.Status || !pos_mng_pos_mng?.hasRight
+                    }
                     onClick={() => {
                       if (adminTools_byStock?.hasRight) {
                         onAttendance({
@@ -328,6 +333,7 @@ function PickerClassManage({ children }) {
               >
                 <button
                   disabled={
+                    !pos_mng_pos_mng?.hasRight ||
                     initialValue.Member?.Status ||
                     moment().isSameOrBefore(
                       moment(initialValue?.TimeBegin, "YYYY-MM-DD HH:mm"),
@@ -1281,7 +1287,10 @@ function PickerClassManage({ children }) {
                   </div>
                   <div className="w-[320px]">
                     <SelectStaffs
-                      isDisabled={initialValue.Member?.Status}
+                      isDisabled={
+                        initialValue.Member?.Status ||
+                        !pos_mng_pos_mng?.hasRight
+                      }
                       isClearable={true}
                       //StockID={AuthCrStockID}
                       classIcon="fas fa-user"
@@ -1329,7 +1338,10 @@ function PickerClassManage({ children }) {
                           }));
                           onUpdateOverTime(e.target.checked);
                         }}
-                        disabled={initialValue.Member?.Status}
+                        disabled={
+                          initialValue.Member?.Status ||
+                          !pos_mng_pos_mng?.hasRight
+                        }
                       />
                       <span />
                       <b className="pl-2 font-normal text-[#222] text-[14px]">
@@ -1375,9 +1387,11 @@ function PickerClassManage({ children }) {
                         <div
                           className={clsx(
                             "px-3.5 py-2 text-[14px] cursor-pointer hover:bg-[#F3F6F9] hover:text-primary",
+                            !pos_mng_pos_mng?.hasRight && initialValue.Member?.Status
                           )}
                           onClick={() => {
                             document.body.click();
+
                             if (
                               !initialValue.Member?.Status &&
                               (initialValue?.Member?.Lists?.length === 0 ||

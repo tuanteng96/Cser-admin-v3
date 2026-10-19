@@ -148,7 +148,7 @@ function SidebarCalendar({
               >
                 <div className="px-15px">
                   {isTelesales && (
-                    <div className="mb-0 form-group form-group-ezs mt-12px">
+                    <div className="mb-0 form-group form-group-ezs">
                       <div>
                         <SelectStocksTelesale
                           noOptionsMessage={() => "không có sơ sở"}

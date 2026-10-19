@@ -46,6 +46,7 @@ import { setCrStockID } from "../Auth/_redux/authSlice";
 import ArrayHelpers from "../../../helpers/ArrayHelpers";
 import { isEqual, omit } from "lodash";
 import ModalRoomAdv from "../../../components/ModalRoom/ModalRoomAdv";
+import ModalTelesalesService from "./components/ModalTelesalesService";
 
 moment.locale("vi");
 
@@ -273,6 +274,7 @@ function CalendarPage(props) {
   });
 
   const [initialValue, setInitialValue] = useState({});
+  const [telesalesService, setTelesalesService] = useState(null);
 
   const [headerTitle, setHeaderTitle] = useState("");
   const [isModalLock, setIsModalLock] = useState(false);
@@ -2879,6 +2881,8 @@ function CalendarPage(props) {
                               onOpenModal={onOpenModal}
                               setInitialValue={setInitialValue}
                               ref={CalendarRoomsRef}
+                              isTelesales={isTelesales}
+                              setTelesalesService={setTelesalesService}
                             >
                               {(CalendarRooms) => (
                                 <Select
@@ -2902,6 +2906,7 @@ function CalendarPage(props) {
                                     {
                                       value: "PickerCareSchedule",
                                       label: "Lịch chăm sóc",
+                                      hidden: true,
                                     },
                                   ].filter((x) => !x.hidden)}
                                   value={topCalendar.type}
@@ -2947,99 +2952,88 @@ function CalendarPage(props) {
                     </PickerCalendarClass>
                   )}
                 </PickerCareSchedule>
+                {!isTelesales && (
+                  <Dropdown className="w-auto">
+                    <Dropdown.Toggle className="!bg-[#ede7fe] hover:!bg-[#8561f9] !border-0 h-[40px] px-10px w-100 hide-icon-after no-after group">
+                      <i className="fa-light fa-gear pr-0 text-[15px] !text-[#8561f9] group-hover:!text-white"></i>
+                    </Dropdown.Toggle>
 
-                <Dropdown className="w-auto">
-                  <Dropdown.Toggle className="!bg-[#ede7fe] hover:!bg-[#8561f9] !border-0 h-[40px] px-10px w-100 hide-icon-after no-after group">
-                    <i className="fa-light fa-gear pr-0 text-[15px] !text-[#8561f9] group-hover:!text-white"></i>
-                  </Dropdown.Toggle>
+                    <Dropdown.Menu className="w-[200px]" variant="dark">
+                      {pos_mng_pos_mng?.hasRight && (
+                        <PickerSettingCalendar
+                          SettingCalendar={SettingCalendar}
+                        >
+                          {({ open }) => (
+                            <Dropdown.Item href="#" onClick={open}>
+                              Cài đặt bảng lịch
+                            </Dropdown.Item>
+                          )}
+                        </PickerSettingCalendar>
+                      )}
 
-                  <Dropdown.Menu className="w-[200px]" variant="dark">
-                    {
-                      <PickerSettingCalendar SettingCalendar={SettingCalendar}>
-                        {({ open }) => (
-                          <Dropdown.Item href="#" onClick={open}>
-                            Cài đặt bảng lịch
-                          </Dropdown.Item>
-                        )}
-                      </PickerSettingCalendar>
-                    }
-
-                    {!isTelesales && (
-                      <Dropdown.Item href="#" onClick={onOpenModalLock}>
-                        Cài đặt khóa lịch
-                      </Dropdown.Item>
-                    )}
-                    {!isTelesales && isRooms && (
-                      <Dropdown.Item href="#" onClick={onOpenModalRoom}>
-                        Cài đặt phòng
-                      </Dropdown.Item>
-                    )}
-                    {!isTelesales && isRooms_nang_cao && (
-                      <ModalRoomAdv>
-                        {({ open }) => (
-                          <Dropdown.Item href="#" onClick={open}>
-                            Cài đặt tags giường
-                          </Dropdown.Item>
-                        )}
-                      </ModalRoomAdv>
-                    )}
-                    {SettingBookOnline && (
-                      <PickerSettingBookOnline
-                        TimeOpen={TimeOpen}
-                        TimeClose={TimeClose}
-                      >
-                        {({ open }) => (
-                          <Dropdown.Item href="#" onClick={open}>
-                            Cài đặt đặt lịch Online
-                          </Dropdown.Item>
-                        )}
-                      </PickerSettingBookOnline>
-                    )}
-                    {lop_hoc_pt && (
-                      <PickerClass TimeOpen={TimeOpen} TimeClose={TimeClose}>
-                        {({ open }) => (
-                          <Dropdown.Item href="#" onClick={open}>
-                            Cài đặt lớp học
-                          </Dropdown.Item>
-                        )}
-                      </PickerClass>
-                    )}
-                    {GlobalConfig?.Admin?.roster && (
-                      <Dropdown.Item
-                        href="#"
-                        onClick={() => {
-                          window?.top?.RosterSettingsModal &&
-                            window?.top?.RosterSettingsModal();
-                        }}
-                      >
-                        Cài đặt ca Roster
-                      </Dropdown.Item>
-                    )}
-                    {GlobalConfig?.Admin?.chinhsachluongchitiet && (
-                      <Dropdown.Item
-                        href="#"
-                        onClick={() => {
-                          window?.top?.ExtraSalarySettingsModal &&
-                            window?.top?.ExtraSalarySettingsModal();
-                        }}
-                      >
-                        Cài đặt phụ cấp gửi xe
-                      </Dropdown.Item>
-                    )}
-                    <PickerCalendarStaffsSort>
-                      {({ open }) => (
+                      {!isTelesales && (
+                        <Dropdown.Item href="#" onClick={onOpenModalLock}>
+                          Cài đặt khóa lịch
+                        </Dropdown.Item>
+                      )}
+                      {!isTelesales && isRooms && (
+                        <Dropdown.Item href="#" onClick={onOpenModalRoom}>
+                          Cài đặt phòng
+                        </Dropdown.Item>
+                      )}
+                      {!isTelesales && isRooms_nang_cao && (
+                        <ModalRoomAdv>
+                          {({ open }) => (
+                            <Dropdown.Item href="#" onClick={open}>
+                              Cài đặt tags giường
+                            </Dropdown.Item>
+                          )}
+                        </ModalRoomAdv>
+                      )}
+                      {SettingBookOnline && (
+                        <PickerSettingBookOnline
+                          TimeOpen={TimeOpen}
+                          TimeClose={TimeClose}
+                        >
+                          {({ open }) => (
+                            <Dropdown.Item href="#" onClick={open}>
+                              Cài đặt đặt lịch Online
+                            </Dropdown.Item>
+                          )}
+                        </PickerSettingBookOnline>
+                      )}
+                      {lop_hoc_pt && (
+                        <PickerClass TimeOpen={TimeOpen} TimeClose={TimeClose}>
+                          {({ open }) => (
+                            <Dropdown.Item href="#" onClick={open}>
+                              Cài đặt lớp học
+                            </Dropdown.Item>
+                          )}
+                        </PickerClass>
+                      )}
+                      {GlobalConfig?.Admin?.roster && (
                         <Dropdown.Item
                           href="#"
                           onClick={() => {
-                            open();
+                            window?.top?.RosterSettingsModal &&
+                              window?.top?.RosterSettingsModal();
                           }}
                         >
-                          Sắp xếp nhân viên
+                          Cài đặt ca Roster
                         </Dropdown.Item>
                       )}
-                    </PickerCalendarStaffsSort>
-                    {GlobalConfig?.Admin?.Feedbackpro && (
-                      <PickerRatingService>
+                      {GlobalConfig?.Admin?.chinhsachluongchitiet && (
+                        <Dropdown.Item
+                          href="#"
+                          onClick={() => {
+                            window?.top?.ExtraSalarySettingsModal &&
+                              window?.top?.ExtraSalarySettingsModal();
+                          }}
+                        >
+                          Cài đặt phụ cấp gửi xe
+                        </Dropdown.Item>
+                      )}
+                      <PickerCalendarStaffsSort>
                         {({ open }) => (
                           <Dropdown.Item
                             href="#"
@@ -3047,13 +3041,27 @@ function CalendarPage(props) {
                               open();
                             }}
                           >
-                            Quản lý đánh giá
+                            Sắp xếp nhân viên
                           </Dropdown.Item>
                         )}
-                      </PickerRatingService>
-                    )}
-                  </Dropdown.Menu>
-                </Dropdown>
+                      </PickerCalendarStaffsSort>
+                      {GlobalConfig?.Admin?.Feedbackpro && (
+                        <PickerRatingService>
+                          {({ open }) => (
+                            <Dropdown.Item
+                              href="#"
+                              onClick={() => {
+                                open();
+                              }}
+                            >
+                              Quản lý đánh giá
+                            </Dropdown.Item>
+                          )}
+                        </PickerRatingService>
+                      )}
+                    </Dropdown.Menu>
+                  </Dropdown>
+                )}
               </div>
             </div>
             <div className={clsx("grow position-relative")}>
@@ -3098,7 +3106,7 @@ function CalendarPage(props) {
                   dayGridMonth: {
                     dayMaxEvents: 2,
                     dateClick: ({ date }) => {
-                      if (isTelesales) return;
+                      //if (isTelesales) return;
                       setInitialValue({ ...initialValue, BookDate: date });
                       onOpenModal();
                     },
@@ -3140,7 +3148,7 @@ function CalendarPage(props) {
                     now: moment(new Date()).format("YYYY-MM-DD HH:mm"),
                     scrollTime: moment(new Date()).format("HH:mm"),
                     dateClick: ({ date }) => {
-                      if (isTelesales) return;
+                      //if (isTelesales) return;
                       setInitialValue({ ...initialValue, BookDate: date });
                       onOpenModal();
                     },
@@ -3179,7 +3187,7 @@ function CalendarPage(props) {
                     scrollTime: moment(new Date()).format("HH:mm"),
                     slotMinWidth: "50",
                     dateClick: ({ date }) => {
-                      if (isTelesales) return;
+                      //if (isTelesales) return;
                       setInitialValue({ ...initialValue, BookDate: date });
                       onOpenModal();
                     },
@@ -3226,7 +3234,7 @@ function CalendarPage(props) {
                     },
                     dateClick: ({ resource, jsEvent, date }) => {
                       if (
-                        isTelesales ||
+                        //isTelesales ||
                         jsEvent.target.classList.contains("fc-no-event")
                       )
                         return;
@@ -3317,10 +3325,14 @@ function CalendarPage(props) {
                 }}
                 eventClick={({ event, el }) => {
                   const { _def, extendedProps } = event;
-                  if (_def.extendedProps.os && isTelesales) return;
+                  //if (_def.extendedProps.os && isTelesales) return;
                   if (extendedProps?.noEvent) return;
 
                   if (_def.extendedProps.os) {
+                    if (isTelesales) {
+                      setTelesalesService(extendedProps);
+                      return;
+                    }
                     if (
                       topCalendar?.type?.value === "resourceTimelineDay" &&
                       _def.extendedProps.os?.Status === "done" &&
@@ -3578,6 +3590,11 @@ function CalendarPage(props) {
         </div>
       </div>
 
+      <ModalTelesalesService
+        os={telesalesService?.os}
+        staffs={telesalesService?.staffs}
+        onHide={() => setTelesalesService(null)}
+      />
       <ModalCalendar
         show={isModal}
         onHide={onHideModal}
