@@ -183,15 +183,27 @@ function ModalCalendar({
     "pos_mng_pos_mng",
   ]);
 
-  const { isLoading } = useQuery({
-    queryKey: ["BookID", show],
+  const {
+    data: loadedBooking,
+    isFetching: isFetchingBooking,
+    isError: bookingLoadError,
+    refetch: reloadBooking,
+  } = useQuery({
+    queryKey: ["BookID", initialValue?.ID, show],
+    cacheTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     queryFn: async () => {
       let { books } = await CalendarCrud.getBookID(initialValue?.ID);
-      return books && books.length > 0 ? books[0] : null;
+      const booking = books && books.length > 0 ? books[0] : null;
+      if (booking && String(booking.ID) !== String(initialValue?.ID)) {
+        throw new Error("Booking trả về không khớp lịch đang mở.");
+      }
+      return booking;
     },
     onSuccess: (rs) => {
       if (rs) {
-        let newDesc = rs.Desc;
+        let newDesc = rs.Desc || "";
         let AmountPeople = {
           label: "1 khách",
           value: 1,
@@ -317,6 +329,13 @@ function ModalCalendar({
     enabled: Boolean(initialValue?.ID) && show,
   });
 
+  const isLoading =
+    Boolean(initialValue?.ID) &&
+    (isFetchingBooking ||
+      bookingLoadError ||
+      !loadedBooking ||
+      String(initialValues.ID) !== String(initialValue.ID));
+
   const { isFetching: loadingNow } = useQuery({
     queryKey: ["getTime", show],
     queryFn: async () => {
@@ -337,108 +356,7 @@ function ModalCalendar({
 
   useEffect(() => {
     if (show) {
-      if (initialValue.ID) {
-        let newDesc = initialValue?.Desc || "";
-        let AmountPeople = {
-          label: "1 khách",
-          value: 1,
-        };
-        let TagSetting = [];
-        let descSplit = newDesc.split("\n");
-        for (let i of descSplit) {
-          if (i.includes("Số lượng khách:")) {
-            let SL = Number(i.match(/\d+/)[0]);
-            AmountPeople = {
-              label: SL + " khách",
-              value: SL,
-            };
-          }
-          if (i.includes("Tags:")) {
-            let newTagSetting = i.replaceAll("Tags: ", "");
-            TagSetting = newTagSetting
-              .split(",")
-              .map((x) => ({ label: x, value: x }));
-          }
-          if (i.includes("Ghi chú:")) {
-            newDesc = i.replaceAll("Ghi chú: ", "");
-          }
-        }
-
-        let UserServiceIDs = [];
-
-        if (initialValue?.UserServiceIDs) {
-          let UserServiceIDsSplit = initialValue.UserServiceIDs.split(
-            ",",
-          ).map((x) => Number(x));
-
-          if (
-            window?.top?.Info?.AllGroups &&
-            window?.top?.Info?.AllGroups.length > 0
-          ) {
-            UserServiceIDs = window?.top?.Info?.AllGroups.flatMap((g) =>
-              Array.isArray(g.Users) ? g.Users : [],
-            ) // gom tất cả user
-              .filter((u) => UserServiceIDsSplit.includes(u.ID)) // lọc user có trong UserService
-              .reduce((acc, user) => {
-                // loại trừ trùng ID
-                if (!acc.some((u) => u.ID === user.ID)) acc.push(user);
-                return acc;
-              }, []);
-          }
-        }
-
-        setInitialValues((prevState) => ({
-          ...prevState,
-          ID: initialValue?.ID,
-          MemberID: {
-            label:
-              initialValue?.Member?.MobilePhone === "0000000000"
-                ? initialValue?.FullName
-                : initialValue?.Member?.FullName,
-            text:
-              initialValue?.Member?.MobilePhone === "0000000000"
-                ? initialValue?.FullName
-                : initialValue?.Member?.FullName,
-            value: initialValue?.Member?.ID,
-            suffix:
-              initialValue?.Member?.MobilePhone === "0000000000"
-                ? initialValue?.Phone
-                : initialValue?.Member?.MobilePhone,
-          },
-          FullName: initialValue?.FullName || "",
-          Phone: initialValue?.Phone || "",
-          RootIdS: initialValue?.Roots
-            ? initialValue.Roots.map((item) => ({
-                ...item,
-                value: item.ID,
-                label: item.Title,
-              }))
-            : "",
-          Status: initialValue.Status,
-          BookDate: initialValue.BookDate,
-          StockID: initialValue.StockID,
-          Desc: newDesc.replaceAll("</br>", "\n"),
-          UserServiceIDs: UserServiceIDs
-            ? UserServiceIDs.map((item) => ({
-                ...item,
-                value: item.ID,
-                label: item.FullName,
-              }))
-            : [],
-          AtHome: initialValue.AtHome,
-          IsMemberCurrent: getIsMember(initialValue),
-          CreateBy: initialValue?.CreateBy || "",
-          TeleTags: initialValue?.Member?.TeleTags || "",
-          AmountPeople,
-          TagSetting,
-          TreatmentJson: initialValue?.TreatmentJson
-            ? JSON.parse(initialValue?.TreatmentJson)
-            : "",
-          History: initialValue?.HistoryJSON
-            ? JSON.parse(initialValue?.HistoryJSON)
-            : "",
-        }));
-      } else {
+      if (!initialValue.ID) {
         setInitialValues((prevState) => ({
           ...prevState,
           StockID: AuthCrStockID,
@@ -446,7 +364,8 @@ function ModalCalendar({
           UserServiceIDs: initialValue?.UserServiceIDs || [],
           MemberID: initialValue?.MemberID || null,
           TreatmentJson: initialValue?.TreatmentJson || "",
-          MultipleMembers: initialValue?.MultipleMembers ||
+          MultipleMembers:
+            initialValue?.MultipleMembers ||
             initialDefault.MultipleMembers.map((member) => ({
               ...member,
               Room: isMultipleMembers
@@ -673,7 +592,16 @@ function ModalCalendar({
         <Formik
           initialValues={initialValues}
           validationSchema={CalendarSchema}
-          onSubmit={onSubmit}
+          onSubmit={async (values, helpers) => {
+            if (
+              !show ||
+              isLoading ||
+              (initialValue?.ID &&
+                String(values.ID) !== String(initialValue.ID))
+            )
+              return;
+            return onSubmit(values, helpers);
+          }}
           enableReinitialize
         >
           {(formikProps) => {
@@ -687,13 +615,30 @@ function ModalCalendar({
             } = formikProps;
 
             return (
-              <Form className="h-100 d-flex flex-column">
-                <Modal.Header className="open-close" closeButton>
+              <Form
+                className="h-100 d-flex flex-column position-relative"
+                aria-label="Đặt lịch dịch vụ"
+                aria-busy={isLoading}
+                onClickCapture={(event) => {
+                  if (
+                    isLoading &&
+                    !event.target.closest("[data-booking-loading-overlay]")
+                  ) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                  }
+                }}
+              >
+                <Modal.Header
+                  className="open-close"
+                  closeButton
+                  inert={isLoading ? "" : undefined}
+                >
                   <Modal.Title className="text-uppercase">
                     {getTitleModal(values.Status, formikProps)}
                   </Modal.Title>
                 </Modal.Header>
-                <Modal.Body className="p-0">
+                <Modal.Body className="p-0" inert={isLoading ? "" : undefined}>
                   <div className="px-6 pt-3 mb-3 form-group form-group-ezs">
                     {/* <label className="mb-1 d-none d-md-block">Khách hàng</label> */}
 
@@ -1475,7 +1420,10 @@ function ModalCalendar({
                   )}
                 </Modal.Body>
                 {initialValues.Status !== "CHUA_XAC_NHAN" && (
-                  <Modal.Footer className="justify-content-between">
+                  <Modal.Footer
+                    className="justify-content-between"
+                    inert={isLoading ? "" : undefined}
+                  >
                     <div className="d-flex w-100">
                       <div className="flex-1">
                         {!values?.ID && (
@@ -1495,7 +1443,9 @@ function ModalCalendar({
                                   : ""
                               } w-auto my-0 mr-0 h-auto`}
                               disabled={
-                                btnLoading.isBtnBooking || WALK_IN.isLoading
+                                isLoading ||
+                                btnLoading.isBtnBooking ||
+                                WALK_IN.isLoading
                               }
                             >
                               Đặt lịch ngay
@@ -1701,6 +1651,48 @@ function ModalCalendar({
                     setInputValue("");
                   }}
                 />
+                {isLoading && (
+                  <div
+                    data-booking-loading-overlay=""
+                    className="p-4 position-absolute d-flex align-items-center justify-content-center"
+                    style={{
+                      inset: 0,
+                      zIndex: 10,
+                      background: "rgba(255, 255, 255, 0.8)",
+                    }}
+                  >
+                    {bookingLoadError ? (
+                      <div role="alert" className="text-center">
+                        <p>
+                          Không tải được thông tin đặt lịch. Vui lòng thử lại.
+                        </p>
+                        <button
+                          type="button"
+                          className="mr-2 btn btn-sm btn-secondary"
+                          onClick={onHide}
+                        >
+                          Đóng
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-primary"
+                          onClick={() => reloadBooking()}
+                        >
+                          Thử lại
+                        </button>
+                      </div>
+                    ) : (
+                      <div
+                        className="spinner-border text-primary"
+                        role="status"
+                      >
+                        <span className="sr-only">
+                          Đang tải thông tin đặt lịch...
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
               </Form>
             );
           }}
