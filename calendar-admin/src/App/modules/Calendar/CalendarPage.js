@@ -804,11 +804,11 @@ function CalendarPage(props) {
       ...prevState,
       isBtnBooking: true,
     }));
-    if (isRooms_nang_cao && !v?.ID) {
+    if (isRooms_nang_cao) {
       const { valid, message } = await validateBooking({
         Booking: v,
       });
-      
+
       if (!valid) {
         // const staffError = errors?.find((error) => error.type === "STAFF");
 

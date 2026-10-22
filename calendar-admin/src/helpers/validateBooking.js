@@ -119,7 +119,17 @@ const enrichExistingBookings = (bookings = [], rootsMinutes = []) => {
 
       Clients: Array.isArray(booking?.InfoMore?.Clients)
         ? booking.InfoMore.Clients.map((client) =>
-            enrichClient(client, rootsMinutes),
+            enrichClient(
+              {
+                ...client,
+                UserServiceIDs:
+                  client.UserServiceIDs ??
+                  (booking.InfoMore.Clients.length === 1
+                    ? booking.UserServiceIDs ?? booking.UserServices
+                    : null),
+              },
+              rootsMinutes,
+            ),
           )
         : [],
     },
@@ -535,6 +545,156 @@ const validateResources = ({
    */
   const errors = [];
 
+  if (window?.top?.GlobalConfig?.Admin?.Nola_chinhsachluongchitiet === true) {
+    const getRoomID = (interval) => {
+      const room = interval.client?.Room;
+      return room?.value ?? room?.ID ?? room?.id;
+    };
+    const sameRoom = (first, second) => {
+      const firstID = getRoomID(first);
+      const secondID = getRoomID(second);
+      if (firstID != null && secondID != null) {
+        return String(firstID) === String(secondID);
+      }
+      // Tên loại giường chỉ dùng để đếm sức chứa, không đại diện một giường cụ thể.
+      return (
+        Boolean(first.Room) &&
+        first.Room === second.Room &&
+        !stockBedTypes.some((bed) => String(bed.Title).trim() === first.Room)
+      );
+    };
+    const conflicts = currentIntervals.flatMap((interval, index) =>
+      [...existingIntervals, ...currentIntervals.slice(0, index)]
+        .filter(
+          (other) =>
+            sameRoom(interval, other) &&
+            interval.start.isBefore(other.end) &&
+            other.start.isBefore(interval.end),
+        )
+        .map((other) => ({
+          Index: interval.Index,
+          Room: interval.Room,
+          BookingID: other.ID,
+          From: moment.max(interval.start, other.start).valueOf(),
+          To: other.end.valueOf(),
+        })),
+    );
+    const rooms = new Map();
+    conflicts.forEach((item) => {
+      const previous = rooms.get(item.Room);
+      rooms.set(
+        item.Room,
+        previous
+          ? {
+              ...item,
+              From: Math.min(previous.From, item.From),
+              To: Math.max(previous.To, item.To),
+            }
+          : item,
+      );
+    });
+    const items = Array.from(rooms.values(), (item) => ({
+      ...item,
+      From: moment(item.From).format("HH:mm DD-MM-YYYY"),
+      To: moment(item.To).format("HH:mm DD-MM-YYYY"),
+    }));
+    if (items.length > 0) {
+      errors.push({
+        type: "ROOM_OCCUPIED",
+        message: items
+          .map(
+            (item) =>
+              `Giường ${highlight(item.Room)} đang được sử dụng từ ${highlight(
+                item.From,
+              )} đến ${highlight(item.To)}.`,
+          )
+          .join("<br />"),
+        messageText: items
+          .map(
+            (item) =>
+              `Giường "${item.Room}" đang được sử dụng từ ${item.From} đến ${item.To}.`,
+          )
+          .join(" "),
+        items,
+      });
+    }
+    const getStaffs = (interval) => {
+      const value = interval.client?.UserServiceIDs;
+      const options = Array.isArray(value)
+        ? value
+        : value == null
+        ? []
+        : typeof value === "object"
+        ? [value]
+        : String(value).split(",");
+      return options
+        .filter((option) => option != null)
+        .map((option) => ({
+          ID: String(
+            option?.value ??
+              option?.ID ??
+              option?.id ??
+              (typeof option === "object" ? "" : option),
+          ).trim(),
+          Name: option?.label || option?.FullName || option?.text,
+        }))
+        .filter((staff) => staff.ID && staff.ID !== "0");
+    };
+    const staffConflicts = new Map();
+    currentIntervals.forEach((interval, index) => {
+      const selectedStaffs = getStaffs(interval);
+      [...existingIntervals, ...currentIntervals.slice(0, index)]
+        .filter(
+          (other) =>
+            interval.start.isBefore(other.end) &&
+            other.start.isBefore(interval.end),
+        )
+        .forEach((other) => {
+          const busyStaffs = getStaffs(other);
+          selectedStaffs.forEach((staff) => {
+            const busy = busyStaffs.find((item) => item.ID === staff.ID);
+            if (!busy) return;
+            const previous = staffConflicts.get(staff.ID);
+            const from = moment.max(interval.start, other.start).valueOf();
+            const to = other.end.valueOf();
+            staffConflicts.set(staff.ID, {
+              UserID: staff.ID,
+              Name: staff.Name || busy.Name || `#${staff.ID}`,
+              From: previous ? Math.min(previous.From, from) : from,
+              To: previous ? Math.max(previous.To, to) : to,
+            });
+          });
+        });
+    });
+    if (staffConflicts.size > 0) {
+      const items = Array.from(staffConflicts.values(), (item) => ({
+        ...item,
+        From: moment(item.From).format("HH:mm DD-MM-YYYY"),
+        To: moment(item.To).format("HH:mm DD-MM-YYYY"),
+      }));
+      errors.push({
+        type: "STAFF_OCCUPIED",
+        message: items
+          .map(
+            (item) =>
+              `Nhân viên ${highlight(
+                item.Name,
+              )} đang thực hiện dịch vụ từ ${highlight(
+                item.From,
+              )} đến ${highlight(item.To)}.`,
+          )
+          .join("<br />"),
+        messageText: items
+          .map(
+            (item) =>
+              `Nhân viên "${item.Name}" đang thực hiện dịch vụ từ ${item.From} đến ${item.To}.`,
+          )
+          .join(" "),
+        items,
+      });
+    }
+  }
+
   /*
    * Dịch vụ có Rels nhưng chưa chọn Room.
    */
@@ -648,7 +808,10 @@ const validateResources = ({
   /*
    * Không đủ nhân viên.
    */
-  if (staffResult.missing > 0) {
+  if (
+    staffResult.missing > 0 &&
+    !errors.some((error) => error.type === "STAFF_OCCUPIED")
+  ) {
     const staffMessage =
       usersOnline.length === 0
         ? `Không thể nhận lịch vào lúc ${highlight(
@@ -701,7 +864,10 @@ const validateResources = ({
   /*
    * Tổng hợp tất cả loại giường bị thiếu.
    */
-  const unavailableBeds = bedsResult.filter((bed) => bed.Missing > 0);
+  const occupiedRooms = errors.find((error) => error.type === "ROOM_OCCUPIED")?.items || [];
+  const unavailableBeds = bedsResult.filter((bed) =>
+    bed.Missing > 0 && !occupiedRooms.some((item) => roomMatchesBedType(item.Room, bed.Title)),
+  );
 
   unavailableBeds.forEach((unavailableBed) => {
     const bedMessage =
@@ -963,7 +1129,7 @@ export async function validateBooking(params) {
           {
             Index: 0,
 
-            UserServiceIDs: null,
+            UserServiceIDs: item.staffs || [],
 
             Room: item?.os?.Room || "",
 

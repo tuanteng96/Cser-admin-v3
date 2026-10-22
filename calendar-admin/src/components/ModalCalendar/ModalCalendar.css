@@ -1,0 +1,255 @@
+.booking-calendar {
+  --booking-border: #e2e8f0;
+  --booking-muted: #64748b;
+  --booking-ink: #1e293b;
+  --booking-accent: #0f766e;
+}
+.booking-calendar .booking-customer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.booking-calendar .booking-customer {
+  min-width: 0;
+  border: 1px solid var(--booking-border);
+  border-radius: 12px;
+  background: #fff;
+}
+.booking-calendar .booking-customer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 14px;
+  border-bottom: 1px solid var(--booking-border);
+  border-radius: 12px 12px 0 0;
+  background: #f8fafc;
+}
+.booking-calendar .booking-customer-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.booking-calendar .booking-customer-title h4 {
+  margin: 0;
+  color: var(--booking-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.booking-calendar .booking-customer-body {
+  padding: 14px;
+}
+.booking-calendar .booking-service-list {
+  min-width: 0;
+}
+.booking-calendar .booking-service-list--timeline {
+  padding-left: 30px;
+}
+.booking-calendar .booking-service {
+  position: relative;
+}
+.booking-calendar .booking-service-list--timeline .booking-service {
+  padding-bottom: 16px;
+}
+.booking-calendar .booking-service-list--timeline .booking-service:last-child {
+  padding-bottom: 0;
+}
+.booking-calendar
+  .booking-service-list--timeline
+  .booking-service::before {
+  content: "";
+  position: absolute;
+  top: 30px;
+  bottom: -30px;
+  left: -19px;
+  width: 1px;
+  background: #cbd5e1;
+}
+.booking-calendar .booking-service-list--timeline .booking-service:last-child::before {
+  bottom: 0;
+}
+.booking-calendar .booking-service-list--timeline .booking-service::after {
+  content: "";
+  position: absolute;
+  top: 30px;
+  left: -8px;
+  width: 8px;
+  height: 1px;
+  background: #cbd5e1;
+  pointer-events: none;
+}
+.booking-calendar .booking-service-number {
+  position: absolute;
+  top: 19px;
+  left: -30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid #b2dcd4;
+  border-radius: 50%;
+  background: #edf8f5;
+  color: var(--booking-accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+.booking-calendar .booking-service-list--timeline .booking-service-card {
+  padding: 12px;
+  border: 1px solid var(--booking-border);
+  border-radius: 9px;
+}
+.booking-calendar .booking-service-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 12px;
+  color: var(--booking-muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.booking-calendar .booking-field {
+  min-width: 0;
+}
+.booking-calendar .booking-assignment {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+.booking-calendar .select__control {
+  min-height: 42px;
+  border-color: #cbd5e1;
+  border-radius: 7px;
+  box-shadow: none;
+}
+.booking-calendar .select__control:hover {
+  border-color: #94a3b8;
+}
+.booking-calendar .select__control--is-focused {
+  border-color: #3699ff;
+  box-shadow: 0 0 0 3px #e1f0ff;
+}
+.booking-calendar .select__indicator-separator {
+  display: none;
+}
+.booking-calendar .select__placeholder {
+  color: var(--booking-muted);
+}
+.booking-calendar .select__multi-value {
+  max-width: 100%;
+}
+.booking-calendar .select__multi-value__label {
+  white-space: normal;
+}
+.booking-calendar .booking-delete-customer,
+.booking-calendar .booking-delete-service,
+.booking-calendar .booking-add-service,
+.booking-calendar .booking-add-customer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.booking-calendar .booking-delete-customer {
+  width: 32px;
+  min-height: 32px;
+  padding: 0;
+  color: #be123c;
+}
+.booking-calendar .booking-delete-service {
+  width: 36px;
+  padding: 0;
+  color: var(--booking-muted);
+}
+.booking-calendar .booking-delete-customer:hover,
+.booking-calendar .booking-delete-service:hover {
+  color: #be123c;
+  background: #fff1f2;
+}
+.booking-calendar .booking-add-service {
+  display: flex;
+  width: 100%;
+  min-height: 42px;
+  margin-top: 16px;
+  color: #1874c9;
+  border-color: #d4e8fc;
+  background: #f0f7ff;
+}
+.booking-calendar .booking-service-list--timeline + .booking-add-service {
+  position: relative;
+  width: calc(100% - 30px);
+  margin-left: 30px;
+}
+.booking-calendar .booking-service-list--timeline + .booking-add-service::before {
+  content: "";
+  position: absolute;
+  top: -17px;
+  bottom: 50%;
+  left: -20px;
+  width: 20px;
+  border-left: 1px solid #cbd5e1;
+  border-bottom: 1px solid #cbd5e1;
+  border-bottom-left-radius: 6px;
+  pointer-events: none;
+}
+.booking-calendar .booking-add-service:hover {
+  border-color: #93c5fd;
+  background: #e1f0ff;
+}
+.booking-calendar .booking-add-customer {
+  width: 100%;
+  min-height: 44px;
+  color: var(--booking-accent);
+  border: 1px dashed #a3c9c2;
+  background: #f6fbf9;
+}
+.booking-calendar .booking-add-customer:hover {
+  border-color: var(--booking-accent);
+  background: #e6f5f2;
+}
+.booking-calendar button:focus-visible {
+  outline: 2px solid #3699ff;
+  outline-offset: 3px;
+}
+@media (max-width: 480px) {
+  .booking-calendar .booking-customer-header {
+    padding: 4px 10px;
+  }
+  .booking-calendar .booking-customer-body {
+    padding: 10px;
+  }
+}
+@media (pointer: coarse) {
+  .booking-calendar .booking-delete-customer,
+  .booking-calendar .booking-delete-service,
+  .booking-calendar .booking-add-service {
+    min-height: 44px;
+  }
+  .booking-calendar .booking-delete-service {
+    width: 44px;
+  }
+}
+
+.booking-calendar .booking-resource-error {
+  margin-top: 5px;
+  color: #be123c;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.booking-calendar .is-invalid .select__control {
+  border-color: #f64e60;
+}
