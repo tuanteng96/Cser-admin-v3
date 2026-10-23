@@ -187,9 +187,7 @@ function CalendarPage(props) {
 
   let isMultipleMembers = GlobalConfig?.Admin?.isMultipleMembersBook;
 
-  let { pos_mng_pos_mng } = useRoles(["pos_mng_pos_mng"], {
-    ID: AuthCrStockID,
-  });
+  let { pos_mng_pos_mng } = useRoles(["pos_mng_pos_mng"], AuthCrStockID);
 
   let optionsCalendar = [
     {

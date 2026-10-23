@@ -187,7 +187,7 @@ function ModalCalendar({
     "adminTools_byStock",
     "pos_mng_pos_mng",
   ]);
-
+  console.log(pos_mng_pos_mng)
   const {
     data: loadedBooking,
     isFetching: isFetchingBooking,
@@ -1037,7 +1037,7 @@ function ModalCalendar({
                   )}
 
                   {isMultipleMembers && (
-                    <section className="booking-calendar booking-services px-6 py-4 border-top" aria-label="Dịch vụ theo khách hàng">
+                    <section className="px-6 py-4 booking-calendar booking-services border-top" aria-label="Dịch vụ theo khách hàng">
                       <FieldArray
                         name="MultipleMembers"
                         render={(arrayHelpers) => (

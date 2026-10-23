@@ -10,11 +10,10 @@ const formatArray = {
     return newPages;
   },
   findNodeByName: (data, name) => {
-    let response = null;
-    let findNameItem = (tree) => {
+    let findNameItem = (tree, key) => {
       let result = null;
       if (
-        (tree?.name_and_group === name || tree?.name === name) &&
+        tree?.[key] === name &&
         !tree?.subs
       ) {
         return tree;
@@ -22,20 +21,20 @@ const formatArray = {
 
       if (Array.isArray(tree.children) && tree.children.length > 0) {
         tree.children.some((node) => {
-          result = findNameItem(node);
+          result = findNameItem(node, key);
           return result;
         });
       }
       return result;
     };
     if (!data) return null;
-    for (let item of data) {
-      if (findNameItem(item)) {
-        response = findNameItem(item);
-        break;
+    for (let key of ["name_and_group", "name"]) {
+      for (let item of data) {
+        const result = findNameItem(item, key);
+        if (result) return result;
       }
     }
-    return response;
+    return null;
   },
   arrayMove: (array, oldIndex, newIndex) => {
     if (newIndex >= array.length) {
@@ -90,14 +89,14 @@ const hasRolesAuth = (data) => {
   return { hasRoles: newHasRoles };
 };
 
-const getHasRole = (Roles, CrStocks) => {
+const getHasRole = (Roles, CrStockID) => {
   let hasRight = Roles?.hasRight || false;
   let StockRoles = Roles?.stocksList
     ? Roles?.stocksList.map((x) => ({ ...x, label: x.Title, value: x.ID }))
     : [];
 
   if (hasRight && !Roles.IsAllStock) {
-    hasRight = StockRoles.some((x) => x.ID === CrStocks.ID);
+    hasRight = StockRoles.some((x) => x.ID === CrStockID);
   }
   return {
     hasRight,
@@ -109,7 +108,7 @@ const getHasRole = (Roles, CrStocks) => {
   };
 };
 
-export const useRoles = (nameRoles, CrStocks = window?.top?.Info?.CrStocks) => {
+export const useRoles = (nameRoles, CrStockID = window?.top?.Info?.CrStockID) => {
   const isMultiple = Array.isArray(nameRoles);
   const { rightTree } = window?.top?.Info;
 
@@ -120,7 +119,7 @@ export const useRoles = (nameRoles, CrStocks = window?.top?.Info?.CrStocks) => {
   if (!isMultiple) {
     const hasRolesItem = formatArray.findNodeByName(hasRoles, nameRoles);
     if (hasRolesItem) {
-      result[nameRoles] = { ...getHasRole(hasRolesItem, CrStocks) };
+      result[nameRoles] = { ...getHasRole(hasRolesItem, CrStockID) };
     } else {
       result[nameRoles] = { hasRight: false, StockRoles: [] };
     }
@@ -129,7 +128,7 @@ export const useRoles = (nameRoles, CrStocks = window?.top?.Info?.CrStocks) => {
       const hasRolesItem = formatArray.findNodeByName(hasRoles, key);
       
       if (hasRolesItem) {
-        result[key] = { ...getHasRole(hasRolesItem, CrStocks) };
+        result[key] = { ...getHasRole(hasRolesItem, CrStockID) };
       } else {
         result[key] = {
           hasRight: false,
