@@ -192,31 +192,37 @@ function CalendarPage(props) {
   let optionsCalendar = [
     {
       value: "dayGridMonth",
+      icon: "fa-calendar-alt !text-[#2196f3]",
       label: "Theo Tháng",
       hidden: false,
     },
     {
       value: "timeGridWeek",
+      icon: "fa-calendar-week !text-[#3699ff]",
       label: "Theo Tuần",
       hidden: false,
     },
     {
       value: "timeGridDay",
+      icon: "fa-calendar-day !text-[#8950fc]",
       label: "Theo Ngày",
       hidden: false,
     },
     {
       value: "listWeek",
+      icon: "fa-list !text-[#1bc5bd]",
       label: "Danh sách",
       hidden: false,
     },
     {
       value: "resourceTimeGridDay",
+      icon: "fa-users !text-[#3699ff]",
       label: "Nhân viên",
       hidden: false,
     },
     {
       value: "resourceTimelineDay",
+      icon: "fa-door-open !text-[#8950fc]",
       label: "Buồng / Phòng",
       hidden: !isRooms,
     },
@@ -2889,25 +2895,42 @@ function CalendarPage(props) {
                                     ...optionsCalendar,
                                     {
                                       value: "PickerCalendarRooms",
+                                      icon: "fa-users-cog !text-[#1bc5bd]",
                                       label: "Nhân viên / Phòng",
                                       hidden: false,
                                     },
                                     {
                                       value: "PickerCalendarClass",
+                                      icon: "fa-graduation-cap !text-[#ffa800]",
                                       label: "Bảng lịch lớp học",
                                       hidden: !lop_hoc_pt,
                                     },
                                     {
                                       value: "PickerControlBookOnline",
+                                      icon: "fa-globe !text-[#1bc5bd]",
                                       label: "Kiểm soát đặt lịch Online",
                                       hidden: !SettingBookOnline,
                                     },
                                     {
                                       value: "PickerCareSchedule",
+                                      icon: "fa-heart !text-[#f64e60]",
                                       label: "Lịch chăm sóc",
                                       hidden: true,
                                     },
                                   ].filter((x) => !x.hidden)}
+                                  formatOptionLabel={(option, { context }) =>
+                                    context === "menu" ? (
+                                      <span className="flex items-center">
+                                        <i
+                                          className={`fas ${option.icon} fa-fw !w-[20px] !p-0 mr-3 !text-[14px] shrink-0`}
+                                          aria-hidden="true"
+                                        />
+                                        <span>{option.label}</span>
+                                      </span>
+                                    ) : (
+                                      option.label
+                                    )
+                                  }
                                   value={topCalendar.type}
                                   onChange={(val) => {
                                     if (val?.value === "PickerCalendarClass") {
@@ -2957,13 +2980,17 @@ function CalendarPage(props) {
                       <i className="fa-light fa-gear pr-0 text-[15px] !text-[#8561f9] group-hover:!text-white"></i>
                     </Dropdown.Toggle>
 
-                    <Dropdown.Menu className="w-[200px]" variant="dark">
+                    <Dropdown.Menu className="w-[260px]" variant="dark">
                       {pos_mng_pos_mng?.hasRight && (
                         <PickerSettingCalendar
                           SettingCalendar={SettingCalendar}
                         >
                           {({ open }) => (
                             <Dropdown.Item href="#" onClick={open}>
+                              <i
+                                className="fas fa-table fa-fw !w-[20px] !p-0 mr-3 !text-[14px] !text-[#2196f3]"
+                                aria-hidden="true"
+                              />
                               Cài đặt bảng lịch
                             </Dropdown.Item>
                           )}
@@ -2972,11 +2999,19 @@ function CalendarPage(props) {
 
                       {!isTelesales && (
                         <Dropdown.Item href="#" onClick={onOpenModalLock}>
+                          <i
+                            className="fas fa-calendar-times fa-fw !w-[20px] !p-0 mr-3 !text-[14px] !text-[#f64e60]"
+                            aria-hidden="true"
+                          />
                           Cài đặt khóa lịch
                         </Dropdown.Item>
                       )}
                       {!isTelesales && isRooms && (
                         <Dropdown.Item href="#" onClick={onOpenModalRoom}>
+                          <i
+                            className="fas fa-door-open fa-fw !w-[20px] !p-0 mr-3 !text-[14px] !text-[#8950fc]"
+                            aria-hidden="true"
+                          />
                           Cài đặt phòng
                         </Dropdown.Item>
                       )}
@@ -2984,6 +3019,10 @@ function CalendarPage(props) {
                         <ModalRoomAdv>
                           {({ open }) => (
                             <Dropdown.Item href="#" onClick={open}>
+                              <i
+                                className="fas fa-tags fa-fw !w-[20px] !p-0 mr-3 !text-[14px] !text-[#8950fc]"
+                                aria-hidden="true"
+                              />
                               Cài đặt tags giường
                             </Dropdown.Item>
                           )}
@@ -2996,6 +3035,10 @@ function CalendarPage(props) {
                         >
                           {({ open }) => (
                             <Dropdown.Item href="#" onClick={open}>
+                              <i
+                                className="fas fa-globe fa-fw !w-[20px] !p-0 mr-3 !text-[14px] !text-[#1bc5bd]"
+                                aria-hidden="true"
+                              />
                               Cài đặt đặt lịch Online
                             </Dropdown.Item>
                           )}
@@ -3005,6 +3048,10 @@ function CalendarPage(props) {
                         <PickerClass TimeOpen={TimeOpen} TimeClose={TimeClose}>
                           {({ open }) => (
                             <Dropdown.Item href="#" onClick={open}>
+                              <i
+                                className="fas fa-graduation-cap fa-fw !w-[20px] !p-0 mr-3 !text-[14px] !text-[#ffa800]"
+                                aria-hidden="true"
+                              />
                               Cài đặt lớp học
                             </Dropdown.Item>
                           )}
@@ -3018,6 +3065,10 @@ function CalendarPage(props) {
                               window?.top?.RosterSettingsModal();
                           }}
                         >
+                          <i
+                            className="fas fa-user-clock fa-fw !w-[20px] !p-0 mr-3 !text-[14px] !text-[#3699ff]"
+                            aria-hidden="true"
+                          />
                           Cài đặt ca Roster
                         </Dropdown.Item>
                       )}
@@ -3029,6 +3080,10 @@ function CalendarPage(props) {
                               window?.top?.ExtraSalarySettingsModal();
                           }}
                         >
+                          <i
+                            className="fas fa-parking fa-fw !w-[20px] !p-0 mr-3 !text-[14px] !text-[#ffa800]"
+                            aria-hidden="true"
+                          />
                           Cài đặt phụ cấp gửi xe
                         </Dropdown.Item>
                       )}
@@ -3040,6 +3095,10 @@ function CalendarPage(props) {
                               open();
                             }}
                           >
+                            <i
+                              className="fas fa-sort-amount-down fa-fw !w-[20px] !p-0 mr-3 !text-[14px] !text-[#1bc5bd]"
+                              aria-hidden="true"
+                            />
                             Sắp xếp nhân viên
                           </Dropdown.Item>
                         )}
@@ -3053,6 +3112,10 @@ function CalendarPage(props) {
                                 open();
                               }}
                             >
+                              <i
+                                className="fas fa-star fa-fw !w-[20px] !p-0 mr-3 !text-[14px] !text-[#ffa800]"
+                                aria-hidden="true"
+                              />
                               Quản lý đánh giá
                             </Dropdown.Item>
                           )}
