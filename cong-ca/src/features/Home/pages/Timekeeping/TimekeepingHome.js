@@ -656,10 +656,8 @@ function TimekeepingHome(props) {
             let i = Configs?.data?.WorkTimes[index].Options?.findIndex(
               item =>
                 (item.Title === WorkToday?.Title &&
-                  (item.TimeTo === WorkToday?.TimeTo ||
-                    item.TimeTo === WorkToday?.TimeTo)) ||
+                  item.TimeTo === WorkToday?.TimeTo) ||
                 (item.Title === WorkToday?.Title &&
-                  item.TimeTo === WorkToday?.TimeTo &&
                   item.TimeFrom === WorkToday?.TimeFrom)
             )
 
@@ -1976,7 +1974,7 @@ function TimekeepingHome(props) {
               : newRowData?.WorkTrack?.Info?.CheckOut?.TimekeepingTypeValue
         }
       }
-      
+
       return {
         ...date,
         ...newRowData,
@@ -2192,7 +2190,7 @@ function TimekeepingHome(props) {
 
       newValues.edit.push(obj)
     }
-    
+
     saveTimeKeepMutation.mutate(newValues, {
       onSuccess: () => {
         refetch().then(
@@ -2332,6 +2330,7 @@ function TimekeepingHome(props) {
       .join(':')
 
   const rowClassName = ({ rowData }) => {
+    
     return (
       (rowData.Dates.some(x => x?.WorkTrack?.Info?.WorkToday?.isOff) &&
         '!bg-[#ffe2e5]') ||
