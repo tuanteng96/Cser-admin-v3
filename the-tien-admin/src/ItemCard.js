@@ -573,19 +573,19 @@ export default function ItemCard({ item, onRefetch, index, targetCardId }) {
                 item.gia_tri_chi_tieu_sp !== 0 ||
                 item.gia_tri_chi_tieu_dv !== 0) && (
                 <PopoverRender>
-                  <div class="border-b px-3 py-2.5">
-                    <div class="font-light text-muted mb-px">
+                  <div className="border-b px-3 py-2.5">
+                    <div className="mb-px font-light text-muted">
                       Chi tiêu sản phẩm
                     </div>
-                    <div class="font-medium">
+                    <div className="font-medium">
                       {formatVND(item.gia_tri_chi_tieu_sp - item.su_dung_sp)}
                     </div>
                   </div>
-                  <div class="px-3 py-2.5">
-                    <div class="font-light text-muted mb-px">
+                  <div className="px-3 py-2.5">
+                    <div className="mb-px font-light text-muted">
                       Chi tiêu dịch vụ
                     </div>
-                    <div class="font-medium">
+                    <div className="font-medium">
                       {formatVND(item.gia_tri_chi_tieu_dv - item.su_dung_dv)}
                     </div>
                   </div>
@@ -662,19 +662,19 @@ export default function ItemCard({ item, onRefetch, index, targetCardId }) {
                   {formatVND(item.gia_tri_the)}
                   {(item.gioi_han_sp !== 0 || item.gioi_han_dv !== 0) && (
                     <PopoverRender>
-                      <div class="border-b px-3 py-2.5">
-                        <div class="font-light text-muted mb-px">
+                      <div className="border-b px-3 py-2.5">
+                        <div className="mb-px font-light text-muted">
                           Chi tiêu sản phẩm
                         </div>
-                        <div class="font-medium">
+                        <div className="font-medium">
                           {formatVND(item.gioi_han_sp)}
                         </div>
                       </div>
-                      <div class="px-3 py-2.5">
-                        <div class="font-light text-muted mb-px">
+                      <div className="px-3 py-2.5">
+                        <div className="mb-px font-light text-muted">
                           Chi tiêu dịch vụ
                         </div>
-                        <div class="font-medium">
+                        <div className="font-medium">
                           {formatVND(item.gioi_han_dv)}
                         </div>
                       </div>
@@ -691,19 +691,19 @@ export default function ItemCard({ item, onRefetch, index, targetCardId }) {
                   {(item.gia_tri_chi_tieu_sp !== 0 ||
                     item.gia_tri_chi_tieu_dv !== 0) && (
                     <PopoverRender>
-                      <div class="border-b px-3 py-2.5">
-                        <div class="font-light text-muted mb-px">
+                      <div className="border-b px-3 py-2.5">
+                        <div className="mb-px font-light text-muted">
                           Chi tiêu sản phẩm
                         </div>
-                        <div class="font-medium">
+                        <div className="font-medium">
                           {formatVND(item.gia_tri_chi_tieu_sp)}
                         </div>
                       </div>
-                      <div class="px-3 py-2.5">
-                        <div class="font-light text-muted mb-px">
+                      <div className="px-3 py-2.5">
+                        <div className="mb-px font-light text-muted">
                           Chi tiêu dịch vụ
                         </div>
-                        <div class="font-medium">
+                        <div className="font-medium">
                           {formatVND(item.gia_tri_chi_tieu_dv)}
                         </div>
                       </div>
@@ -811,19 +811,19 @@ export default function ItemCard({ item, onRefetch, index, targetCardId }) {
                 item.gia_tri_chi_tieu_sp !== 0 ||
                 item.gia_tri_chi_tieu_dv !== 0) && (
                 <PopoverRender>
-                  <div class="border-b px-3 py-2.5">
-                    <div class="font-light text-muted mb-px">
+                  <div className="border-b px-3 py-2.5">
+                    <div className="mb-px font-light text-muted">
                       Chi tiêu sản phẩm
                     </div>
-                    <div class="font-medium">
+                    <div className="font-medium">
                       {formatVND(item.gia_tri_chi_tieu_sp - item.su_dung_sp)}
                     </div>
                   </div>
-                  <div class="px-3 py-2.5">
-                    <div class="font-light text-muted mb-px">
+                  <div className="px-3 py-2.5">
+                    <div className="mb-px font-light text-muted">
                       Chi tiêu dịch vụ
                     </div>
-                    <div class="font-medium">
+                    <div className="font-medium">
                       {formatVND(item.gia_tri_chi_tieu_dv - item.su_dung_dv)}
                     </div>
                   </div>
@@ -911,19 +911,19 @@ export default function ItemCard({ item, onRefetch, index, targetCardId }) {
                   {formatVND(item.gia_tri_the)}
                   {(item.gioi_han_sp !== 0 || item.gioi_han_dv !== 0) && (
                     <PopoverRender>
-                      <div class="border-b px-3 py-2.5">
-                        <div class="font-light text-muted mb-px">
+                      <div className="border-b px-3 py-2.5">
+                        <div className="mb-px font-light text-muted">
                           Chi tiêu sản phẩm
                         </div>
-                        <div class="font-medium">
+                        <div className="font-medium">
                           {formatVND(item.gioi_han_sp)}
                         </div>
                       </div>
-                      <div class="px-3 py-2.5">
-                        <div class="font-light text-muted mb-px">
+                      <div className="px-3 py-2.5">
+                        <div className="mb-px font-light text-muted">
                           Chi tiêu dịch vụ
                         </div>
-                        <div class="font-medium">
+                        <div className="font-medium">
                           {formatVND(item.gioi_han_dv)}
                         </div>
                       </div>
@@ -940,19 +940,19 @@ export default function ItemCard({ item, onRefetch, index, targetCardId }) {
                   {(item.gia_tri_chi_tieu_sp !== 0 ||
                     item.gia_tri_chi_tieu_dv !== 0) && (
                     <PopoverRender>
-                      <div class="border-b px-3 py-2.5">
-                        <div class="font-light text-muted mb-px">
+                      <div className="border-b px-3 py-2.5">
+                        <div className="mb-px font-light text-muted">
                           Chi tiêu sản phẩm
                         </div>
-                        <div class="font-medium">
+                        <div className="font-medium">
                           {formatVND(item.gia_tri_chi_tieu_sp)}
                         </div>
                       </div>
-                      <div class="px-3 py-2.5">
-                        <div class="font-light text-muted mb-px">
+                      <div className="px-3 py-2.5">
+                        <div className="mb-px font-light text-muted">
                           Chi tiêu dịch vụ
                         </div>
-                        <div class="font-medium">
+                        <div className="font-medium">
                           {formatVND(item.gia_tri_chi_tieu_dv)}
                         </div>
                       </div>
