@@ -66,7 +66,7 @@ function AuthInit({ isConfig, children }) {
               Title: "Cser Hà Nội",
             },
             {
-              ID: 11342,
+              ID: 11340,
               Title: "Cser Hồ Chí Minh",
             },
             {
@@ -88,7 +88,7 @@ function AuthInit({ isConfig, children }) {
               Title: "Cser Hà Nội",
             },
             {
-              ID: 11342,
+              ID: 11340,
               Title: "Cser Hồ Chí Minh",
             },
             {

@@ -187,7 +187,7 @@ function ModalCalendar({
     "adminTools_byStock",
     "pos_mng_pos_mng",
   ]);
-  console.log(pos_mng_pos_mng)
+  
   const {
     data: loadedBooking,
     isFetching: isFetchingBooking,
@@ -364,8 +364,10 @@ function ModalCalendar({
       if (!initialValue.ID) {
         setInitialValues((prevState) => ({
           ...prevState,
-          StockID: AuthCrStockID,
+          StockID: initialValue?.StockID || AuthCrStockID,
           BookDate: initialValue?.BookDate ? initialValue.BookDate : new Date(),
+          RootIdS: initialValue?.RootIdS || initialDefault.RootIdS,
+          AmountPeople: initialValue?.AmountPeople || initialDefault.AmountPeople,
           UserServiceIDs: initialValue?.UserServiceIDs || [],
           MemberID: initialValue?.MemberID || null,
           TreatmentJson: initialValue?.TreatmentJson || "",

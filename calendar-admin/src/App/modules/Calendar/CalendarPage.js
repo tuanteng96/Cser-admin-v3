@@ -33,6 +33,7 @@ import { Dropdown } from "react-bootstrap";
 import PickerSettingCalendar from "../../../components/PickerSettingCalendar/PickerSettingCalendar";
 import {
   PickerCalendarClass,
+  PickerBookingStatus,
   PickerCalendarRooms,
   PickerCalendarStaffsSort,
   PickerCareSchedule,
@@ -2974,6 +2975,37 @@ function CalendarPage(props) {
                     </PickerCalendarClass>
                   )}
                 </PickerCareSchedule>
+                {window.top?.GlobalConfig?.Admin
+                  ?.Nola_chinhsachluongchitiet && (
+                  <PickerBookingStatus
+                    onBook={(booking) => {
+                      setInitialValue(booking);
+                      onOpenModal();
+                    }}
+                  >
+                    {({ open }) => (
+                      <button
+                        type="button"
+                        onClick={open}
+                        className="group flex h-[40px] shrink-0 items-center gap-2 whitespace-nowrap rounded-[4px] bg-primary-light px-3 font-medium text-primary transition hover:bg-primary hover:!text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                      >
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          className="h-5 w-5 shrink-0 group-hover:!text-white"
+                          aria-hidden="true"
+                        >
+                          <circle cx="10.5" cy="10.5" r="6.75" />
+                          <path strokeLinecap="round" d="m16 16 4.25 4.25" />
+                        </svg>
+                        Tra cứu lịch
+                      </button>
+                    )}
+                  </PickerBookingStatus>
+                )}
                 {!isTelesales && (
                   <Dropdown className="w-auto">
                     <Dropdown.Toggle className="!bg-[#ede7fe] hover:!bg-[#8561f9] !border-0 h-[40px] px-10px w-100 hide-icon-after no-after group">

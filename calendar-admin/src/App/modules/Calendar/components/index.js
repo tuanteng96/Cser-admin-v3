@@ -25,8 +25,10 @@ import PickerRatingService from "./PickerRatingService";
 import PickerRatingServiceAddEdit from "./PickerRatingServiceAddEdit";
 import PickerClassBan from "./PickerClassBan";
 import PickerConfirmCheckin from "./PickerConfirmCheckin";
+import PickerBookingStatus from "./PickerBookingStatus";
 
 export {
+  PickerBookingStatus,
   PickerSettingBookOnline,
   PickerAddEditBookOnline,
   PickerControlBookOnline,
