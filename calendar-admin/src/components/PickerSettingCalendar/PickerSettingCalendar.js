@@ -7,6 +7,7 @@ import { useMutation, useQueryClient } from "react-query";
 import { toast } from "react-toastify";
 import { ServiceOptionColor } from "../ModalCalendar/ServiceOptionColor";
 import { AsyncPaginate } from "react-select-async-paginate";
+import { NumericFormat } from "react-number-format";
 
 function PickerSettingCalendar({ children, SettingCalendar }) {
   const queryClient = useQueryClient();
@@ -15,11 +16,13 @@ function PickerSettingCalendar({ children, SettingCalendar }) {
   const [initialValues, setInitialValues] = useState({
     Tags: "",
     OriginalServices: [],
+    MaxBookingRate: 100,
   });
 
   useEffect(() => {
     setInitialValues((prevState) => ({
       ...SettingCalendar.data,
+      MaxBookingRate: SettingCalendar?.data?.MaxBookingRate ?? 100,
       Tags: SettingCalendar?.data?.Tags
         ? SettingCalendar?.data?.Tags.split(",").map((x) => ({
             label: x,
@@ -59,6 +62,7 @@ function PickerSettingCalendar({ children, SettingCalendar }) {
     updateMutation.mutate(
       {
         ...values,
+        MaxBookingRate: Number(values.MaxBookingRate),
         Tags: values.Tags ? values.Tags.map((x) => x.value).toString() : "",
       },
       {
@@ -248,6 +252,28 @@ function PickerSettingCalendar({ children, SettingCalendar }) {
                           </table>
                         </div>
                       )}
+                  </div>
+                  <div className="form-group mt-4 mb-0">
+                    <label htmlFor="MaxBookingRate" className="mb-1">
+                      Tỉ lệ đặt lịch tối đa (%)
+                    </label>
+                    <NumericFormat
+                      id="MaxBookingRate"
+                      name="MaxBookingRate"
+                      className="form-control !text-[14px] !rounded-[4px]"
+                      placeholder="Nhập tỉ lệ đặt lịch tối đa"
+                      inputMode="decimal"
+                      allowNegative={false}
+                      isAllowed={({ floatValue }) =>
+                        floatValue === undefined || floatValue <= 100
+                      }
+                      required
+                      value={values.MaxBookingRate}
+                      onValueChange={({ floatValue }) =>
+                        setFieldValue("MaxBookingRate", floatValue ?? "")
+                      }
+                      onBlur={handleBlur}
+                    />
                   </div>
                 </Modal.Body>
                 <Modal.Footer>

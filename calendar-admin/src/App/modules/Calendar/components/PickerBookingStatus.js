@@ -25,6 +25,7 @@ function PickerBookingStatus({ children, onBook }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [date, setDate] = useState(null);
+  const [overviewDate, setOverviewDate] = useState(null);
   const [services, setServices] = useState([]);
   const [customers, setCustomers] = useState(1);
   const [results, setResults] = useState(null);
@@ -50,7 +51,7 @@ function PickerBookingStatus({ children, onBook }) {
   };
 
   useEffect(() => {
-    const id = ++requestID.current;
+    requestID.current += 1;
     if (!visible) return;
     let cancelled = false;
     setOverview(null);
@@ -58,6 +59,7 @@ function PickerBookingStatus({ children, onBook }) {
     setServices([]);
     setCustomers(1);
     setDate(null);
+    setOverviewDate(null);
     setError("");
     setSearching(false);
     setLoading(true);
@@ -67,12 +69,36 @@ function PickerBookingStatus({ children, onBook }) {
         if (!now || !moment(now).isValid())
           throw new Error("Không lấy được thời gian hiện tại từ máy chủ.");
         if (cancelled) return;
-        setDate(moment(now).toDate());
+        const currentDate = moment(now).toDate();
+        setDate(currentDate);
+        setOverviewDate(currentDate);
+      } catch (err) {
+        if (!cancelled) {
+          setError(err.message || "Không tải được tình trạng đặt lịch.");
+          setLoading(false);
+        }
+      }
+    };
+    load();
+    return () => {
+      cancelled = true;
+      requestID.current += 1;
+    };
+  }, [visible, AuthCrStockID]);
+
+  useEffect(() => {
+    if (!visible || !overviewDate || !moment(overviewDate).isValid()) return;
+    let cancelled = false;
+    setOverview(null);
+    setError("");
+    setLoading(true);
+    const load = async () => {
+      try {
         const data = await getBookingAvailability({
           StockID: AuthCrStockID,
-          BookDate: now,
+          BookDate: moment(overviewDate).format("YYYY-MM-DDTHH:mm:ss"),
         });
-        if (!cancelled && id === requestID.current) setOverview(data);
+        if (!cancelled) setOverview(data);
       } catch (err) {
         if (!cancelled)
           setError(err.message || "Không tải được tình trạng đặt lịch.");
@@ -83,9 +109,8 @@ function PickerBookingStatus({ children, onBook }) {
     load();
     return () => {
       cancelled = true;
-      requestID.current += 1;
     };
-  }, [visible, AuthCrStockID]);
+  }, [visible, AuthCrStockID, overviewDate]);
 
   const search = async (event) => {
     event.preventDefault();
@@ -99,6 +124,7 @@ function PickerBookingStatus({ children, onBook }) {
     )
       return;
     const id = ++requestID.current;
+    setOverviewDate(date);
     setError("");
     setResults([]);
     setProgress(0);
