@@ -446,6 +446,37 @@ const PickerModal = ({ children, item, CHINH_SUA_NGAY, adminTools }) => {
   );
 };
 
+const EditHistory = ({ item }) => {
+  if (
+    !window.top?.GlobalConfig?.Admin?.hien_thi_lich_su_chinh_sua_the_tien ||
+    !item.Lich_su_chinh_sua?.length
+  ) return null;
+
+  return (
+    <div className="pt-3 mt-3 border-t">
+      <ol className="relative pl-3 mb-0 border-l border-gray-200">
+        {item.Lich_su_chinh_sua.map((sub, idx) => (
+          <li className="!mb-4 ml-4 last:!mb-0" key={idx}>
+            <div aria-hidden="true" className="absolute w-3 h-3 bg-gray-200 !rounded-full mt-1.5 -left-1.5 border border-white dark:border-gray-900 dark:bg-gray-700" />
+            <div className="mb-1" style={{ overflowWrap: "anywhere" }}>
+              <time dateTime={sub.date} className="font-normal text-gray-500">
+                {moment(sub.date).format("HH:mm DD/MM/YYYY")}
+              </time>
+              {" - "}
+              <strong className="font-semibold text-gray-900">
+                {sub.UserName}
+              </strong>
+              <span className="font-normal text-gray-900">
+                {" - "}{sub.desc?.replace(/^.*?Id Thẻ tiền:\s*\d+\.\s*/i, "")}
+              </span>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+};
+
 export default function ItemCard({ item, onRefetch, index, targetCardId }) {
   const [isOpen, setIsOpen] = useState(false);
   const cardRef = useRef(null);
@@ -559,6 +590,7 @@ export default function ItemCard({ item, onRefetch, index, targetCardId }) {
               {item.trang_thai === "Khóa" ? "Đang khoá" : "Đang sử dụng"}
             </span>
           </div>
+          <EditHistory item={item} />
         </div>
         <div className="flex items-center justify-between p-3">
           <div>Còn lại </div>
@@ -718,12 +750,9 @@ export default function ItemCard({ item, onRefetch, index, targetCardId }) {
                 <React.Fragment>
                   {MoneyCardDetail?.data && MoneyCardDetail?.data.length > 0 && (
                     <div className="pt-3 mt-3 border-t">
-                      <div className="mb-3 text-sm font-medium">
-                        Lịch sử sử dụng
-                      </div>
                       <ol className="relative pl-3 mb-0 border-l border-gray-200">
                         {MoneyCardDetail?.data.map((sub, idx) => (
-                          <li className="mb-10 ml-4 last:!mb-0" key={idx}>
+                          <li className="!mb-4 ml-4 last:!mb-0" key={idx}>
                             <div className="absolute w-3 h-3 bg-gray-200 !rounded-full mt-1.5 -left-1.5 border border-white dark:border-gray-900 dark:bg-gray-700" />
                             <PopoverDate
                               CreateDate={sub.ngay}
@@ -800,6 +829,7 @@ export default function ItemCard({ item, onRefetch, index, targetCardId }) {
               {item.trang_thai === "Khóa" ? "Đang khoá" : "Đang sử dụng"}
             </span>
           </div>
+          <EditHistory item={item} />
         </td>
         <td className="px-4 py-3 border" data-title="Còn lại">
           <div className="font-medium">
@@ -967,12 +997,9 @@ export default function ItemCard({ item, onRefetch, index, targetCardId }) {
                 <React.Fragment>
                   {MoneyCardDetail?.data && MoneyCardDetail?.data.length > 0 && (
                     <div className="pt-3 mt-3 border-t">
-                      <div className="mb-3 text-sm font-medium">
-                        Lịch sử sử dụng
-                      </div>
                       <ol className="relative pl-3 mb-0 border-l border-gray-200">
                         {MoneyCardDetail?.data.map((sub, idx) => (
-                          <li className="mb-10 ml-4 last:!mb-0" key={idx}>
+                          <li className="!mb-4 ml-4 last:!mb-0" key={idx}>
                             <div className="absolute w-3 h-3 bg-gray-200 !rounded-full mt-1.5 -left-1.5 border border-white dark:border-gray-900 dark:bg-gray-700" />
                             <PopoverDate CreateDate={sub.ngay} sub={sub}>
                               {({ open }) => (

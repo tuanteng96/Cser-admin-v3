@@ -111,7 +111,7 @@ html.dark {
 
 .react-datepicker {
     background: var(--ezs-datepicker-bg);
-    font-family: 'Be Vietnam Pro', sans-serif;
+    font-family: 'Inter', sans-serif;
     display: flex;
     position: relative;
     border-radius: 0.42rem;

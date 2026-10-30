@@ -13,7 +13,7 @@ if (!process.env.NODE_ENV || process.env.NODE_ENV === "development") {
         ParentID: 0,
       },
       {
-        ID: 8975,
+        ID: 12748,
         Title: "Cser Hà Nội",
         ParentID: 778,
       },
@@ -48,15 +48,16 @@ if (!process.env.NODE_ENV || process.env.NODE_ENV === "development") {
     User: {
       ID: 1,
     },
-    CrStockID: 8975,
+    CrStockID: 12748,
   };
 
   window.top.token =
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxMDY4OCIsIlRva2VuSWQiOiIyNSIsIm5iZiI6MTcwNjUwMDIxMiwiZXhwIjoxNzkyOTAwMjEyLCJpYXQiOjE3MDY1MDAyMTJ9.fSbQQDUMBM93Hhm1rj6zT5SI_8RYMhjfh0y24wNFC84";
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjEyMjk0MTAyMTE3MDA5OTYiLCJuYmYiOjE3OTMxMTc3NjMsImV4cCI6MTg3OTUxNzc2MywiaWF0IjoxNzkzMTE3NzYzfQ.X997TJUv_AqFv6dNFIKcuejGosXgzdL_Phpf4ZqZTRQ";
 
   window.top.GlobalConfig = {
     Admin: {
       thuong_ds_nang_cao: false,
+      hien_thi_lich_su_chinh_sua_the_tien: true
     },
   };
 }
@@ -124,9 +125,9 @@ function App() {
         <>
           {visibleCards.length > 0 ? (
             <>
-              <div className="p-3 hidden md:block">
+              <div className="hidden p-3 md:block">
                 <div className="relative overflow-x-auto">
-                  <table className="w-full border rounded text-sm">
+                  <table className="w-full text-sm border rounded">
                     <thead>
                       <tr>
                         <th
@@ -170,7 +171,7 @@ function App() {
                   </table>
                 </div>
               </div>
-              <div className="md:hidden p-3">
+              <div className="p-3 md:hidden">
                 {visibleCards.map((item, index) => (
                   <ItemCard
                     item={item}
@@ -183,7 +184,7 @@ function App() {
               </div>
             </>
           ) : (
-            <div className="p-15px m-h-100 d-flex align-items-center justify-content-center text-sm">
+            <div className="text-sm p-15px m-h-100 d-flex align-items-center justify-content-center">
               Chưa có thẻ tiền
             </div>
           )}

@@ -49,6 +49,37 @@ const renderApp = () => render(
   </QueryClientProvider>,
 );
 
+test.each([390, 1024])("shows compact edit history below status only when enabled at width %s", async (width) => {
+  window.innerWidth = width;
+  window.top.GlobalConfig = { Admin: { hien_thi_lich_su_chinh_sua_the_tien: true } };
+  const edit = { date: "2026-10-30T16:48:08", UserName: "Administrator", desc: "Khách hàng:Khách thử; Id Thẻ tiền: 83934. Giá trị thẻ tiền:10000000 -> 15000000" };
+  axiosClient.get.mockImplementation((url) => Promise.resolve({ data: { data:
+    url.includes("cmd=get") ? [{ ...card, Lich_su_chinh_sua: [edit] }] : [{ ngay: edit.date, gia_tri: 1000 }],
+  } }));
+  window.history.replaceState(null, "", "/#mp:45698:event:moneycards:83618");
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const app = () => <QueryClientProvider client={client}><App /></QueryClientProvider>;
+  const { rerender } = render(app());
+  await screen.findByText("1,000");
+  const statuses = screen.getAllByText("Đang sử dụng");
+  screen.getAllByText("Administrator").forEach((history, idx) => {
+    expect(statuses[idx].compareDocumentPosition(history) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+  expect(screen.getAllByText("Administrator")).toHaveLength(2);
+  screen.getAllByText("- Giá trị thẻ tiền:10000000 -> 15000000").forEach((description) => {
+    expect(description).toHaveClass("font-normal");
+  });
+  expect(screen.queryByText(/Khách thử|Id Thẻ tiền:/)).not.toBeInTheDocument();
+  expect(screen.queryByText("Lịch sử sử dụng")).not.toBeInTheDocument();
+  expect(screen.getAllByText("16:48 30/10/2026")).toHaveLength(3);
+
+  window.top.GlobalConfig.Admin.hien_thi_lich_su_chinh_sua_the_tien = false;
+  rerender(app());
+  expect(screen.getByText("1,000")).toBeInTheDocument();
+  expect(screen.queryByText("Administrator")).not.toBeInTheDocument();
+  delete window.top.GlobalConfig;
+});
+
 test.each([390, 1024])("opens and scrolls to the linked card after loading at width %s", async (width) => {
   window.innerWidth = width;
   window.history.replaceState(null, "", "/#mp:45698:event:moneycards:83618");
