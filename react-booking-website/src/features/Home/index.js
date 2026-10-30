@@ -63,30 +63,6 @@ export default function Home() {
     if (itemBooking.ID) {
       delete itemBooking.ID
     }
-    if (itemBooking.RootIdS && itemBooking.RootIdS.length > 0) {
-      if (
-        itemBooking.RootIdS.some(
-          item =>
-            item.OsBook > 0 ||
-            item.OsDoing > 0 ||
-            item.OsNew > 0 ||
-            item.OsBH > 0
-        )
-      ) {
-        Tags.push('Có thẻ')
-      }
-      if (
-        itemBooking.RootIdS.some(
-          item =>
-            item.OsBook === 0 &&
-            item.OsDoing === 0 &&
-            item.OsNew === 0 &&
-            item.OsBH === 0
-        )
-      ) {
-        Tags.push('Không thẻ')
-      }
-    }
 
     const newValues = {
       booking: [
