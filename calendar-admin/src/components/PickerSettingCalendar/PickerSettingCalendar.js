@@ -73,7 +73,7 @@ function PickerSettingCalendar({ children, SettingCalendar }) {
               toast.success("Cập nhật thành công.");
             });
         },
-      }
+      },
     );
   };
 
@@ -169,7 +169,7 @@ function PickerSettingCalendar({ children, SettingCalendar }) {
                                         ...x,
                                         color: x?.color || "#000000",
                                       }))
-                                    : []
+                                    : [],
                                 );
                               }}
                               name="OriginalServices"
@@ -244,7 +244,7 @@ function PickerSettingCalendar({ children, SettingCalendar }) {
                                           </button>
                                         </td>
                                       </tr>
-                                    )
+                                    ),
                                   )}
                                 </tbody>
                               )}
@@ -253,28 +253,31 @@ function PickerSettingCalendar({ children, SettingCalendar }) {
                         </div>
                       )}
                   </div>
-                  <div className="form-group mt-4 mb-0">
-                    <label htmlFor="MaxBookingRate" className="mb-1">
-                      Tỉ lệ đặt lịch tối đa (%)
-                    </label>
-                    <NumericFormat
-                      id="MaxBookingRate"
-                      name="MaxBookingRate"
-                      className="form-control !text-[14px] !rounded-[4px]"
-                      placeholder="Nhập tỉ lệ đặt lịch tối đa"
-                      inputMode="decimal"
-                      allowNegative={false}
-                      isAllowed={({ floatValue }) =>
-                        floatValue === undefined || floatValue <= 100
-                      }
-                      required
-                      value={values.MaxBookingRate}
-                      onValueChange={({ floatValue }) =>
-                        setFieldValue("MaxBookingRate", floatValue ?? "")
-                      }
-                      onBlur={handleBlur}
-                    />
-                  </div>
+                  {window.top?.GlobalConfig?.Admin
+                    ?.Nola_chinhsachluongchitiet && (
+                    <div className="mt-4 mb-0 form-group">
+                      <label htmlFor="MaxBookingRate" className="mb-1">
+                        Tỉ lệ đặt lịch tối đa (%)
+                      </label>
+                      <NumericFormat
+                        id="MaxBookingRate"
+                        name="MaxBookingRate"
+                        className="form-control !text-[14px] !rounded-[4px]"
+                        placeholder="Nhập tỉ lệ đặt lịch tối đa"
+                        inputMode="decimal"
+                        allowNegative={false}
+                        isAllowed={({ floatValue }) =>
+                          floatValue === undefined || floatValue <= 100
+                        }
+                        required
+                        value={values.MaxBookingRate}
+                        onValueChange={({ floatValue }) =>
+                          setFieldValue("MaxBookingRate", floatValue ?? "")
+                        }
+                        onBlur={handleBlur}
+                      />
+                    </div>
+                  )}
                 </Modal.Body>
                 <Modal.Footer>
                   <button
