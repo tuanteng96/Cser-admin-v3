@@ -225,9 +225,11 @@ function ModalCalendar({
             };
           }
           if (i.includes("Tags:")) {
-            let newTagSetting = i.replaceAll("Tags: ", "");
+            let newTagSetting = i.replaceAll("Tags:", "");
             TagSetting = newTagSetting
               .split(",")
+              .map((x) => x.trim())
+              .filter(Boolean)
               .map((x) => ({ label: x, value: x }));
           }
           if (i.includes("Ghi chú:")) {
@@ -375,6 +377,9 @@ function ModalCalendar({
             initialValue?.MultipleMembers ||
             initialDefault.MultipleMembers.map((member) => ({
               ...member,
+              UserServiceIDs: isMultipleMembers
+                ? initialValue?.UserServiceIDs || null
+                : null,
               Room: isMultipleMembers
                 ? initialValue?.TreatmentJson || null
                 : null,

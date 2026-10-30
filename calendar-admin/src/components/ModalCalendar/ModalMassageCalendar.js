@@ -159,9 +159,11 @@ function ModalMassageCalendar({
             };
           }
           if (i.includes("Tags:")) {
-            let newTagSetting = i.replaceAll("Tags: ", "");
+            let newTagSetting = i.replaceAll("Tags:", "");
             TagSetting = newTagSetting
               .split(",")
+              .map((x) => x.trim())
+              .filter(Boolean)
               .map((x) => ({ label: x, value: x }));
           }
           if (i.includes("Ghi chú:")) {

@@ -3304,14 +3304,25 @@ function CalendarPage(props) {
                     resourceLabelContent: ({ resource }) => {
                       return (
                         <div className="d-flex align-items-center flex-column">
-                          <div className="capitalize title-staff">
+                          <button
+                            type="button"
+                            className="p-0 text-left btn btn-link text-dark capitalize title-staff"
+                            onClick={() => {
+                              setInitialValue({
+                                UserServiceIDs: Number(resource.id) > 0
+                                  ? [{ value: resource.id, label: resource.title }]
+                                  : [],
+                              });
+                              onOpenModal();
+                            }}
+                          >
                             {resource._resource.title}
                             {resource.extendedProps?.isPush && (
                               <span className="pl-1 text-sm text-danger">
                                 (*)
                               </span>
                             )}
-                          </div>
+                          </button>
                         </div>
                       );
                     },
