@@ -394,6 +394,7 @@ const SelectWorkTime = ({ rowData, WorkTrack, ...props }) => {
     <AsyncPaginate
       noOptionsMessage={() => 'Không thấy ca làm việc.'}
       loadOptions={loadOptions}
+      cacheUniqs={[rowData?.WorkTimeSetting]}
       additional={{
         page: 1
       }}
@@ -2157,6 +2158,17 @@ function TimekeepingHome(props) {
             obj.Info.WorkToday['value'] = 'CTV-THEO-GIO'
             obj.Info.WorkToday['SubTitle'] = 'CTV: Theo giờ'
             obj.Info.WorkToday['TimeTitle'] = 'CTV: Theo giờ'
+          } else {
+            if (obj?.Info?.WorkToday) {
+              Object.keys(obj.Info.WorkToday).forEach(key => {
+                if (
+                  typeof obj.Info.WorkToday[key] === 'undefined' ||
+                  String(obj.Info.WorkToday[key]).startsWith('CTV')
+                ) {
+                  delete obj.Info.WorkToday[key]
+                }
+              })
+            }
           }
         }
 
@@ -2182,6 +2194,17 @@ function TimekeepingHome(props) {
             obj.Info.CheckOut.WorkToday['value'] = 'CTV-THEO-GIO'
             obj.Info.CheckOut.WorkToday['SubTitle'] = 'CTV: Theo giờ'
             obj.Info.CheckOut.WorkToday['TimeTitle'] = 'CTV: Theo giờ'
+          } else {
+            if (obj.Info.CheckOut.WorkToday) {
+              Object.keys(obj.Info.CheckOut.WorkToday).forEach(key => {
+                if (
+                  typeof obj.Info.CheckOut.WorkToday[key] === 'undefined' ||
+                  String(obj.Info.CheckOut.WorkToday[key]).startsWith('CTV')
+                ) {
+                  delete obj.Info.CheckOut.WorkToday[key]
+                }
+              })
+            }
           }
         }
 
@@ -2190,7 +2213,7 @@ function TimekeepingHome(props) {
 
       newValues.edit.push(obj)
     }
-
+   
     saveTimeKeepMutation.mutate(newValues, {
       onSuccess: () => {
         refetch().then(
@@ -2330,7 +2353,6 @@ function TimekeepingHome(props) {
       .join(':')
 
   const rowClassName = ({ rowData }) => {
-    
     return (
       (rowData.Dates.some(x => x?.WorkTrack?.Info?.WorkToday?.isOff) &&
         '!bg-[#ffe2e5]') ||
