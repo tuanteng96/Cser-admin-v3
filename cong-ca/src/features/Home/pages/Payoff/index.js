@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { FieldArray, Form, Formik } from 'formik'
 import React, { useState } from 'react'
-import { OverlayTrigger, Table, Tooltip } from 'react-bootstrap'
+import { Table } from 'react-bootstrap'
 import { useMutation, useQuery } from 'react-query'
 import { useNavigate } from 'react-router-dom'
 import moreApi from 'src/api/more.api'

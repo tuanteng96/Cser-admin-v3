@@ -36,8 +36,7 @@ function TakeBreakPage(props) {
 
   const handleGoBack = () => goBack(navigate)
 
-  const { Stocks, CrStockID, rightTree } = useSelector(({ auth }) => ({
-    Stocks: auth?.Info?.Stocks || [],
+  const { CrStockID, rightTree } = useSelector(({ auth }) => ({
     CrStockID: auth?.Info?.CrStockID,
     rightTree: auth?.Info?.rightTree
   }))

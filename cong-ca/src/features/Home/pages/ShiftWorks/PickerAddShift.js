@@ -1,6 +1,5 @@
 import clsx from 'clsx'
 import { Form, Formik } from 'formik'
-import { values } from 'lodash'
 import React, { useEffect } from 'react'
 import { useState } from 'react'
 import { Button, Modal } from 'react-bootstrap'
@@ -30,6 +29,8 @@ function PickerAddShift({ children, onSubmit, Title }) {
         })
       }
     }
+    // Keep form initialization tied to visibility so Title changes do not reset edits.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible])
 
   const onHide = () => {

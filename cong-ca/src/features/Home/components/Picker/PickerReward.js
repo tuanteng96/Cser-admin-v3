@@ -1,5 +1,5 @@
 import { Form, Formik } from 'formik'
-import React, { useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import { Button, Modal } from 'react-bootstrap'
 import { createPortal } from 'react-dom'
 import { useQueryClient } from 'react-query'
@@ -8,10 +8,10 @@ import { NumericFormat } from 'react-number-format'
 import clsx from 'clsx'
 
 function PickerReward({ children, onChange, Title }) {
-  const queryClient = useQueryClient()
+  useQueryClient()
 
   const [visible, setVisible] = useState(false)
-  const [initialValues, setInitialValues] = useState({
+  const [initialValues] = useState({
     Type: '',
     Value: ''
   })

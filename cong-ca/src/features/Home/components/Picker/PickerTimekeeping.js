@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react'
-import PropTypes from 'prop-types'
 import { Button, Modal } from 'react-bootstrap'
 import { createPortal } from 'react-dom'
 import moment from 'moment'
@@ -157,9 +156,9 @@ function PickerTimekeeping({ children, data }) {
           </Modal.Header>
           <Modal.Body>
             <div className="p-3">
-              <div className='mb-3'>
+              <div className="mb-3">
                 <div className="font-bold text-[15px] mb-1">Lịch nghỉ</div>
-                <div className='mb-1'>
+                <div className="mb-1">
                   Nghỉ ngày thường : {Days.NGAY_THUONG.length}{' '}
                   {Days.NGAY_THUONG.length > 0 && (
                     <>
@@ -184,9 +183,9 @@ function PickerTimekeeping({ children, data }) {
                   )}
                 </div>
               </div>
-              <div className='mb-3'>
+              <div className="mb-3">
                 <div className="font-bold text-[15px] mb-1">Ngày thường</div>
-                <div className='mb-1'>
+                <div className="mb-1">
                   Đi muộn hơn 11h30 : {Days.NT_DI_MUON_11_30.length}{' '}
                   {Days.NT_DI_MUON_11_30.length > 0 && (
                     <>
@@ -204,7 +203,7 @@ function PickerTimekeeping({ children, data }) {
                     </>
                   )}
                 </div>
-                <div className='mb-1'>
+                <div className="mb-1">
                   Về sớm hơn 16h30 : {Days.NT_VE_SOM_16_30.length}{' '}
                   {Days.NT_VE_SOM_16_30.length > 0 && (
                     <>
@@ -246,8 +245,10 @@ function PickerTimekeeping({ children, data }) {
                 </div>
               </div>
               <div>
-                <div className="font-bold text-[15px] mb-1">Thứ 7, Chủ nhật</div>
-                <div className='mb-1'>
+                <div className="font-bold text-[15px] mb-1">
+                  Thứ 7, Chủ nhật
+                </div>
+                <div className="mb-1">
                   Đi muộn hơn 11h30 : {Days.NN_DI_MUON_11_30.length}{' '}
                   {Days.NN_DI_MUON_11_30.length > 0 && (
                     <>
@@ -265,7 +266,7 @@ function PickerTimekeeping({ children, data }) {
                     </>
                   )}
                 </div>
-                <div className='mb-1'>
+                <div className="mb-1">
                   Về sớm hơn 16h30 : {Days.NN_VE_SOM_16_30.length}{' '}
                   {Days.NN_VE_SOM_16_30.length > 0 && (
                     <>

@@ -28,7 +28,7 @@ function Disclosure({
     if (!isControlled) {
       setInternalOpen(initialState)
     }
-  }, [initialState])
+  }, [initialState, isControlled])
 
   const toggle = () => {
     const newValue = !isOpen

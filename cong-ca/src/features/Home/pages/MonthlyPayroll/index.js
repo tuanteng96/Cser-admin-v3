@@ -5,7 +5,6 @@ import 'react-base-table/styles.css'
 import DatePicker from 'react-datepicker'
 import { useSelector } from 'react-redux'
 import Select from 'react-select'
-import SelectStaffs from 'src/components/Selects/SelectStaffs'
 import worksheetApi from 'src/api/worksheet.api'
 import moment from 'moment'
 import { useInfiniteQuery } from 'react-query'
@@ -41,7 +40,7 @@ function MonthlyPayroll(props) {
 
   const { width } = useWindowSize()
 
-  const { usrmng, cong_ca, adminTools_byStock } = useRoles({
+  const { cong_ca } = useRoles({
     nameRoles: ['usrmng', 'cong_ca', 'adminTools_byStock'],
     useAuth: { RightTree: rightTree, CrStocks: { ID: CrStockID } }
   })

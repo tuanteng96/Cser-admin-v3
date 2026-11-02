@@ -21,9 +21,8 @@ function TimekeepingMethod(props) {
   })
   const adminConfig = window?.top?.GlobalConfig?.Admin || {}
 
-  let { StockRights, IsAllStock } = useSelector(({ auth }) => ({
-    StockRights: auth?.Info?.rightsSum?.cong_ca?.stocks || [],
-    IsAllStock: auth?.Info?.rightsSum?.cong_ca?.IsAllStock || false
+  let { StockRights } = useSelector(({ auth }) => ({
+    StockRights: auth?.Info?.rightsSum?.cong_ca?.stocks || []
   }))
 
   const { isLoading, refetch } = useQuery({

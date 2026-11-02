@@ -24,10 +24,12 @@ function PickerTypeShift({ children, item }) {
 
       setInitialValues({
         UserID: item?.UserID,
-        Shift: WorkTimeSetting.ShiftID ? {
-          label: WorkTimeSetting.ShiftName,
-          value: WorkTimeSetting.ShiftID
-        } : null,
+        Shift: WorkTimeSetting.ShiftID
+          ? {
+              label: WorkTimeSetting.ShiftName,
+              value: WorkTimeSetting.ShiftID
+            }
+          : null,
         SalaryHours: WorkTimeSetting?.SalaryHours || ''
       })
     }

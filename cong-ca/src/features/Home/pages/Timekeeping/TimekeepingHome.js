@@ -241,8 +241,6 @@ var listHoursWork = listHoursWorkFn()
 
 const SelectWorkTime = ({ rowData, WorkTrack, ...props }) => {
   async function loadOptions(search, loadedOptions, { page }) {
-    let { StockID, Dates, UserID } = rowData
-    let CrDate = moment(Dates?.[0]?.Date, 'YYYY-MM-DD HH:mm').toDate()
     let AuthWorkTimeSetting = rowData?.WorkTimeSetting
       ? JSON.parse(rowData?.WorkTimeSetting)
       : null
@@ -2213,7 +2211,7 @@ function TimekeepingHome(props) {
 
       newValues.edit.push(obj)
     }
-   
+
     saveTimeKeepMutation.mutate(newValues, {
       onSuccess: () => {
         refetch().then(

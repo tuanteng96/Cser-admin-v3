@@ -4,12 +4,12 @@ import { Button, Modal } from 'react-bootstrap'
 import { createPortal } from 'react-dom'
 import worksheetApi from 'src/api/worksheet.api'
 import { useMutation, useQueryClient } from 'react-query'
-import Select, { components } from 'react-select'
+import Select from 'react-select'
 import { useSelector } from 'react-redux'
 import moment from 'moment'
 
 function PickerChangeStock({ children, rowData, refetch }) {
-  const queryClient = useQueryClient()
+  useQueryClient()
 
   const [StocksList, setStocksList] = useState([])
 
@@ -171,8 +171,7 @@ function PickerChangeStock({ children, rowData, refetch }) {
         >
           {formikProps => {
             // errors, touched, handleChange, handleBlur
-            const { handleBlur, handleChange, values, setFieldValue } =
-              formikProps
+            const { values, setFieldValue } = formikProps
 
             return (
               <Modal show={visible} onHide={() => setVisible(false)} centered>

@@ -29,7 +29,7 @@ const CustomOptionStaff = ({ children, ...props }) => {
 }
 
 function SelectStaffs({ onChange, value, isLoading, adv, ...props }) {
-  const { Stocks, StockAdv } = useSelector(({ auth }) => ({
+  useSelector(({ auth }) => ({
     Stocks: auth?.PermissionStocks,
     StockAdv: auth?.PermissionStocksAdv
   }))
