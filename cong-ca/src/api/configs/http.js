@@ -4,7 +4,7 @@ import { DevHelpers } from 'src/helpers/DevHelpers'
 
 const http = axios.create({
   baseURL: DevHelpers.isDevelopment()
-    ? process.env.REACT_APP_API_URL
+    ? import.meta.env.VITE_API_URL
     : window.top.DOMAIN || '',
   headers: {
     'content-type': 'text/plain'

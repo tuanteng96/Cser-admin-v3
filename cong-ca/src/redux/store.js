@@ -4,7 +4,7 @@ import { persistStore } from 'redux-persist'
 
 const store = configureStore({
   reducer: rootReducer,
-  devTools: process.env.NODE_ENV !== 'production',
+  devTools: import.meta.env.DEV,
   middleware: getDefaultMiddleware => [
     ...getDefaultMiddleware({
       serializableCheck: false,

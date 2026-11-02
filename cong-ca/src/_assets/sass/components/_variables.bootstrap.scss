@@ -1,3 +1,5 @@
+@use 'sass:color';
+
 // Variables
 //
 // Variables should follow the `$component-state-property-size` formula for
@@ -1192,7 +1194,7 @@ $popover-body-padding-x: $spacer !default;
 $popover-arrow-width: 1rem !default;
 $popover-arrow-height: 0.5rem !default;
 $popover-arrow-color: $popover-bg !default;
-$popover-arrow-outer-color: fade-in($popover-border-color, 0.05) !default;
+$popover-arrow-outer-color: color.adjust($popover-border-color, $alpha: 0.05) !default;
 // scss-docs-end popover-variables
 // Toasts
 // scss-docs-start toast-variables

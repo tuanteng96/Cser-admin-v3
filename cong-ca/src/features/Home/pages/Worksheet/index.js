@@ -241,7 +241,7 @@ function Worksheet(props) {
 
   return (
     <>
-      <div className="card h-100 card-timesheets">
+      <div className="card h-100">
         <div className="card-header p-20px">
           <Dropdown className="d-inline mx-0 mx-md-2">
             <Dropdown.Toggle className="btn-none">
@@ -273,7 +273,7 @@ function Worksheet(props) {
             <Navbar />
           </div>
         </div>
-        <div className="card-body p-20px">
+        <div className="card-body p-20px flex h-[calc(100%-70px)] flex-col">
           <div className="d-flex flex-column flex-md-row justify-content-between">
             <div className="d-flex mb-md-0 mb-12px">
               <div className="mr-8px position-relative date-range flex-1">

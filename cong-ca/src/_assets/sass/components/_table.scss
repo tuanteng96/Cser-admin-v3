@@ -198,10 +198,6 @@
                     &.react-bs-table-no-data {
                         padding-left: 1rem;
                         justify-content: center;
-                        .page-loaders--table {
-                            left: 0;
-                            transform: translateX(0%);
-                        }
                     }
                     display: flex;
                     justify-content: flex-end;

@@ -99,10 +99,7 @@ function App({ store }) {
                 </AuthenticateGuard>
               }
             />
-            <Route
-              path="/Admin/Userwork/index.html"
-              element={<Navigate to="/" replace />}
-            />
+            <Route path="/index.html" element={<Navigate to="/" replace />} />
           </Routes>
         </ScrollToTop>
       </AuthInit>

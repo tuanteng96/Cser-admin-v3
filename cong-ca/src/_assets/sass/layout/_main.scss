@@ -15,13 +15,13 @@ body {
   font-size: $root-font-size !important;
   font-weight: $font-weight-base;
   font-family: $font-family-base;
+  -ms-text-size-adjust: 100%; // 2
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   // Tablet mode
   @include media-breakpoint-down(lg) {
     font-size: $root-font-size-lg !important;
   }
-  -ms-text-size-adjust: 100%; // 2
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
 }
 
 // Body

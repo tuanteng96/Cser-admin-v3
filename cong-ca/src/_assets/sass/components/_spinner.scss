@@ -1,3 +1,5 @@
+@use 'sass:color';
+
 .spinner {
   position: relative;
   &:before {
@@ -41,7 +43,7 @@
     }
     &.spinner-darker-#{$name} {
       &:before {
-        border: 2px solid darken($color, 7%);
+        border: 2px solid color.adjust($color, $lightness: -7%);
         border-right: 2px solid transparent;
       }
     }

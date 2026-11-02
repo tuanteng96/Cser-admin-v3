@@ -1,6 +1,6 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import './index.scss'
+import './index.css'
 import App from './app/App'
 import reportWebVitals from './reportWebVitals'
 import 'react-datepicker/dist/react-datepicker.css'
@@ -10,13 +10,6 @@ import * as _redux from './api/configs'
 import http from './api/configs/http'
 import { SplashScreenProvider } from './layout/_core/SplashScreen'
 import { QueryClient, QueryClientProvider } from 'react-query'
-
-/**
- * Base URL of the website.
- *
- * @see https://facebook.github.io/create-react-app/docs/using-the-public-folder
- */
-const { PUBLIC_URL } = process.env
 
 _redux.setupAxios(http, store)
 
@@ -33,8 +26,8 @@ const queryClient = new QueryClient({
 root.render(
   <QueryClientProvider client={queryClient}>
     <SplashScreenProvider>
-      <BrowserRouter>
-        <App store={store} basename={PUBLIC_URL} />
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
+        <App store={store} />
       </BrowserRouter>
     </SplashScreenProvider>
   </QueryClientProvider>

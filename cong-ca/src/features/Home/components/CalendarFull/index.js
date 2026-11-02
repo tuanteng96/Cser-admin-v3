@@ -10,6 +10,11 @@ import 'moment/locale/vi'
 
 moment.locale('vi')
 
+const calendarColumnClasses =
+  'relative z-[1] min-w-[250px] w-[250px] flex-1 [&:not(:last-child)]:[border-right:1px_solid_#f4f4f4]'
+const eventLabelClasses =
+  'relative z-[3] flex min-w-[70px] cursor-pointer items-center justify-center rounded-[3px] px-[8px] text-[12px] font-medium leading-[20px] tracking-[0.3px] text-white [font-family:Inter,sans-serif]'
+
 const HolidaycheduleLine = ({ member, item, onOpenModalHoliday }) => {
   const { TimeOpen, TimeClose } = useSelector(({ auth }) => ({
     TimeOpen: auth?.GlobalConfig?.APP?.Working?.TimeOpen || '00:00:00',
@@ -118,7 +123,10 @@ const DayGridRender = ({ item, member, onOpenModalKeep }) => {
 
   return (
     <div
-      className={clsx('daygrid-day', !isEvent && 'no-event')}
+      className={clsx(
+        'flex h-full flex-col justify-center px-[8px]',
+        !isEvent && 'cursor-no-drop'
+      )}
       onClick={() =>
         isEvent &&
         onOpenModalKeep({
@@ -133,14 +141,19 @@ const DayGridRender = ({ item, member, onOpenModalKeep }) => {
     >
       {HourList &&
         HourList.map((hour, index) => (
-          <div className="event-main" key={index}>
-            <div className="event-main__label bg-success">
+          <div
+            className="flex items-center justify-center [&:not(:last-child)]:mb-[6px]"
+            key={index}
+          >
+            <div className={`${eventLabelClasses} bg-success`}>
               {hour.From || '--'}
             </div>
-            <div className="event-main__line">
+            <div className="relative z-[3] px-[8px] text-[#7e8299]">
               <i className="fa-regular fa-arrow-right-long"></i>
             </div>
-            <div className="event-main__label bg-danger">{hour.To || '--'}</div>
+            <div className={`${eventLabelClasses} bg-danger`}>
+              {hour.To || '--'}
+            </div>
           </div>
         ))}
     </div>
@@ -174,22 +187,25 @@ function CalendarFull({
     <ScrollSync>
       <div
         className={clsx(
-          'd-flex cld-timesheets overlay',
+          'd-flex overlay relative h-[calc(100%-42px)] pt-[20px]',
           isScroll && 'in-scroll'
         )}
       >
-        <div className="d-flex flex-column cld-timesheets__sidebar">
-          <div className="cld-timesheets__sidebar-title bg--member">
+        <div className="d-flex flex-column relative h-full w-[80px] pb-[var(--width-scrollbar)] [border:1px_solid_#f4f4f4] md:w-[300px] after:absolute after:bottom-0 after:left-0 after:h-[var(--width-scrollbar)] after:w-full after:content-[''] after:[border-top:1px_solid_#f4f4f4]">
+          <div className="flex h-[50px] min-h-[50px] items-center bg-[#fdfdfd] px-[15px] text-[14px] font-semibold uppercase text-[#3f4254] [border-bottom:1px_solid_#f4f4f4] [font-family:Inter,sans-serif]">
             <div className="text-truncate">Danh sách nhân viên</div>
           </div>
           <ScrollSyncPane>
-            <div className="cld-timesheets__sidebar-list overflow-scroll flex-grow-1 bg--member">
+            <div className="overflow-scroll flex-grow-1 bg-[#fdfdfd] [&::-webkit-scrollbar]:h-0 [&::-webkit-scrollbar]:w-0 [&::-webkit-scrollbar-track]:h-0 [&::-webkit-scrollbar-track]:w-0 [&::-webkit-scrollbar-thumb]:h-0 [&::-webkit-scrollbar-thumb]:w-0">
               {data &&
                 data.map((member, index) => (
-                  <div className="cld-row" key={index}>
+                  <div
+                    className="flex h-[70px] [border-bottom:1px_solid_#f4f4f4]"
+                    key={index}
+                  >
                     <NavLink
                       to={`/bang-cham-cong/${member.UserID}`}
-                      className="fw-700 text-name text-decoration-none text-black name text-capitalize w-100"
+                      className="fw-700 text-name text-decoration-none text-black text-capitalize w-100 flex h-full items-center px-[15px] text-[14px] font-bold"
                     >
                       <div className="text-truncate">{member.FullName}</div>
                     </NavLink>
@@ -198,25 +214,25 @@ function CalendarFull({
             </div>
           </ScrollSyncPane>
         </div>
-        <div className="flex-1 h-100 overflow-auto d-flex flex-column cld-timesheets__body">
+        <div className="flex-1 h-100 overflow-auto d-flex flex-column relative [border-top:1px_solid_#f4f4f4] [border-right:1px_solid_#f4f4f4] [border-bottom:1px_solid_#f4f4f4] before:absolute before:right-0 before:top-0 before:z-[2] before:h-[50px] before:w-[var(--width-scrollbar)] before:bg-[#f4f4f4] before:content-['']">
           <ScrollSyncPane>
-            <div className="d-flex cld-timesheets__body-title">
-              <div className="d-flex timesheet-width-row">
+            <div className="d-flex relative h-[50px] min-h-[50px] overflow-scroll pr-[var(--width-scrollbar)] [border-bottom:1px_solid_#f4f4f4] [&::-webkit-scrollbar]:h-0 [&::-webkit-scrollbar]:w-0 [&::-webkit-scrollbar-track]:h-0 [&::-webkit-scrollbar-track]:w-0 [&::-webkit-scrollbar-thumb]:h-0 [&::-webkit-scrollbar-thumb]:w-0">
+              <div className="d-flex min-w-[1750px] w-full">
                 {Array(7)
                   .fill()
                   .map((o, index) => (
                     <div
                       key={index}
                       className={clsx(
-                        'cls-col',
+                        calendarColumnClasses,
                         moment().format('DD-MM-YYYY') ===
                           moment(CrDate)
                             .clone()
                             .weekday(index)
-                            .format('DD-MM-YYYY') && 'current-day'
+                            .format('DD-MM-YYYY') && 'bg-[#fffdf3]'
                       )}
                     >
-                      <div className="date">
+                      <div className="flex h-full items-center justify-center font-semibold text-[#3f4254]">
                         <span className="text-capitalize">
                           {moment(CrDate).clone().weekday(index).format('dddd')}
                         </span>
@@ -237,14 +253,17 @@ function CalendarFull({
             <div className="overflow-scroll flex-grow-1 position-relative">
               {data &&
                 data.map((member, idx) => (
-                  <div className="cld-row timesheet-width-row" key={idx}>
+                  <div
+                    className="flex h-[70px] min-w-[1750px] w-full [border-bottom:1px_solid_#f4f4f4]"
+                    key={idx}
+                  >
                     {member.Dates &&
                       member.Dates.map((item, index) => (
                         <div
                           className={clsx(
-                            'cls-col',
+                            calendarColumnClasses,
                             moment(item.Date).format('DD-MM-YYYY') ===
-                              moment().format('DD-MM-YYYY') && 'current-day'
+                              moment().format('DD-MM-YYYY') && 'bg-[#fffdf3]'
                           )}
                           key={index}
                         >

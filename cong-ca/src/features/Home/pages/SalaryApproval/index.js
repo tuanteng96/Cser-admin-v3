@@ -19,6 +19,9 @@ moment.locale('vi')
 
 registerLocale('vi', vi)
 
+const salaryCellClasses =
+  'table-cell flex-1 p-[20px] align-middle [border-bottom:1px_solid_#f4f4f4] [&:not(:first-child)]:[border-left:1px_solid_#f4f4f4]'
+
 const InputFiles = ({ value, onChange }) => {
   const [loading, setLoading] = useState(false)
 
@@ -37,12 +40,19 @@ const InputFiles = ({ value, onChange }) => {
   return (
     <div
       className={clsx(
-        'input-file-custom',
+        'relative flex min-h-[41.88px] items-center overflow-hidden rounded-[0.25rem] bg-[#f8f9fa] text-[13px] [border:1px_solid_#f8f9fa]',
         loading && 'spinner spinner-primary spinner-right'
       )}
     >
-      <div className="choose">Chọn File</div>
-      <div className={clsx('name', value && 'zindex-2')}>
+      <div className="flex h-full w-[90px] items-center bg-[#e9ecef] px-[15px] text-[14px]">
+        Chọn File
+      </div>
+      <div
+        className={clsx(
+          'flex h-full max-w-[165px] flex-1 items-center px-[12px]',
+          value && 'zindex-2'
+        )}
+      >
         {value ? (
           <a
             className="text-truncate d-block"
@@ -55,7 +65,13 @@ const InputFiles = ({ value, onChange }) => {
           <div className="text-truncate">Chưa có File</div>
         )}
       </div>
-      <input type="file" title="" name="file" onChange={UploadFile} />
+      <input
+        className="absolute left-0 top-0 h-full w-full cursor-pointer opacity-0"
+        type="file"
+        title=""
+        name="file"
+        onChange={UploadFile}
+      />
     </div>
   )
 }
@@ -316,22 +332,26 @@ function SalaryApproval(props) {
                 <FieldArray
                   name="list"
                   render={arrayHelpers => (
-                    <div className="timekeeping-table">
+                    <div className="w-full [display:table]">
                       {values.list &&
                         values.list.map((item, index) => (
                           <div
                             className={clsx(
-                              'timekeeping-item',
+                              'timekeeping-item table-row',
                               item.IsSet && 'bg-success'
                             )}
                             key={index}
                           >
-                            <div className="timekeeping-col col-name">
+                            <div
+                              className={`${salaryCellClasses} col-name w-[200px] min-w-[200px] max-w-[200px] md:w-[280px] md:min-w-[280px] md:max-w-[280px]`}
+                            >
                               <div className="fw-700 text-truncate">
                                 {item.FullName}
                               </div>
                             </div>
-                            <div className="timekeeping-col">
+                            <div
+                              className={`${salaryCellClasses} min-w-[250px]`}
+                            >
                               <label className="name-control">Tổng công</label>
                               <FastField name={`list[${index}].WorkQty`}>
                                 {({ field, form }) => (
@@ -354,7 +374,9 @@ function SalaryApproval(props) {
                                 )}
                               </FastField>
                             </div>
-                            <div className="timekeeping-col">
+                            <div
+                              className={`${salaryCellClasses} min-w-[250px]`}
+                            >
                               <label className="name-control">
                                 Lương theo công
                               </label>
@@ -384,7 +406,9 @@ function SalaryApproval(props) {
                                 )}
                               </FastField>
                             </div>
-                            <div className="timekeeping-col">
+                            <div
+                              className={`${salaryCellClasses} min-w-[250px]`}
+                            >
                               <label className="name-control">Tổng tiền</label>
                               <FastField name={`list[${index}].WorkSalary`}>
                                 {({ field, form }) => (
@@ -412,7 +436,9 @@ function SalaryApproval(props) {
                                 )}
                               </FastField>
                             </div>
-                            <div className="timekeeping-col col-file">
+                            <div
+                              className={`${salaryCellClasses} min-w-[300px]`}
+                            >
                               <label className="name-control">
                                 File đính kèm
                               </label>
@@ -430,7 +456,9 @@ function SalaryApproval(props) {
                                 )}
                               </FastField>
                             </div>
-                            <div className="timekeeping-col">
+                            <div
+                              className={`${salaryCellClasses} min-w-[250px]`}
+                            >
                               <label className="name-control">
                                 Ghi chú thêm
                               </label>
@@ -445,7 +473,9 @@ function SalaryApproval(props) {
                                 )}
                               </FastField>
                             </div>
-                            <div className="timekeeping-col align-items-center col-checkbox">
+                            <div
+                              className={`${salaryCellClasses} align-items-center min-w-[150px]`}
+                            >
                               <FastField name={`list[${index}].IsSet`}>
                                 {({ field }) => (
                                   <label className="checkbox d-flex flex-column align-items-center">

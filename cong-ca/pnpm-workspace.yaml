@@ -1,8 +1,8 @@
 allowBuilds:
-  '@firebase/util': set this to true or false
-  core-js: set this to true or false
-  core-js-pure: set this to true or false
-  node: set this to true or false
-  protobufjs: set this to true or false
+  '@firebase/util': false
+  '@parcel/watcher': false
+  core-js: false
+  core-js-pure: false
+  protobufjs: false
 patchedDependencies:
   bootstrap@5.1.3: patches/bootstrap@5.1.3.patch

@@ -1,70 +1,53 @@
-# Getting Started with Create React App
+# Cong ca
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+React 18, Vite 8, Tailwind CSS 3 and Bootstrap 5.
 
-## Available Scripts
+## Development
 
-In the project directory, you can run:
+Use Node.js 24 (`nvm use`, see `.nvmrc`) and pnpm:
 
-### `npm start`
+```sh
+pnpm install
+pnpm start
+```
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+The development URL is `http://localhost:3000/`. Port 3000 must be available.
+Set `VITE_API_URL` in `.env.development.local` to override the API URL from `.env`.
+Client environment variables are public: do not put secrets in `VITE_*` values.
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+JSX in existing `src/**/*.js` files is supported by `vite.config.mjs`.
+SCSS uses Sass Embedded 1.79.6 to speed up compilation while preserving the
+existing CSS output. Restart the development server after dependency changes.
 
-### `npm test`
+`src/index.css` generates Tailwind classes and places the compiled Bootstrap
+theme at `@bootstrap-styles`. The PostCSS plugin in `scripts/bootstrap-styles.cjs`
+caches the theme and its prefixes until an imported SCSS file changes. This
+keeps JSX saves from recompiling Bootstrap and preserves the existing cascade.
+Restart the dev server after editing the PostCSS configuration or this plugin.
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+## Validation
 
-### `npm run build`
+```sh
+pnpm run lint
+pnpm test
+pnpm run build
+pnpm run preview
+```
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+Tests run with Vitest and jsdom. `pnpm run test:watch` starts watch mode.
+ESLint runs separately from the development server and before production builds.
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+## Deployment
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+Upload the contents of `build/` to `/Admin/UserWork/`.
+Production preview uses `http://localhost:4173/Admin/UserWork/`.
+Configure the web server to fall back to `/Admin/UserWork/index.html` for
+client routes under `/Admin/UserWork/`, without rewriting static files.
 
-### `npm run eject`
+Production continues to use the parent application's `window.top` authentication,
+configuration and API domain. SpreadJS and FileSaver scripts are loaded from
+`/admin/SpreadJSExcelIO/13/` on the same origin; previewing those features requires
+the host application's scripts and globals.
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+Bootstrap's `print-color-adjust` correction is persisted in
+`patches/bootstrap@5.1.3.patch` through pnpm's `patchedDependencies`.
