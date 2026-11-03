@@ -208,12 +208,20 @@ function PickerBookingStatus({ children, onBook }) {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
-                    <tr>
-                      <th scope="row" className="px-3 py-2 font-medium text-left text-gray-800">Nhân viên <span className="font-normal text-muted">(trong ca)</span></th>
+                    {/* <tr>
+                      <th scope="row" className="px-3 py-2 font-medium text-left text-gray-800">Nhân viên có lịch</th>
                       <td className="px-1 py-2 text-center text-gray-600 tabular-nums">{overview.Staff.Qty}</td>
                       <td className="px-1 py-2 font-semibold text-center tabular-nums text-amber-800">{overview.Staff.Used}</td>
                       <td className="px-1 py-2 text-center"><span className="inline-block min-w-[28px] rounded bg-emerald-50 px-1.5 py-0.5 font-semibold tabular-nums text-emerald-800">{overview.Staff.Available}</span></td>
-                    </tr>
+                    </tr> */}
+                    {overview.StaffCheckedIn && (
+                      <tr>
+                        <th scope="row" className="px-3 py-2 font-medium text-left text-gray-800">Nhân viên / Check In</th>
+                        <td className="px-1 py-2 text-center text-gray-600 tabular-nums">{overview.Staff.Qty}/{overview.StaffCheckedIn.Qty}</td>
+                        <td className="px-1 py-2 font-semibold text-center tabular-nums text-amber-800">{overview.StaffCheckedIn.Used}</td>
+                        <td className="px-1 py-2 text-center"><span className="inline-block min-w-[28px] rounded bg-emerald-50 px-1.5 py-0.5 font-semibold tabular-nums text-emerald-800">{overview.StaffCheckedIn.Available}</span></td>
+                      </tr>
+                    )}
                     {overview.Beds.map((bed) => (
                       <tr key={bed.Title}>
                         <th scope="row" className="px-3 py-2 font-medium text-left text-gray-800 break-words">{bed.Title}</th>

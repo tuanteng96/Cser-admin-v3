@@ -213,6 +213,7 @@ const loadBookingResources = async ({
     rootsMinutesResponse,
     configs,
     holidaysOff,
+    workSheetResponse,
   ] = await Promise.all([
     CalendarCrud.getRoster({
       pi: 1,
@@ -253,6 +254,13 @@ const loadBookingResources = async ({
         },
       },
       StockID,
+    }),
+    CalendarCrud.getAllWorkSheet({
+      From: moment(BookDate).format("DD-MM-YYYY"),
+      To: moment(BookDate).format("DD-MM-YYYY"),
+      StockID,
+      key: "",
+      Roles: "service",
     }),
   ]);
 
@@ -329,7 +337,8 @@ const loadBookingResources = async ({
 
   newBooks = splitBookingByClients(newBooks);
 
-  return { rosters, newBooks, RootsMinutes, usersOff, bedTypesStocks };
+  return { rosters, newBooks, RootsMinutes, usersOff, bedTypesStocks,
+    workSheets: workSheetResponse?.list || [] };
 };
 
 const resourceUserIDs = (value) => {
@@ -431,7 +440,7 @@ export async function getBookingAvailability({
       To: end.format("YYYY-MM-DD"),
     });
   }
-  const { newBooks, usersOff, bedTypesStocks } = resources;
+  const { newBooks, usersOff, bedTypesStocks, workSheets } = resources;
   let { rosters } = resources;
   const months = [];
   for (
@@ -458,6 +467,7 @@ export async function getBookingAvailability({
     usersOff,
     bedTypesStocks,
     rosters,
+    workSheets,
   });
 }
 
@@ -470,7 +480,12 @@ function summarizeBookingAvailability({
   usersOff,
   bedTypesStocks,
   rosters,
+  workSheets,
 }) {
+  const serviceUserIDs = new Set(workSheets.map((user) => String(user.UserID)));
+  const checkedInUserIDs = new Set(workSheets
+    .filter((user) => user.Dates?.[0]?.WorkTrack?.CheckIn)
+    .map((user) => String(user.UserID)));
   const intervals = bookingToIntervals(newBooks).filter(
     (item) => item.start.isBefore(end) && start.isBefore(item.end),
   );
@@ -503,7 +518,8 @@ function summarizeBookingAvailability({
   const snapshot = (time) => {
     const active = intervals.filter((item) => activeAt(item, time));
     const online = new Set(
-      shifts.filter((item) => activeAt(item, time)).map((item) => item.ID),
+      shifts.filter((item) => activeAt(item, time) && serviceUserIDs.has(item.ID))
+        .map((item) => item.ID),
     );
     usersOff.forEach((off) => {
       if (time.isSameOrAfter(moment(off.From)) && time.isBefore(moment(off.To)))
@@ -516,7 +532,16 @@ function summarizeBookingAvailability({
     const unassigned = active.filter(
       (item) => resourceUserIDs(item.client.UserServiceIDs).length === 0,
     ).length;
-    const used = [...online].filter((id) => busy.has(id)).length;
+    const summarizeStaff = (ids) => {
+      const used = ids.filter((id) => busy.has(id)).length;
+      return {
+        Qty: ids.length,
+        Used: used,
+        Reserved: unassigned,
+        Available: Math.max(ids.length - used - unassigned, 0),
+      };
+    };
+    const checkedIn = [...online].filter((id) => checkedInUserIDs.has(id));
     return {
       Beds: beds.map((bed) => {
         const occupied = active.filter((item) =>
@@ -532,13 +557,9 @@ function summarizeBookingAvailability({
         const Used = named.size + unnamed;
         return { ...bed, Used, Available: Math.max(bed.Qty - Used, 0) };
       }),
-      Staff: {
-        Qty: online.size,
-        Used: used,
-        Reserved: unassigned,
-        Available: Math.max(online.size - used - unassigned, 0),
-      },
-      freeStaffIDs: [...online].filter((id) => !busy.has(id)),
+      Staff: summarizeStaff([...online]),
+      StaffCheckedIn: summarizeStaff(checkedIn),
+      freeStaffIDs: checkedIn.filter((id) => !busy.has(id)),
     };
   };
   const current = snapshot(start);
@@ -643,6 +664,7 @@ function summarizeBookingAvailability({
     BookEnd: end.format("YYYY-MM-DDTHH:mm:ss"),
     Beds: current.Beds,
     Staff: current.Staff,
+    StaffCheckedIn: current.StaffCheckedIn,
     valid: reasons.length === 0,
     reasons: [...new Set(reasons)],
     Services: allocation,

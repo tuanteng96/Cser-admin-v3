@@ -253,6 +253,9 @@ const editWorkOff = (data) => {
   );
 };
 
+const getWorkOffDone = (data) =>
+  axiosClient.post("/api/v3/UserSalary24@workoffdone", JSON.stringify(data));
+
 const getNextMember = () => {
   return axiosClient.post("/api/v3/member27@NextMember");
 };
@@ -388,6 +391,7 @@ const CalendarCrud = {
   getListStaffs,
   getListStaffsOffline,
   editWorkOff,
+  getWorkOffDone,
   getNextMember,
   addOrderCheckIn,
   addEditMember,

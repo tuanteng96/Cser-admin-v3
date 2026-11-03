@@ -3306,12 +3306,18 @@ function CalendarPage(props) {
                         <div className="d-flex align-items-center flex-column">
                           <button
                             type="button"
-                            className="p-0 text-left btn btn-link text-dark capitalize title-staff"
+                            className="p-0 text-left capitalize btn btn-link text-dark title-staff"
                             onClick={() => {
                               setInitialValue({
-                                UserServiceIDs: Number(resource.id) > 0
-                                  ? [{ value: resource.id, label: resource.title }]
-                                  : [],
+                                UserServiceIDs:
+                                  Number(resource.id) > 0
+                                    ? [
+                                        {
+                                          value: resource.id,
+                                          label: resource.title,
+                                        },
+                                      ]
+                                    : [],
                               });
                               onOpenModal();
                             }}

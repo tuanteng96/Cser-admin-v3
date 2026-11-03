@@ -27,7 +27,9 @@ const getRoomLabel = (room) => {
 
 const roomMatchesBedType = (room, title) => {
   const bedType = String(title).trim();
-  return room === bedType || room.match(/^\[([^\]]+)\]/)?.[1].trim() === bedType;
+  return (
+    room === bedType || room.match(/^\[([^\]]+)\]/)?.[1].trim() === bedType
+  );
 };
 
 /**
@@ -467,9 +469,11 @@ const validateResources = ({
   );
 
   const invalidBedTypes = currentIntervals.filter(
-    (interval) => interval.Room && !stockBedTypes.some(
-      (bed) => roomMatchesBedType(interval.Room, bed.Title),
-    ),
+    (interval) =>
+      interval.Room &&
+      !stockBedTypes.some((bed) =>
+        roomMatchesBedType(interval.Room, bed.Title),
+      ),
   );
 
   const staffResult = getResourceAvailability({
@@ -484,12 +488,12 @@ const validateResources = ({
 
     const qty = Number(bedType.Qty || 0);
 
-    const existingBedIntervals = existingIntervals.filter(
-      (interval) => roomMatchesBedType(interval.Room, title),
+    const existingBedIntervals = existingIntervals.filter((interval) =>
+      roomMatchesBedType(interval.Room, title),
     );
 
-    const currentBedIntervals = currentIntervals.filter(
-      (interval) => roomMatchesBedType(interval.Room, title),
+    const currentBedIntervals = currentIntervals.filter((interval) =>
+      roomMatchesBedType(interval.Room, title),
     );
 
     const usage = getResourceAvailability({
@@ -864,9 +868,12 @@ const validateResources = ({
   /*
    * Tổng hợp tất cả loại giường bị thiếu.
    */
-  const occupiedRooms = errors.find((error) => error.type === "ROOM_OCCUPIED")?.items || [];
-  const unavailableBeds = bedsResult.filter((bed) =>
-    bed.Missing > 0 && !occupiedRooms.some((item) => roomMatchesBedType(item.Room, bed.Title)),
+  const occupiedRooms =
+    errors.find((error) => error.type === "ROOM_OCCUPIED")?.items || [];
+  const unavailableBeds = bedsResult.filter(
+    (bed) =>
+      bed.Missing > 0 &&
+      !occupiedRooms.some((item) => roomMatchesBedType(item.Room, bed.Title)),
   );
 
   unavailableBeds.forEach((unavailableBed) => {
@@ -1042,6 +1049,7 @@ export async function validateBooking(params) {
       rootsMinutesResponse,
       configs,
       holidaysOff,
+      workSheetResponse,
     ] = await Promise.all([
       CalendarCrud.getRoster({
         pi: 1,
@@ -1083,9 +1091,23 @@ export async function validateBooking(params) {
         },
         StockID,
       }),
+      CalendarCrud.getAllWorkSheet({
+        From: moment(BookDate).format("DD-MM-YYYY"),
+        To: moment(BookDate).format("DD-MM-YYYY"),
+        StockID,
+        key: "",
+        Roles: "service",
+      }),
     ]);
 
     const rosters = rosterResponse?.items || [];
+
+    const workSheets = workSheetResponse?.list
+      ? workSheetResponse?.list?.filter(
+          (x) =>
+            x?.Dates && x?.Dates.length > 0 && x?.Dates[0]?.WorkTrack?.CheckIn,
+        )
+      : [];
 
     const books = bookingResponse?.books || [];
 
@@ -1210,9 +1232,10 @@ export async function validateBooking(params) {
             dateItem.Date === bookingDateString &&
             (Array.isArray(dateItem?.WorkShiftType)
               ? dateItem.WorkShiftType
-              : dateItem?.WorkShiftType && typeof dateItem.WorkShiftType === "object"
-                ? [dateItem.WorkShiftType]
-                : []
+              : dateItem?.WorkShiftType &&
+                typeof dateItem.WorkShiftType === "object"
+              ? [dateItem.WorkShiftType]
+              : []
             ).some(({ TimeFrom, TimeTo }) => {
               const from = moment(
                 `${dateItem.Date} ${TimeFrom}`,
@@ -1241,6 +1264,13 @@ export async function validateBooking(params) {
           ),
       );
     }
+
+    UsersOnline = UsersOnline.filter((user) => {
+      const workSheet = workSheets.find(
+        (ws) => Number(ws.UserID) === Number(user.UserID),
+      );
+      return Boolean(workSheet);
+    });
 
     const stockConfig = bedTypesStocks.find(
       (item) => Number(item.StockID) === Number(StockID),
