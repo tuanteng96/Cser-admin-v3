@@ -106,6 +106,8 @@ const getTotalLeaveDays = (list = []) => {
 }
 
 function PickerTakeBreak({ children, item, StockID }) {
+  const isDateOnly =
+    window?.top?.GlobalConfig?.Admin?.Nola_chinhsachluongchitiet === true
   const { TimeOpen, TimeClose } = useSelector(({ auth }) => ({
     TimeClose: auth?.GlobalConfig?.APP?.Working?.TimeClose || '23:45:00',
     TimeOpen: auth?.GlobalConfig?.APP?.Working?.TimeOpen || '00:00:00'
@@ -249,18 +251,14 @@ function PickerTakeBreak({ children, item, StockID }) {
   }, [visible, item])
 
   useEffect(() => {
-    if (
-      !visible ||
-      !initialValues?.UserID?.value ||
-      !window.top?.GlobalConfig?.Admin?.Nola_chinhsachluongchitiet
-    )
-      return
+    if (!visible || !initialValues?.UserID?.value || !isDateOnly) return
 
     fetchWorkOffDone(initialValues.UserID.value, initialValues.From)
   }, [
     visible,
     initialValues?.UserID?.value,
     initialValues?.From,
+    isDateOnly,
     fetchWorkOffDone
   ])
 
@@ -275,10 +273,16 @@ function PickerTakeBreak({ children, item, StockID }) {
   })
 
   const onSubmit = values => {
+    const from = values.From && moment(values.From)
+    const to = values.To && moment(values.To)
+    if (isDateOnly) {
+      if (from) from.startOf('day')
+      if (to) to.startOf('day').set({ hour: 23, minute: 59 })
+    }
     let newValues = {
       ID: values.ID || 0,
-      From: values.From && moment(values.From).format('YYYY-MM-DD HH:mm:ss'),
-      To: values.To && moment(values.To).format('YYYY-MM-DD HH:mm:ss'),
+      From: from && from.format('YYYY-MM-DD HH:mm:ss'),
+      To: to && to.format('YYYY-MM-DD HH:mm:ss'),
       UserID: values.UserID ? values.UserID?.value : '',
       Desc: values?.Desc || '',
       CreateDate: values.CreateDate
@@ -370,11 +374,7 @@ function PickerTakeBreak({ children, item, StockID }) {
                       name="UserID"
                       onChange={otp => {
                         setFieldValue('UserID', otp, false)
-                        if (
-                          otp?.value &&
-                          window.top?.GlobalConfig?.Admin
-                            ?.Nola_chinhsachluongchitiet
-                        ) {
+                        if (otp?.value && isDateOnly) {
                           fetchWorkOffDone(otp.value, values.From)
                         }
                       }}
@@ -383,36 +383,34 @@ function PickerTakeBreak({ children, item, StockID }) {
                       adv={true}
                     />
 
-                    {window.top?.GlobalConfig?.Admin
-                      ?.Nola_chinhsachluongchitiet &&
-                      values.UserID && (
-                        <div className="mt-2 flex flex-wrap items-center gap-2 text-[13px] font-medium">
-                          {isWorkOffDoneLoading ? (
-                            'Đang tải dữ liệu ...'
-                          ) : (
-                            <>
-                              <span className="inline-flex items-center bg-gray-100 text-gray-600 px-2 py-0.5 rounded">
-                                Tổng:&nbsp;
-                                <strong className="font-medium text-gray-800">
-                                  {Sum.total}
-                                </strong>
-                              </span>
-                              <span className="inline-flex items-center bg-rose-50 text-rose-600 px-2 py-0.5 rounded">
-                                Đã dùng:&nbsp;
-                                <strong className="font-medium">
-                                  {Sum.used}
-                                </strong>
-                              </span>
-                              <span className="inline-flex items-center bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded">
-                                Còn lại:&nbsp;
-                                <strong className="font-medium">
-                                  {Sum.remaining}
-                                </strong>
-                              </span>
-                            </>
-                          )}
-                        </div>
-                      )}
+                    {isDateOnly && values.UserID && (
+                      <div className="mt-2 flex flex-wrap items-center gap-2 text-[13px] font-medium">
+                        {isWorkOffDoneLoading ? (
+                          'Đang tải dữ liệu ...'
+                        ) : (
+                          <>
+                            <span className="inline-flex items-center bg-gray-100 text-gray-600 px-2 py-0.5 rounded">
+                              Tổng:&nbsp;
+                              <strong className="font-medium text-gray-800">
+                                {Sum.total}
+                              </strong>
+                            </span>
+                            <span className="inline-flex items-center bg-rose-50 text-rose-600 px-2 py-0.5 rounded">
+                              Đã dùng:&nbsp;
+                              <strong className="font-medium">
+                                {Sum.used}
+                              </strong>
+                            </span>
+                            <span className="inline-flex items-center bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded">
+                              Còn lại:&nbsp;
+                              <strong className="font-medium">
+                                {Sum.remaining}
+                              </strong>
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    )}
                   </div>
                   <div className="form-group mb-15px">
                     <label className="font-label text-muted mb-5px">
@@ -429,11 +427,15 @@ function PickerTakeBreak({ children, item, StockID }) {
                           touched.From &&
                           'is-invalid solid-invalid'
                       )}
-                      shouldCloseOnSelect={false}
-                      dateFormat="dd/MM/yyyy HH:mm"
-                      placeholderText="Chọn thời gian"
+                      shouldCloseOnSelect={isDateOnly}
+                      dateFormat={
+                        isDateOnly ? 'dd/MM/yyyy' : 'dd/MM/yyyy HH:mm'
+                      }
+                      placeholderText={
+                        isDateOnly ? 'Chọn ngày' : 'Chọn thời gian'
+                      }
                       timeInputLabel="Thời gian"
-                      showTimeSelect
+                      showTimeSelect={!isDateOnly}
                       timeFormat="HH:mm"
                       timeIntervals={15}
                       autoComplete="off"
@@ -453,11 +455,15 @@ function PickerTakeBreak({ children, item, StockID }) {
                         'form-control',
                         errors.To && touched.To && 'is-invalid solid-invalid'
                       )}
-                      shouldCloseOnSelect={false}
-                      dateFormat="dd/MM/yyyy HH:mm"
-                      placeholderText="Chọn thời gian"
+                      shouldCloseOnSelect={isDateOnly}
+                      dateFormat={
+                        isDateOnly ? 'dd/MM/yyyy' : 'dd/MM/yyyy HH:mm'
+                      }
+                      placeholderText={
+                        isDateOnly ? 'Chọn ngày' : 'Chọn thời gian'
+                      }
                       timeInputLabel="Thời gian"
-                      showTimeSelect
+                      showTimeSelect={!isDateOnly}
                       timeFormat="HH:mm"
                       timeIntervals={5}
                       autoComplete="off"

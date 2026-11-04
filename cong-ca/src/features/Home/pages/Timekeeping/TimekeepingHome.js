@@ -1095,6 +1095,16 @@ function TimekeepingHome(props) {
                       !usrmng?.hasRight && 'opacity-40'
                     )}
                     onClick={() => {
+                      if (window.top?.Info?.User?.UserName !== 'admin') {
+                        window?.top?.toastr?.error(
+                          'Bạn không có quyền reset mật khẩu.',
+                          '',
+                          {
+                            timeOut: 1500
+                          }
+                        )
+                        return
+                      }
                       onResetPwd(rowData)
                     }}
                   >
