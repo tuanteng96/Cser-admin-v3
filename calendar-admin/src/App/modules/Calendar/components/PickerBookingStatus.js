@@ -31,6 +31,7 @@ function PickerBookingStatus({ children, onBook }) {
   const [results, setResults] = useState(null);
   const [searching, setSearching] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [bookingStockID, setBookingStockID] = useState(null);
   const requestID = useRef(0);
   const pendingBooking = useRef(null);
 
@@ -62,6 +63,7 @@ function PickerBookingStatus({ children, onBook }) {
     setOverviewDate(null);
     setError("");
     setSearching(false);
+    setBookingStockID(null);
     setLoading(true);
     const load = async () => {
       try {
@@ -155,7 +157,42 @@ function PickerBookingStatus({ children, onBook }) {
   };
   const close = () => {
     requestID.current += 1;
+    setBookingStockID(null);
     setVisible(false);
+  };
+  const book = async (result) => {
+    if (bookingStockID !== null) return;
+    const id = ++requestID.current;
+    setBookingStockID(result.StockID);
+    setError("");
+    try {
+      const data = await getBookingAvailability({
+        StockID: result.StockID,
+        BookDate: result.BookDate,
+        Services: services,
+        Customers: Number(customers),
+      });
+      if (id !== requestID.current) return;
+      if (!data.valid) throw new Error(data.reasons.join(" "));
+      pendingBooking.current = {
+        StockID: result.StockID,
+        BookDate: moment(data.BookDate).toDate(),
+        RootIdS: services,
+        AmountPeople: { label: `${customers} khách`, value: Number(customers) },
+        MultipleMembers: Array.from({ length: Number(customers) }, (_, Index) =>
+          services.map((RootIdS, serviceIndex) => ({
+            Index, RootIdS, UserServiceIDs: null,
+            Room: data.Services[serviceIndex].Rooms[Index] || null,
+          })),
+        ).flat(),
+      };
+      close();
+    } catch (err) {
+      if (id === requestID.current)
+        setError(err.message || "Không chọn được giường trống. Vui lòng tra cứu lại.");
+    } finally {
+      if (id === requestID.current) setBookingStockID(null);
+    }
   };
   const matches = (results || []).filter((result) => result.valid);
   const failures = (results || []).filter((result) => result.error);
@@ -268,7 +305,7 @@ function PickerBookingStatus({ children, onBook }) {
                   dateFormat="HH:mm dd/MM/yyyy"
                   placeholderText="Chọn thời gian"
                   className="form-control !h-11"
-                  disabled={loading || searching}
+                  disabled={loading || searching || bookingStockID !== null}
                   required
                 />
               </div>
@@ -291,7 +328,7 @@ function PickerBookingStatus({ children, onBook }) {
                     setCustomers(floatValue ?? "");
                     setResults(null);
                   }}
-                  disabled={loading || searching}
+                  disabled={loading || searching || bookingStockID !== null}
                   className="form-control !h-11"
                 />
               </div>
@@ -320,7 +357,7 @@ function PickerBookingStatus({ children, onBook }) {
                     setResults(null);
                   }}
                   className="select-control"
-                  isDisabled={loading || searching}
+                  isDisabled={loading || searching || bookingStockID !== null}
                   menuPortalTarget={document.body}
                   menuPosition="fixed"
                   styles={{ menuPortal: (base) => ({ ...base, zIndex: 9999 }) }}
@@ -336,6 +373,7 @@ function PickerBookingStatus({ children, onBook }) {
               disabled={
                 loading ||
                 searching ||
+                bookingStockID !== null ||
                 !date ||
                 !services.length ||
                 !stocks.length ||
@@ -375,20 +413,10 @@ function PickerBookingStatus({ children, onBook }) {
                       <button
                         type="button"
                         className="px-3 py-2 font-medium text-white rounded shrink-0 bg-primary hover:bg-primary-hover"
-                        onClick={() => {
-                          pendingBooking.current = {
-                            StockID: result.StockID,
-                            BookDate: moment(result.BookDate).toDate(),
-                            RootIdS: services,
-                            AmountPeople: { label: `${customers} khách`, value: Number(customers) },
-                            MultipleMembers: Array.from({ length: Number(customers) }, (_, Index) =>
-                              services.map((RootIdS) => ({ Index, RootIdS, UserServiceIDs: null, Room: null })),
-                            ).flat(),
-                          };
-                          close();
-                        }}
+                        disabled={searching || bookingStockID !== null}
+                        onClick={() => book(result)}
                       >
-                        Đặt lịch
+                        {bookingStockID === result.StockID ? "Đang chọn giường…" : "Đặt lịch"}
                       </button>
                     </div>
                     <div>

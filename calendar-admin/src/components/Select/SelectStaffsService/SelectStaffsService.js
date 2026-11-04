@@ -6,6 +6,7 @@ import { toUrlServer } from "../../../helpers/AssetsHelpers";
 import { AsyncPaginate } from "react-select-async-paginate";
 import { components } from "react-select";
 import clsx from "clsx";
+import { ConvertViToEn } from "../../../helpers/TextHelpers";
 
 SelectStaffsService.propTypes = {
   onChange: PropTypes.func,
@@ -102,7 +103,9 @@ function SelectStaffsService({
         options: item?.options
           ? item?.options
               .filter((option) =>
-                option.label.toLowerCase().includes(search.toLowerCase())
+                ConvertViToEn(option.label)
+                  .toLowerCase()
+                  .includes(ConvertViToEn(search).toLowerCase())
               )
               .sort((a, b) => a?.source?.Order - b?.source?.Order)
           : [],

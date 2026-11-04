@@ -24,7 +24,6 @@ import { ServiceOptionColor } from "./ServiceOptionColor";
 import { useRef } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import "./ModalCalendar.css";
-import getMemberResourceErrors from "./getMemberResourceErrors";
 
 moment.locale("vi");
 
@@ -154,8 +153,7 @@ function ModalCalendar({
 }) {
   let isMultipleMembers =
     window?.top?.GlobalConfig?.Admin?.isMultipleMembersBook;
-  const validateMemberResources = isMultipleMembers &&
-    window?.top?.GlobalConfig?.Admin?.Nola_chinhsachluongchitiet === true;
+
 
   const { AuthCrStockID, TimeOpen, TimeClose } = useSelector(
     ({ Auth, JsonConfig }) => ({
@@ -604,14 +602,6 @@ function ModalCalendar({
         <Formik
           initialValues={initialValues}
           validationSchema={CalendarSchema}
-          validate={(values) => {
-            if (!validateMemberResources) return {};
-            const conflicts = getMemberResourceErrors(
-              values.MultipleMembers,
-              Boolean(window?.top?.GlobalConfig?.Admin?.isRooms),
-            );
-            return Object.keys(conflicts).length ? { MultipleMembers: conflicts } : {};
-          }}
           onSubmit={async (values, helpers) => {
             if (
               !show ||
@@ -633,10 +623,7 @@ function ModalCalendar({
               handleBlur,
               setFieldValue,
             } = formikProps;
-            const resourceErrors = validateMemberResources
-              ? getMemberResourceErrors(values.MultipleMembers, Boolean(window?.top?.GlobalConfig?.Admin?.isRooms))
-              : {};
-            const hasResourceErrors = Object.keys(resourceErrors).length > 0;
+
 
             return (
               <Form
@@ -1199,19 +1186,14 @@ function ModalCalendar({
                                                 <div className="booking-field">
 
                                                   <SelectStaffsService
+                                                    StockID={values.StockID}
                                                     inputId={`booking-staff-${index}`}
                                                     aria-label="Nhân viên thực hiện"
-                                                    aria-invalid={Boolean(resourceErrors[index]?.UserServiceIDs)}
-                                                    aria-describedby={resourceErrors[index]?.UserServiceIDs ? `booking-staff-error-${index}` : undefined}
                                                     MemberID={
                                                       values.MemberID?.value ||
                                                       ""
                                                     }
-                                                    className={`select-control ${
-                                                      resourceErrors[index]?.UserServiceIDs
-                                                        ? "is-invalid solid-invalid"
-                                                        : ""
-                                                    }`}
+                                                    className="select-control"
                                                     classNamePrefix="select"
                                                     isLoading={false}
                                                     isDisabled={false}
@@ -1239,9 +1221,6 @@ function ModalCalendar({
                                                         : "Không tìm thấy nhân viên"
                                                     }
                                                   />
-                                                  {resourceErrors[index]?.UserServiceIDs && (
-                                                    <div id={`booking-staff-error-${index}`} role="alert" className="booking-resource-error">{resourceErrors[index].UserServiceIDs}</div>
-                                                  )}
                                                 </div>
                                                 {window?.top?.GlobalConfig
                                                   ?.Admin?.isRooms && (
@@ -1250,10 +1229,8 @@ function ModalCalendar({
                                                     <SelectServiceBed
                                                       inputId={`booking-room-${index}`}
                                                       aria-label="Giường / Phòng"
-                                                      aria-invalid={Boolean(resourceErrors[index]?.Room)}
-                                                      aria-describedby={resourceErrors[index]?.Room ? `booking-room-error-${index}` : undefined}
                                                       StockID={values.StockID}
-                                                      className={clsx("select-control", resourceErrors[index]?.Room && "is-invalid solid-invalid")}
+                                                      className="select-control"
                                                       classNamePrefix="select"
                                                       isClearable
                                                       isSearchable
@@ -1273,9 +1250,6 @@ function ModalCalendar({
                                                       }
                                                       placeholder="Chọn giường"
                                                     />
-                                                    {resourceErrors[index]?.Room && (
-                                                      <div id={`booking-room-error-${index}`} role="alert" className="booking-resource-error">{resourceErrors[index].Room}</div>
-                                                    )}
                                                   </div>
                                                 )}
                                               </div>
@@ -1342,6 +1316,7 @@ function ModalCalendar({
                           Nhân viên thực hiện
                         </label>
                         <SelectStaffsService
+                          StockID={values.StockID}
                           MemberID={values.MemberID?.value || ""}
                           className={`select-control ${
                             errors.UserServiceIDs && touched.UserServiceIDs
@@ -1671,7 +1646,7 @@ function ModalCalendar({
                                         } w-auto my-0 mr-0 h-auto`}
                                         disabled={
                                           btnLoading.isBtnGuestsArrive ||
-                                          isLoading || hasResourceErrors
+                                          isLoading
                                         }
                                         onClick={() => onFinish(values)}
                                       >

@@ -1,5 +1,9 @@
 import moment from "moment";
 import CalendarCrud from "../App/modules/Calendar/_redux/CalendarCrud";
+import {
+  getAvailableStaffByService,
+  staffIDs,
+} from "./bookingStaffAvailability";
 
 const normalizeRels = (rels) => {
   if (!rels) return [];
@@ -155,6 +159,7 @@ const normalizeCurrentBooking = (booking, rootsMinutes = []) => {
             ...member,
 
             Index: member.Index ?? position,
+            StaffRowIndex: position,
           },
           rootsMinutes,
         ),
@@ -382,6 +387,7 @@ const validateResources = ({
   stock,
   usersOnline = [],
   userTasks = [],
+  staffAvailability = [],
 }) => {
   const currentBookings = splitBookingByClients([currentBooking]);
 
@@ -476,12 +482,28 @@ const validateResources = ({
       ),
   );
 
-  const staffResult = getResourceAvailability({
+  let staffResult = getResourceAvailability({
     // userTasks đã được trừ để tính số nhân viên rảnh.
     currentIntervals,
 
     totalAvailable: userAvailable,
   });
+
+  if (
+    window?.top?.GlobalConfig?.Admin?.Nola_chinhsachluongchitiet &&
+    staffAvailability.length
+  ) {
+    const worst = staffAvailability.reduce((first, row) =>
+      row.Missing > first.Missing ? row : first,
+    );
+    staffResult = {
+      currentRequired: worst.Required,
+      freeBeforeBooking: worst.Available,
+      availableAfterBooking: Math.max(worst.Available - worst.Required, 0),
+      missing: worst.Missing,
+      at: moment(worst.From).format("HH:mm DD-MM-YYYY"),
+    };
+  }
 
   const bedsResult = stockBedTypes.map((bedType) => {
     const title = bedType.Title;
@@ -699,6 +721,35 @@ const validateResources = ({
     }
   }
 
+  if (
+    window?.top?.GlobalConfig?.Admin?.Nola_chinhsachluongchitiet &&
+    !errors.some((error) => error.type === "STAFF_OCCUPIED")
+  ) {
+    const unavailable = staffAvailability.flatMap((row) => {
+      const interval = currentIntervals.find(
+        (item) => item.client.StaffRowIndex === row.RowIndex,
+      );
+      return staffIDs(interval?.client.UserServiceIDs)
+        .filter((id) => !row.AvailableIDs.includes(id))
+        .map((UserID) => ({
+          UserID,
+          RowIndex: row.RowIndex,
+          From: row.From,
+          To: row.To,
+        }));
+    });
+    if (unavailable.length) {
+      const message =
+        "Nhân viên đã chọn không hợp lệ trong toàn bộ thời gian dịch vụ.";
+      errors.push({
+        type: "STAFF_UNAVAILABLE",
+        message,
+        messageText: message,
+        items: unavailable,
+      });
+    }
+  }
+
   /*
    * Dịch vụ có Rels nhưng chưa chọn Room.
    */
@@ -755,8 +806,7 @@ const validateResources = ({
           (item) =>
             `Dịch vụ ${highlight(
               item.ServiceName,
-            )} không được cài đặt với loại giường ` +
-            `${highlight(item.Room)}.`,
+            )} không được cài đặt với loại giường ${highlight(item.Room)}.`,
         )
         .join("<br />"),
 
@@ -969,6 +1019,217 @@ const validateResources = ({
   };
 };
 
+const staffBooking = (Booking) => {
+  if (Booking.MultipleMembers?.some((member) => member.RootIdS)) return Booking;
+  const roots = Array.isArray(Booking.RootIdS)
+    ? Booking.RootIdS
+    : Booking.RootIdS
+    ? [Booking.RootIdS]
+    : [];
+  return {
+    ...Booking,
+    MultipleMembers: roots.map((RootIdS) => ({
+      Index: 0,
+      RootIdS,
+      UserServiceIDs: Booking.UserServiceIDs,
+    })),
+  };
+};
+
+export async function loadBookingStaffResources(Booking) {
+  const { BookDate, StockID } = Booking;
+  if (!StockID || !BookDate || !moment(BookDate).isValid()) {
+    throw new Error("Vui lòng chọn cơ sở và thời gian hợp lệ.");
+  }
+  const rootsMinutesData = await CalendarCrud.getRootsMinutes();
+  const roots = Array.isArray(rootsMinutesData)
+    ? rootsMinutesData
+    : rootsMinutesData?.items || [];
+  const targets = bookingToIntervals(
+    splitBookingByClients([
+      normalizeCurrentBooking(staffBooking(Booking), roots),
+    ]),
+  );
+  const end = moment.max([
+    moment(BookDate),
+    ...targets.map((target) => target.end),
+  ]);
+  const From = moment(BookDate).subtract(1, "day").format("YYYY-MM-DD");
+  const To = end.format("YYYY-MM-DD");
+  const months = [];
+  for (
+    const month = moment(From).startOf("month");
+    month.isSameOrBefore(end, "month");
+    month.add(1, "month")
+  ) {
+    months.push(month.format("YYYY-MM"));
+  }
+  const [
+    rosterResponse,
+    bookingResponse,
+    configs,
+    holidaysOff,
+    workSheetResponse,
+  ] = await Promise.all([
+    Promise.all(
+      months.map((Mon) =>
+        CalendarCrud.getRoster({
+          pi: 1,
+          ps: 500,
+          filter: { Status: "", Mon, StockID },
+        }),
+      ),
+    ).then((responses) => ({
+      items: responses.flatMap((response) => response?.items || []),
+    })),
+
+    CalendarCrud.getBooking({
+      From,
+
+      To,
+
+      StockID,
+
+      Status: "XAC_NHAN,DANG_THUC_HIEN,THUC_HIEN_XONG,CHUA_XAC_NHAN",
+
+      isMultipleMembersBook: "0",
+    }),
+
+    CalendarCrud.getConfigName("room_nang_Cao"),
+    CalendarCrud.getHolidaysOff({
+      body: {
+        filter: {
+          From,
+          Status: "",
+          StockID: StockID,
+          To,
+          UserIDs: "",
+        },
+      },
+      StockID,
+    }),
+    CalendarCrud.getAllWorkSheet({
+      From: moment(From).format("DD-MM-YYYY"),
+      To: moment(To).format("DD-MM-YYYY"),
+      StockID,
+      key: "",
+      Roles: "service",
+    }),
+  ]);
+
+  const rosters = rosterResponse?.items || [];
+
+  const workSheets = workSheetResponse?.list || [];
+
+  const books = bookingResponse?.books || [];
+
+  const osList = bookingResponse?.osList || [];
+
+  const usersOff = holidaysOff?.list || [];
+
+  let bedTypesStocks = [];
+
+  if (configs?.data && configs.data.length > 0) {
+    const bedTypesJSON =
+      configs.data.find((item) => item.Name === "room_nang_Cao") || null;
+
+    const bedTypes = bedTypesJSON?.ValueText
+      ? JSON.parse(bedTypesJSON.ValueText)
+      : null;
+
+    bedTypesStocks = bedTypes?.Stocks || [];
+  }
+
+  const RootsMinutes = roots;
+
+  /*
+   * Loại booking trùng ID.
+   */
+  let newBooks = [...new Map(books.map((item) => [item.ID, item])).values()];
+
+  /*
+   * Chuyển osList thành InfoMore.Clients.
+   */
+
+  const osBookings = osList.map((item) => ({
+    ...item,
+    BookDate: item?.os?.BookDate || "",
+    InfoMore: {
+      ...item.InfoMore,
+
+      Clients: [
+        {
+          Index: 0,
+
+          UserServiceIDs: item.staffs || [],
+
+          Room: item?.os?.Room || "",
+
+          RootIdS: item?.os
+            ? {
+                ...item?.os,
+
+                ID: item?.os?.ProdServiceID2 || item?.os?.ProdServiceID,
+
+                value: item?.os?.ProdServiceID2 || item?.os?.ProdServiceID,
+              }
+            : null,
+        },
+      ],
+    },
+  }));
+
+  newBooks = newBooks.concat(osBookings);
+
+  /*
+   * Khi sửa lịch, loại lịch hiện tại
+   * khỏi danh sách lịch cũ.
+   */
+  const currentBookingID = Booking.ID ?? Booking.BookID ?? Booking.BookingID;
+
+  if (currentBookingID) {
+    newBooks = newBooks.filter(
+      (item) =>
+        String(item.ID ?? item.BookID ?? item.BookingID) !==
+        String(currentBookingID),
+    );
+  }
+
+  newBooks = enrichExistingBookings(newBooks, RootsMinutes);
+
+  newBooks = splitBookingByClients(newBooks);
+
+  const currentBooking = normalizeCurrentBooking(
+    staffBooking(Booking),
+    RootsMinutes,
+  );
+
+  return {
+    rosters,
+    workSheets,
+    usersOff,
+    bedTypesStocks,
+    RootsMinutes,
+    newBooks,
+    currentBooking,
+  };
+}
+
+export function getBookingStaffAvailability(Booking, resources) {
+  const currentBooking = normalizeCurrentBooking(
+    staffBooking(Booking),
+    resources.RootsMinutes,
+  );
+  return getAvailableStaffByService({
+    ...resources,
+    currentIntervals: bookingToIntervals(
+      splitBookingByClients([currentBooking]),
+      "CURRENT",
+    ),
+    existingIntervals: bookingToIntervals(resources.newBooks),
+  });
+}
+
 export async function validateBooking(params) {
   try {
     const Booking =
@@ -1043,156 +1304,9 @@ export async function validateBooking(params) {
       };
     }
 
-    const [
-      rosterResponse,
-      bookingResponse,
-      rootsMinutesResponse,
-      configs,
-      holidaysOff,
-      workSheetResponse,
-    ] = await Promise.all([
-      CalendarCrud.getRoster({
-        pi: 1,
-        ps: 500,
-
-        filter: {
-          Status: "",
-
-          Mon: moment(BookDate).format("YYYY-MM"),
-
-          StockID,
-        },
-      }),
-
-      CalendarCrud.getBooking({
-        From: moment(BookDate).format("YYYY-MM-DD"),
-
-        To: moment(BookDate).format("YYYY-MM-DD"),
-
-        StockID,
-
-        Status: "XAC_NHAN,DANG_THUC_HIEN,THUC_HIEN_XONG,CHUA_XAC_NHAN",
-
-        isMultipleMembersBook: "0",
-      }),
-
-      CalendarCrud.getRootsMinutes(),
-
-      CalendarCrud.getConfigName("room_nang_Cao"),
-      CalendarCrud.getHolidaysOff({
-        body: {
-          filter: {
-            From: moment(BookDate).format("YYYY-MM-DD"),
-            Status: "",
-            StockID: StockID,
-            To: moment(BookDate).format("YYYY-MM-DD"),
-            UserIDs: "",
-          },
-        },
-        StockID,
-      }),
-      CalendarCrud.getAllWorkSheet({
-        From: moment(BookDate).format("DD-MM-YYYY"),
-        To: moment(BookDate).format("DD-MM-YYYY"),
-        StockID,
-        key: "",
-        Roles: "service",
-      }),
-    ]);
-
-    const rosters = rosterResponse?.items || [];
-
-    const workSheets = workSheetResponse?.list
-      ? workSheetResponse?.list?.filter(
-          (x) => {
-            const track = x?.Dates?.[0]?.WorkTrack;
-            return track?.CheckIn && (!track.CheckOut ||
-              moment(BookDate).isBetween(track.CheckIn, track.CheckOut, undefined, "[)"));
-          },
-        )
-      : [];
-
-    const books = bookingResponse?.books || [];
-
-    const osList = bookingResponse?.osList || [];
-
-    const usersOff = holidaysOff?.list || [];
-
-    let bedTypesStocks = [];
-
-    if (configs?.data && configs.data.length > 0) {
-      const bedTypesJSON =
-        configs.data.find((item) => item.Name === "room_nang_Cao") || null;
-
-      const bedTypes = bedTypesJSON?.ValueText
-        ? JSON.parse(bedTypesJSON.ValueText)
-        : null;
-
-      bedTypesStocks = bedTypes?.Stocks || [];
-    }
-
-    const RootsMinutes = Array.isArray(rootsMinutesResponse)
-      ? rootsMinutesResponse
-      : rootsMinutesResponse?.items || [];
-
-    /*
-     * Loại booking trùng ID.
-     */
-    let newBooks = [...new Map(books.map((item) => [item.ID, item])).values()];
-
-    /*
-     * Chuyển osList thành InfoMore.Clients.
-     */
-
-    const osBookings = osList.map((item) => ({
-      ...item,
-      BookDate: item?.os?.BookDate || "",
-      InfoMore: {
-        ...item.InfoMore,
-
-        Clients: [
-          {
-            Index: 0,
-
-            UserServiceIDs: item.staffs || [],
-
-            Room: item?.os?.Room || "",
-
-            RootIdS: item?.os
-              ? {
-                  ...item?.os,
-
-                  ID: item?.os?.ProdServiceID2 || item?.os?.ProdServiceID,
-
-                  value: item?.os?.ProdServiceID2 || item?.os?.ProdServiceID,
-                }
-              : null,
-          },
-        ],
-      },
-    }));
-
-    newBooks = newBooks.concat(osBookings);
-
-    /*
-     * Khi sửa lịch, loại lịch hiện tại
-     * khỏi danh sách lịch cũ.
-     */
-    const currentBookingID = Booking.ID ?? Booking.BookID ?? Booking.BookingID;
-
-    if (currentBookingID) {
-      newBooks = newBooks.filter(
-        (item) =>
-          Number(item.ID ?? item.BookID ?? item.BookingID) !==
-          Number(currentBookingID),
-      );
-    }
-
-    newBooks = enrichExistingBookings(newBooks, RootsMinutes);
-
-    newBooks = splitBookingByClients(newBooks);
-
-    const currentBooking = normalizeCurrentBooking(Booking, RootsMinutes);
+    const resources = await loadBookingStaffResources(Booking);
+    const { rosters, bedTypesStocks, newBooks, currentBooking } = resources;
+    const staffAvailability = getBookingStaffAvailability(Booking, resources);
 
     const bookingTime = moment(BookDate);
 
@@ -1219,61 +1333,16 @@ export async function validateBooking(params) {
         bookingTime.isBetween(item.BookDate, item.BookDateEnd, undefined, "[)"),
       );
 
-    /*
-     * Danh sách nhân viên online tại BookDate.
-     */
-    let UsersOnline = [];
-
-    if (rosters.length > 0) {
-      const currentRoster = rosters?.[0]?.Data?.Users || [];
-
-      const bookingDateString = moment(BookDate).format("YYYY-MM-DD");
-
-      UsersOnline = currentRoster.filter((user) =>
-        user.Dates?.some(
-          (dateItem) =>
-            dateItem.Date === bookingDateString &&
-            (Array.isArray(dateItem?.WorkShiftType)
-              ? dateItem.WorkShiftType
-              : dateItem?.WorkShiftType &&
-                typeof dateItem.WorkShiftType === "object"
-              ? [dateItem.WorkShiftType]
-              : []
-            ).some(({ TimeFrom, TimeTo }) => {
-              const from = moment(
-                `${dateItem.Date} ${TimeFrom}`,
-                "YYYY-MM-DD HH:mm",
-              );
-
-              let to = moment(`${dateItem.Date} ${TimeTo}`, "YYYY-MM-DD HH:mm");
-
-              if (to.isSameOrBefore(from)) {
-                to = to.add(1, "day");
-              }
-
-              return moment(BookDate).isBetween(from, to, undefined, "[]");
-            }),
-        ),
+    const onlineIDs = new Set(staffAvailability[0]?.OnlineIDs || []);
+    const UsersOnline = rosters
+      .flatMap((roster) => roster?.Data?.Users || [])
+      .filter(
+        (user, index, users) =>
+          onlineIDs.has(String(user.UserID)) &&
+          users.findIndex(
+            (other) => String(other.UserID) === String(user.UserID),
+          ) === index,
       );
-    }
-
-    if (usersOff && usersOff.length > 0) {
-      UsersOnline = UsersOnline.filter(
-        (user) =>
-          !usersOff.some(
-            (off) =>
-              Number(off.UserID) === Number(user.UserID) &&
-              bookingTime.isBetween(off.From, off.To, undefined, "[)"),
-          ),
-      );
-    }
-
-    UsersOnline = UsersOnline.filter((user) => {
-      const workSheet = workSheets.find(
-        (ws) => Number(ws.UserID) === Number(user.UserID),
-      );
-      return Boolean(workSheet);
-    });
 
     const stockConfig = bedTypesStocks.find(
       (item) => Number(item.StockID) === Number(StockID),
@@ -1343,10 +1412,12 @@ export async function validateBooking(params) {
 
       usersOnline: UsersOnline,
       userTasks,
+      staffAvailability,
     });
 
     return {
       ...validation,
+      staffAvailability,
       userTasks,
       data: params,
     };

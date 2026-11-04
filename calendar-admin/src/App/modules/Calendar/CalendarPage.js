@@ -9,6 +9,7 @@ import listPlugin from "@fullcalendar/list";
 import resourceTimeGridPlugin from "@fullcalendar/resource-timegrid";
 import interactionPlugin from "@fullcalendar/interaction";
 import ModalCalendar from "../../../components/ModalCalendar/ModalCalendar";
+import ModalCalendarNola from "../../../components/ModalCalendar/ModalCalendarNola";
 import SidebarCalendar from "../../../components/SidebarCalendar/SidebarCalendar";
 import Cookies from "js-cookie";
 import { toast } from "react-toastify";
@@ -148,6 +149,9 @@ const getStatusClss = (Status, item) => {
 };
 
 function CalendarPage(props) {
+  const BookingModal = window?.top?.GlobalConfig?.Admin?.Nola_chinhsachluongchitiet
+    ? ModalCalendarNola
+    : ModalCalendar;
   const queryClient = useQueryClient();
   const dispatch = useDispatch();
 
@@ -3728,7 +3732,7 @@ function CalendarPage(props) {
         staffs={telesalesService?.staffs}
         onHide={() => setTelesalesService(null)}
       />
-      <ModalCalendar
+      <BookingModal
         show={isModal}
         onHide={onHideModal}
         onSubmit={onSubmitBooking}

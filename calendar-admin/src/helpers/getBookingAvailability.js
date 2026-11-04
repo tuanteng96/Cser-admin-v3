@@ -214,6 +214,7 @@ const loadBookingResources = async ({
     configs,
     holidaysOff,
     workSheetResponse,
+    roomsResponse,
   ] = await Promise.all([
     CalendarCrud.getRoster({
       pi: 1,
@@ -262,6 +263,7 @@ const loadBookingResources = async ({
       key: "",
       Roles: "service",
     }),
+    CalendarCrud.getConfigName("room"),
   ]);
 
   const rosters = rosterResponse?.items || [];
@@ -271,6 +273,13 @@ const loadBookingResources = async ({
   const osList = bookingResponse?.osList || [];
 
   const usersOff = holidaysOff?.list || [];
+  const roomConfig = roomsResponse?.data?.find((item) => item.Name === "room") ||
+    roomsResponse?.data?.[0];
+  const roomStocks = roomConfig?.Value ? JSON.parse(roomConfig.Value) : [];
+  const rooms = (roomStocks.find((stock) => Number(stock.StockID) === Number(StockID))
+    ?.ListRooms || []).flatMap((group) => (group.Children || []).map((room) => ({
+      ID: room.ID, value: room.ID, label: room.label,
+    })));
 
   let bedTypesStocks = [];
 
@@ -287,12 +296,14 @@ const loadBookingResources = async ({
 
   const RootsMinutes = (Array.isArray(rootsMinutesResponse)
     ? rootsMinutesResponse
-    : rootsMinutesResponse?.items || []).map((root) => ({
-      ...root,
-      ServiceMinutes: root.ServiceMinutes === 0 || root.ServiceMinutes === "0"
+    : rootsMinutesResponse?.items || []
+  ).map((root) => ({
+    ...root,
+    ServiceMinutes:
+      root.ServiceMinutes === 0 || root.ServiceMinutes === "0"
         ? 60
         : root.ServiceMinutes,
-    }));
+  }));
 
   /*
    * Loại booking trùng ID.
@@ -337,8 +348,15 @@ const loadBookingResources = async ({
 
   newBooks = splitBookingByClients(newBooks);
 
-  return { rosters, newBooks, RootsMinutes, usersOff, bedTypesStocks,
-    workSheets: workSheetResponse?.list || [] };
+  return {
+    rosters,
+    newBooks,
+    RootsMinutes,
+    usersOff,
+    bedTypesStocks,
+    rooms,
+    workSheets: workSheetResponse?.list || [],
+  };
 };
 
 const resourceUserIDs = (value) => {
@@ -408,7 +426,9 @@ export async function getBookingAvailability({
       Number(root.ServiceMinutes) <= 0
     ) {
       throw new Error(
-        `Dịch vụ "${serviceName}" (ID: ${serviceID}) có ServiceMinutes không hợp lệ: ${String(root.ServiceMinutes)}.`,
+        `Dịch vụ "${serviceName}" (ID: ${serviceID}) có ServiceMinutes không hợp lệ: ${String(
+          root.ServiceMinutes,
+        )}.`,
       );
     }
     return {
@@ -440,7 +460,7 @@ export async function getBookingAvailability({
       To: end.format("YYYY-MM-DD"),
     });
   }
-  const { newBooks, usersOff, bedTypesStocks, workSheets } = resources;
+  const { newBooks, usersOff, bedTypesStocks, workSheets, rooms } = resources;
   let { rosters } = resources;
   const months = [];
   for (
@@ -468,6 +488,7 @@ export async function getBookingAvailability({
     bedTypesStocks,
     rosters,
     workSheets,
+    rooms,
   });
 }
 
@@ -481,15 +502,20 @@ function summarizeBookingAvailability({
   bedTypesStocks,
   rosters,
   workSheets,
+  rooms,
 }) {
   const serviceUserIDs = new Set(workSheets.map((user) => String(user.UserID)));
   const attendance = workSheets.flatMap((user) => {
     const track = user.Dates?.[0]?.WorkTrack;
-    return track?.CheckIn ? [{
-      ID: String(user.UserID),
-      start: moment(track.CheckIn),
-      end: track.CheckOut ? moment(track.CheckOut) : null,
-    }] : [];
+    return track?.CheckIn
+      ? [
+          {
+            ID: String(user.UserID),
+            start: moment(track.CheckIn),
+            end: track.CheckOut ? moment(track.CheckOut) : null,
+          },
+        ]
+      : [];
   });
   const intervals = bookingToIntervals(newBooks).filter(
     (item) => item.start.isBefore(end) && start.isBefore(item.end),
@@ -523,7 +549,8 @@ function summarizeBookingAvailability({
   const snapshot = (time) => {
     const active = intervals.filter((item) => activeAt(item, time));
     const online = new Set(
-      shifts.filter((item) => activeAt(item, time) && serviceUserIDs.has(item.ID))
+      shifts
+        .filter((item) => activeAt(item, time) && serviceUserIDs.has(item.ID))
         .map((item) => item.ID),
     );
     usersOff.forEach((off) => {
@@ -546,10 +573,14 @@ function summarizeBookingAvailability({
         Available: Math.max(ids.length - used - unassigned, 0),
       };
     };
-    const checkedInUserIDs = new Set(attendance
-      .filter((item) => !item.end || activeAt(item, time))
-      .map((item) => item.ID));
+    const checkedInUserIDs = new Set(
+      attendance
+        .filter((item) => time.isSameOrAfter(item.start) &&
+          (!item.end || time.isBefore(item.end)))
+        .map((item) => item.ID),
+    );
     const checkedIn = [...online].filter((id) => checkedInUserIDs.has(id));
+
     return {
       Beds: beds.map((bed) => {
         const occupied = active.filter((item) =>
@@ -575,8 +606,9 @@ function summarizeBookingAvailability({
     start.valueOf(),
     ...intervals.flatMap((item) => [item.start.valueOf(), item.end.valueOf()]),
     ...shifts.flatMap((item) => [item.start.valueOf(), item.end.valueOf()]),
-    ...attendance.flatMap((item) => item.end
-      ? [item.start.valueOf(), item.end.valueOf()] : []),
+    ...attendance.flatMap((item) =>
+      item.end ? [item.start.valueOf(), item.end.valueOf()] : [item.start.valueOf()],
+    ),
     ...usersOff.flatMap((off) => [
       moment(off.From).valueOf(),
       moment(off.To).valueOf(),
@@ -595,6 +627,7 @@ function summarizeBookingAvailability({
     let remaining = request.Customers;
     const BedAllocations = [];
     const BedAvailability = [];
+    const Rooms = [];
     for (const bed of beds) {
       if (
         !request.service.BedTypes.some(
@@ -628,13 +661,23 @@ function summarizeBookingAvailability({
             ).length,
         ),
       );
-      const capacity = Math.max(
+      const freeRooms = [...new Map(rooms
+        .filter((room) => room.value != null && roomMatchesBedType(getRoomLabel(room), bed.Title))
+        .map((room) => [String(room.value), room])).values()]
+        .filter((room) => !intervals.some((item) => {
+          if (!item.start.isBefore(request.end) || !request.start.isBefore(item.end)) return false;
+          const roomID = item.client.Room?.value ?? item.client.Room?.ID ?? item.client.Room?.id;
+          return roomID != null ? String(roomID) === String(room.value) :
+            item.Room === room.label;
+        }));
+      const capacity = Math.max(Math.min(
         bed.Qty - occupiedRooms.size - anonymousPeak,
-        0,
-      );
+        freeRooms.length - anonymousPeak,
+      ), 0);
       const Qty = Math.min(remaining, capacity);
       BedAvailability.push({ Title: bed.Title, Available: capacity });
       if (Qty > 0) BedAllocations.push({ Title: bed.Title, Qty });
+      Rooms.push(...freeRooms.slice(0, Qty));
       remaining -= Qty;
     }
     const freeThroughout = states[0].freeStaffIDs.filter((id) =>
@@ -664,6 +707,7 @@ function summarizeBookingAvailability({
       To: request.end.format("YYYY-MM-DDTHH:mm:ss"),
       BedAllocations,
       BedAvailability,
+      Rooms,
       Customers: request.Customers,
       StaffAvailable,
     });
