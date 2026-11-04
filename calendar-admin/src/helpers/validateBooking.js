@@ -1104,8 +1104,11 @@ export async function validateBooking(params) {
 
     const workSheets = workSheetResponse?.list
       ? workSheetResponse?.list?.filter(
-          (x) =>
-            x?.Dates && x?.Dates.length > 0 && x?.Dates[0]?.WorkTrack?.CheckIn,
+          (x) => {
+            const track = x?.Dates?.[0]?.WorkTrack;
+            return track?.CheckIn && (!track.CheckOut ||
+              moment(BookDate).isBetween(track.CheckIn, track.CheckOut, undefined, "[)"));
+          },
         )
       : [];
 

@@ -483,9 +483,14 @@ function summarizeBookingAvailability({
   workSheets,
 }) {
   const serviceUserIDs = new Set(workSheets.map((user) => String(user.UserID)));
-  const checkedInUserIDs = new Set(workSheets
-    .filter((user) => user.Dates?.[0]?.WorkTrack?.CheckIn)
-    .map((user) => String(user.UserID)));
+  const attendance = workSheets.flatMap((user) => {
+    const track = user.Dates?.[0]?.WorkTrack;
+    return track?.CheckIn ? [{
+      ID: String(user.UserID),
+      start: moment(track.CheckIn),
+      end: track.CheckOut ? moment(track.CheckOut) : null,
+    }] : [];
+  });
   const intervals = bookingToIntervals(newBooks).filter(
     (item) => item.start.isBefore(end) && start.isBefore(item.end),
   );
@@ -541,6 +546,9 @@ function summarizeBookingAvailability({
         Available: Math.max(ids.length - used - unassigned, 0),
       };
     };
+    const checkedInUserIDs = new Set(attendance
+      .filter((item) => !item.end || activeAt(item, time))
+      .map((item) => item.ID));
     const checkedIn = [...online].filter((id) => checkedInUserIDs.has(id));
     return {
       Beds: beds.map((bed) => {
@@ -567,6 +575,8 @@ function summarizeBookingAvailability({
     start.valueOf(),
     ...intervals.flatMap((item) => [item.start.valueOf(), item.end.valueOf()]),
     ...shifts.flatMap((item) => [item.start.valueOf(), item.end.valueOf()]),
+    ...attendance.flatMap((item) => item.end
+      ? [item.start.valueOf(), item.end.valueOf()] : []),
     ...usersOff.flatMap((off) => [
       moment(off.From).valueOf(),
       moment(off.To).valueOf(),
