@@ -131,6 +131,25 @@ function MonthlyPayroll(props) {
                               window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong
                           )
                         }).length
+                      : 0,
+                    WorkQtyAllowance: x?.TrackValue?.List
+                      ? x?.TrackValue?.List?.filter(work => {
+                          let CountWork = Number(
+                            work?.Info?.WorkToday?.Value || 0
+                          )
+                          if (
+                            typeof work?.Info?.CheckOut?.WorkToday?.Value !==
+                            'undefined'
+                          ) {
+                            CountWork = Number(
+                              work?.Info?.CheckOut?.WorkToday?.Value || 0
+                            )
+                          }
+                          return (
+                            CountWork >=
+                            window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong
+                          )
+                        }).length
                       : 0
                   }
                 }))
