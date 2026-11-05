@@ -106,9 +106,10 @@ function TakeBreakPage(props) {
           filter: {
             From: filters.From ? moment(filters.From).format('YYYY-MM-DD') : '',
             To: filters.To ? moment(filters.To).format('YYYY-MM-DD') : '',
-            StockID: filters.StockID ? filters.StockID.value : '',
+            StockID: filters.StockID ? filters.StockID.value : '', // Lọc theo cơ sở có vai trò. Chỉ hoạt động khi OwnStockID = ""
             UserIDs: filters.UserID ? [filters.UserID.value] : '',
-            Status: filters.Status || ''
+            Status: filters.Status || '',
+            OwnStockID: filters.StockID ? filters.StockID.value : '' // Ép lọc theo cơ sở tạo
           },
           pi: pageParam,
           ps: filters.ps

@@ -199,7 +199,9 @@ function MonthlyPayroll(props) {
         sortable: false,
         cellRenderer: ({ rowData }) =>
           PriceHelper.formatVND(
-            rowData?.TrackValue?.WorkQty * rowData.NGAY_LUONG_CO_BAN
+            rowData?.TrackValue?.WorkQty !== rowData?.NGAY_CONG
+              ? rowData?.TrackValue?.WorkQty * rowData?.NGAY_LUONG_CO_BAN
+              : rowData?.LUONG_CO_BAN
           )
       },
       {
@@ -264,12 +266,13 @@ function MonthlyPayroll(props) {
         key: 'Total',
         sortable: false,
         cellRenderer: ({ rowData }) => {
-          // let TRO_CAP_NGAY =
-          //   (rowData?.TrackValue?.WorkQtyAllowance || 0) *
-          //   (rowData?.TrackValue?.Config?.Values?.TRO_CAP_NGAY || 0)
+          let LUONG_CO_BAN =
+            rowData?.TrackValue?.WorkQty !== rowData?.NGAY_CONG
+              ? rowData?.TrackValue?.WorkQty * rowData?.NGAY_LUONG_CO_BAN
+              : rowData?.LUONG_CO_BAN
 
           let TONG_LUONG_THANG =
-            rowData?.TrackValue?.WorkQty * rowData.NGAY_LUONG_CO_BAN -
+            LUONG_CO_BAN -
             (rowData?.TrackValue?.DI_MUON + rowData?.TrackValue?.VE_SOM) +
             (rowData?.TrackValue?.DI_SOM + rowData?.TrackValue?.VE_MUON) +
             (rowData?.TrackValue?.WorkQtyAllowance || 0) *
@@ -277,18 +280,13 @@ function MonthlyPayroll(props) {
 
           if (window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong2) {
             TONG_LUONG_THANG =
-              rowData?.TrackValue?.WorkQty * rowData.NGAY_LUONG_CO_BAN -
+              LUONG_CO_BAN -
               (rowData?.TrackValue?.DI_MUON + rowData?.TrackValue?.VE_SOM) +
               (rowData?.TrackValue?.DI_SOM + rowData?.TrackValue?.VE_MUON) +
               (rowData?.TrackValue?.WorkQtyAllowance || 0) *
                 (rowData?.TrackValue?.Config?.Values?.TRO_CAP_NGAY || 0) +
               (rowData?.TrackValue?.WorkQtyAllowance2 || 0) *
                 ((rowData?.TrackValue?.Config?.Values?.TRO_CAP_NGAY || 0) / 2)
-            // TRO_CAP_NGAY =
-            //   (rowData?.TrackValue?.WorkQtyAllowance || 0) *
-            //     (rowData?.TrackValue?.Config?.Values?.TRO_CAP_NGAY || 0) +
-            //   (rowData?.TrackValue?.WorkQtyAllowance2 || 0) *
-            //     ((rowData?.TrackValue?.Config?.Values?.TRO_CAP_NGAY || 0) / 2)
           }
 
           return PriceHelper.formatVND(TONG_LUONG_THANG)
@@ -374,8 +372,12 @@ function MonthlyPayroll(props) {
 
               if (data?.list && data?.list.length > 0) {
                 for (let [index, item] of data?.list.entries()) {
+                  let LUONG_CO_BAN =
+                    item?.TrackValue?.WorkQty !== item?.NGAY_CONG
+                      ? item?.TrackValue?.WorkQty * item?.NGAY_LUONG_CO_BAN
+                      : item?.LUONG_CO_BAN
                   let TONG_LUONG_THANG =
-                    item?.TrackValue?.WorkQty * item.NGAY_LUONG_CO_BAN -
+                    LUONG_CO_BAN -
                     (item.TrackValue.DI_MUON + item.TrackValue.VE_SOM) +
                     (item.TrackValue.DI_SOM + item.TrackValue.VE_MUON) +
                     (item?.TrackValue?.WorkQtyAllowance || 0) *
@@ -383,7 +385,7 @@ function MonthlyPayroll(props) {
 
                   if (window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong2) {
                     TONG_LUONG_THANG =
-                      item?.TrackValue?.WorkQty * item.NGAY_LUONG_CO_BAN -
+                      LUONG_CO_BAN -
                       (item.TrackValue.DI_MUON + item.TrackValue.VE_SOM) +
                       (item.TrackValue.DI_SOM + item.TrackValue.VE_MUON) +
                       (item?.TrackValue?.WorkQtyAllowance || 0) *
@@ -402,7 +404,7 @@ function MonthlyPayroll(props) {
                     item?.TrackValue?.SO_LAN_DI_SOM_CTY,
                     item?.TrackValue?.SO_LAN_VE_MUON_CTY,
                     item?.TrackValue?.SO_LAN_VE_SOM_CN,
-                    item?.TrackValue?.WorkQty * item?.NGAY_LUONG_CO_BAN,
+                    LUONG_CO_BAN,
                     item?.TrackValue.DI_MUON + item?.TrackValue.VE_SOM > 0
                       ? `-${item?.TrackValue.DI_MUON + item?.TrackValue.VE_SOM}`
                       : item?.TrackValue.DI_MUON + item?.TrackValue.VE_SOM,
