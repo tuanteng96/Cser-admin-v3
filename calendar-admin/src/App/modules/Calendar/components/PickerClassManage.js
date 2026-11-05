@@ -1056,6 +1056,15 @@ function PickerClassManage({ children }) {
                         }
                       }
                       Salary = Math.round(Salary);
+                    } else if (SalaryJSON?.Type === "LUONG_THEO_CAP_BAC") {
+                      const levelSalary = (SalaryJSON?.Levels || []).find(
+                        (level) =>
+                          data?.Teacher?.Level &&
+                          level?.Name === data?.Teacher?.Level,
+                      );
+                      if (levelSalary) {
+                        Salary = toAmount(levelSalary?.Value || 0);
+                      }
                     }
 
                     resultSalary = await CalendarCrud.salaryClassAddEdit({
@@ -1387,7 +1396,8 @@ function PickerClassManage({ children }) {
                         <div
                           className={clsx(
                             "px-3.5 py-2 text-[14px] cursor-pointer hover:bg-[#F3F6F9] hover:text-primary",
-                            !pos_mng_pos_mng?.hasRight && initialValue.Member?.Status
+                            !pos_mng_pos_mng?.hasRight &&
+                              initialValue.Member?.Status,
                           )}
                           onClick={() => {
                             document.body.click();

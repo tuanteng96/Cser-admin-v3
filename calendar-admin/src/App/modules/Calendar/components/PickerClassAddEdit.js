@@ -1,5 +1,5 @@
 import { FieldArray, Form, Formik } from "formik";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Modal } from "react-bootstrap";
 import { createPortal } from "react-dom";
 import { useSelector } from "react-redux";
@@ -24,6 +24,7 @@ const salaryTypes = [
     value: "LUONG_THEO_SO_HOC_VIEN",
     label: "Lương theo số học viên (có mức tối đa)",
   },
+  { value: "LUONG_THEO_CAP_BAC", label: "Lương theo cấp bậc" },
 ];
 
 const createSalaryTimeRange = (value = "", from = "", to = "") => ({
@@ -32,7 +33,13 @@ const createSalaryTimeRange = (value = "", from = "", to = "") => ({
   Value: value,
 });
 
-const normalizeSalary = (salary) => {
+const normalizeSalaryLevels = (names, levels = []) =>
+  names.map((Name) => ({
+    Name,
+    Value: levels.find((level) => level.Name === Name)?.Value ?? "",
+  }));
+
+const normalizeSalary = (salary, levelNames) => {
   let parsed = salary;
   if (typeof salary === "string") {
     try {
@@ -42,13 +49,20 @@ const normalizeSalary = (salary) => {
     }
   }
 
+  const type = salaryTypes.some((item) => item.value === parsed?.Type)
+    ? parsed.Type
+    : "LUONG_CO_DINH";
+  const levels = Array.isArray(parsed?.Levels) ? parsed.Levels : [];
+
   return {
     ...(parsed && typeof parsed === "object" ? parsed : {}),
-    Type: salaryTypes.some((item) => item.value === parsed?.Type)
-      ? parsed.Type
-      : "LUONG_CO_DINH",
+    Type: type,
     Value: parsed?.Value ?? "",
     MaxValue: parsed?.MaxValue ?? "",
+    Levels:
+      type === "LUONG_THEO_CAP_BAC" && levelNames
+        ? normalizeSalaryLevels(levelNames, levels)
+        : levels,
     TimeRanges:
       Array.isArray(parsed?.TimeRanges) && parsed.TimeRanges.length > 0
         ? parsed.TimeRanges.map((item) => ({
@@ -397,6 +411,7 @@ function PickerClassAddEdit({ children, rowData }) {
   }));
 
   const [visible, setVisible] = useState(false);
+  const formikRef = useRef(null);
   let [initialValues, setInitialValues] = useState({
     ID: 0,
     CreateDate: "",
@@ -412,6 +427,27 @@ function PickerClassAddEdit({ children, rowData }) {
     HUY_LOP: init_HUY_LOP,
     MO_LOP: init_MO_LOP,
     SalaryJSON: normalizeSalary(null),
+  });
+
+  const userLevels = useQuery({
+    queryKey: ["User.levels"],
+    staleTime: Infinity,
+    queryFn: async () => {
+      const { data } = await CalendarCrud.getConfigName("User.levels");
+      return (data?.[0]?.Value || "")
+        .split(",")
+        .map((name) => name.trim())
+        .filter(Boolean);
+    },
+    onSuccess: (names) => {
+      const formik = formikRef.current;
+      if (visible && formik?.values.SalaryJSON.Type === "LUONG_THEO_CAP_BAC") {
+        formik.setFieldValue(
+          "SalaryJSON.Levels",
+          normalizeSalaryLevels(names, formik.values.SalaryJSON.Levels),
+        );
+      }
+    },
   });
 
   useEffect(() => {
@@ -438,7 +474,7 @@ function PickerClassAddEdit({ children, rowData }) {
         Order: rowData?.Order,
         HUY_LOP: rowData?.HUY_LOP || "",
         MO_LOP: rowData?.MO_LOP || "",
-        SalaryJSON: normalizeSalary(rowData?.SalaryJSON),
+        SalaryJSON: normalizeSalary(rowData?.SalaryJSON, userLevels.data),
       });
     } else {
       setInitialValues({
@@ -481,6 +517,22 @@ function PickerClassAddEdit({ children, rowData }) {
     setVisible(false);
   };
 
+  const onSalaryTypeChange = (option, salary, setFieldValue) => {
+    setFieldValue(
+      "SalaryJSON",
+      normalizeSalary(
+        {
+          ...salary,
+          Type: option?.value || "",
+          MaxValue: option?.value === "LUONG_THEO_SO_HOC_VIEN" ? 250000 : null,
+          TimeRanges:
+            option?.value === "LUONG_THEO_GIO" ? [createSalaryTimeRange()] : [],
+        },
+        userLevels.data,
+      ),
+    );
+  };
+
   const addEditMutation = useMutation({
     mutationFn: async (body) => {
       let rs = await CalendarCrud.addEditCalendarClass(body);
@@ -513,10 +565,18 @@ function PickerClassAddEdit({ children, rowData }) {
         ? JSON.stringify({
             ...values.SalaryJSON,
             Type: values.SalaryJSON.Type,
-            Value:
-              values.SalaryJSON.Type === "LUONG_THEO_GIO"
-                ? null
-                : Number(values.SalaryJSON.Value),
+            Value: ["LUONG_THEO_GIO", "LUONG_THEO_CAP_BAC"].includes(
+              values.SalaryJSON.Type,
+            )
+              ? null
+              : Number(values.SalaryJSON.Value),
+            Levels:
+              values.SalaryJSON.Type === "LUONG_THEO_CAP_BAC"
+                ? values.SalaryJSON.Levels.map((item) => ({
+                    Name: item.Name,
+                    Value: Number(item.Value),
+                  }))
+                : [],
             MaxValue:
               values.SalaryJSON.Type === "LUONG_THEO_SO_HOC_VIEN"
                 ? Number(values.SalaryJSON.MaxValue)
@@ -563,6 +623,7 @@ function PickerClassAddEdit({ children, rowData }) {
             scrollable={true}
           >
             <Formik
+              innerRef={formikRef}
               initialValues={initialValues}
               validationSchema={AddEditSchema}
               onSubmit={onSubmit}
@@ -736,21 +797,13 @@ function PickerClassAddEdit({ children, rowData }) {
                                     item.value === values.SalaryJSON.Type,
                                 ) || null
                               }
-                              onChange={(option) => {
-                                setFieldValue("SalaryJSON", {
-                                  ...values.SalaryJSON,
-                                  Type: option ? option.value : "",
-                                  Value: values.SalaryJSON.Value,
-                                  MaxValue:
-                                    option?.value === "LUONG_THEO_SO_HOC_VIEN"
-                                      ? 250000
-                                      : null,
-                                  TimeRanges:
-                                    option?.value === "LUONG_THEO_GIO"
-                                      ? [createSalaryTimeRange()]
-                                      : [],
-                                });
-                              }}
+                              onChange={(option) =>
+                                onSalaryTypeChange(
+                                  option,
+                                  values.SalaryJSON,
+                                  setFieldValue,
+                                )
+                              }
                               onBlur={handleBlur}
                               placeholder="Chọn loại lương"
                               isClearable={false}
@@ -758,7 +811,10 @@ function PickerClassAddEdit({ children, rowData }) {
                               menuPosition="fixed"
                             />
                             {values.SalaryJSON.Type &&
-                              values.SalaryJSON.Type !== "LUONG_THEO_GIO" && (
+                              ![
+                                "LUONG_THEO_GIO",
+                                "LUONG_THEO_CAP_BAC",
+                              ].includes(values.SalaryJSON.Type) && (
                                 <>
                                   <div className="mt-3 mb-px">
                                     {values.SalaryJSON.Type === "LUONG_CO_DINH"
@@ -795,6 +851,63 @@ function PickerClassAddEdit({ children, rowData }) {
                                     )}
                                 </>
                               )}
+                            {values.SalaryJSON.Type ===
+                              "LUONG_THEO_CAP_BAC" && (
+                              <div className="mt-3">
+                                {userLevels.isLoading ? (
+                                  <div role="status">
+                                    Đang tải danh sách cấp bậc...
+                                  </div>
+                                ) : userLevels.isError ? (
+                                  <div role="alert" className="text-danger">
+                                    Không thể tải danh sách cấp bậc.
+                                    <button
+                                      type="button"
+                                      className="ml-2 underline"
+                                      onClick={() => userLevels.refetch()}
+                                    >
+                                      Thử lại
+                                    </button>
+                                  </div>
+                                ) : values.SalaryJSON.Levels.length === 0 ? (
+                                  <div>Chưa có cấu hình cấp bậc.</div>
+                                ) : (
+                                  values.SalaryJSON.Levels.map(
+                                    (level, index) => (
+                                      <div
+                                        key={index}
+                                        className="mb-3 last:!mb-0"
+                                      >
+                                        <label
+                                          htmlFor={`salary-level-${index}`}
+                                          className="mb-px"
+                                        >
+                                          {level.Name} (VNĐ/buổi)
+                                        </label>
+                                        <NumericFormat
+                                          id={`salary-level-${index}`}
+                                          name={`SalaryJSON.Levels[${index}].Value`}
+                                          value={level.Value}
+                                          thousandSeparator=","
+                                          allowNegative={false}
+                                          decimalScale={0}
+                                          className="form-control !text-[14px] !rounded-[4px]"
+                                          placeholder="Nhập mức lương"
+                                          onValueChange={(val) =>
+                                            setFieldValue(
+                                              `SalaryJSON.Levels[${index}].Value`,
+                                              val.floatValue ?? "",
+                                            )
+                                          }
+                                          onBlur={handleBlur}
+                                          autoComplete="off"
+                                        />
+                                      </div>
+                                    ),
+                                  )
+                                )}
+                              </div>
+                            )}
                             {values.SalaryJSON.Type === "LUONG_THEO_GIO" && (
                               <FieldArray name="SalaryJSON.TimeRanges">
                                 {(arrayHelpers) => (
@@ -1052,7 +1165,12 @@ function PickerClassAddEdit({ children, rowData }) {
                                 ? "spinner spinner-white spinner-right"
                                 : ""
                             } w-auto my-0 mr-0 h-auto`}
-                            disabled={addEditMutation.isLoading}
+                            disabled={
+                              addEditMutation.isLoading ||
+                              (values.SalaryJSON.Type ===
+                                "LUONG_THEO_CAP_BAC" &&
+                                (userLevels.isLoading || userLevels.isError))
+                            }
                           >
                             {initialValues?.ID ? "Lưu thay đổi" : "Thêm mới"}
                           </button>

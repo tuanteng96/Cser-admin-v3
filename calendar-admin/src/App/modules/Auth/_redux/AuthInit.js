@@ -29,7 +29,7 @@ function AuthInit({ isConfig, children }) {
         window.Info = {
           AllGroups: [
             {
-              StockID: 11342,
+              StockID: 12746,
               Users: [
                 {
                   ID: 11407,
@@ -62,7 +62,7 @@ function AuthInit({ isConfig, children }) {
               ParentID: 0,
             },
             {
-              ID: 11342,
+              ID: 12746,
               Title: "Cser Hà Nội",
             },
             {
@@ -84,7 +84,7 @@ function AuthInit({ isConfig, children }) {
           ],
           StockRights: [
             {
-              ID: 11342,
+              ID: 12746,
               Title: "Cser Hà Nội",
             },
             {
@@ -104,7 +104,7 @@ function AuthInit({ isConfig, children }) {
               Title: "Cơ sở B",
             },
           ],
-          CrStockID: 11342, //8975
+          CrStockID: 12746, //8975
           rightsSum: {
             pos: {
               hasRight: true,
@@ -164,7 +164,7 @@ function AuthInit({ isConfig, children }) {
             },
           },
           token:
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMjQ5MDU1OTU4MDAwODAiLCJuYmYiOjE3OTIwMzQwNDUsImV4cCI6MTg3ODQzNDA0NSwiaWF0IjoxNzkyMDM0MDQ1fQ.F9nBzdlEW7_1fEL-Y86yAtZ3wDQM6x4qkMa1k3EAoGY",
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxMTY2NCIsIlRva2VuSWQiOiIxMjMwMTA0MjExMTAwMDM2IiwibmJmIjoxNzkzODA1NDQwLCJleHAiOjE4ODAyMDU0NDAsImlhdCI6MTc5MzgwNTQ0MH0.44m7VV8wi5r_Y3Sk3Gd_wNjaAmE_8kapouuas7E21H4",
           rightTree: {
             groups: [
               {
@@ -210,11 +210,11 @@ function AuthInit({ isConfig, children }) {
                         text: "Pos quản lý",
                         stocksList: [
                           {
-                            ID: 11342,
+                            ID: 12746,
                             Title: "Cser Hà Nội",
                           },
                           {
-                            ID: 11342,
+                            ID: 12746,
                             Title: "Cser Hồ Chí Minh",
                           },
                           {
