@@ -11,6 +11,11 @@ pnpm install
 pnpm start
 ```
 
+All package scripts check Node before running. If the terminal uses an older
+Node version, they load nvm and select the installed version from `.nvmrc`
+automatically, including in a new terminal. If Node 24 is not installed yet,
+run `nvm install` once in this directory.
+
 The development URL is `http://localhost:3000/`. Port 3000 must be available.
 Set `VITE_API_URL` in `.env.development.local` to override the API URL from `.env`.
 Client environment variables are public: do not put secrets in `VITE_*` values.

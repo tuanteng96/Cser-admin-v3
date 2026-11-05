@@ -105,7 +105,35 @@ function MonthlyPayroll(props) {
             pcount: data?.pcount || 1,
             pi: pageParam,
             list: data?.list
-              ? data?.list.map(x => ({ ...x, UserID: x.User.ID }))
+              ? data?.list.map(x => ({
+                  ...x,
+                  UserID: x.User.ID,
+                  TrackValue: {
+                    ...x?.TrackValue,
+                    WorkQtyAllowance2: x?.TrackValue?.List
+                      ? x?.TrackValue?.List?.filter(work => {
+                          let CountWork = Number(
+                            work?.Info?.WorkToday?.Value || 0
+                          )
+                          if (
+                            typeof work?.Info?.CheckOut?.WorkToday?.Value !==
+                            'undefined'
+                          ) {
+                            CountWork = Number(
+                              work?.Info?.CheckOut?.WorkToday?.Value || 0
+                            )
+                          }
+                          return (
+                            CountWork >=
+                              window.top?.GlobalConfig?.Admin
+                                ?.phu_cap_ngay_cong2 &&
+                            CountWork <
+                              window.top?.GlobalConfig?.Admin?.phu_cap_ngay_cong
+                          )
+                        }).length
+                      : 0
+                  }
+                }))
               : []
           } || []
         )
@@ -201,7 +229,7 @@ function MonthlyPayroll(props) {
           PriceHelper.formatVND(
             rowData?.TrackValue?.WorkQty !== rowData?.NGAY_CONG
               ? rowData?.TrackValue?.WorkQty * rowData?.NGAY_LUONG_CO_BAN
-              : rowData?.LUONG_CO_BAN
+              : rowData?.LUONG_CO_BAN_THANG
           )
       },
       {
@@ -269,7 +297,7 @@ function MonthlyPayroll(props) {
           let LUONG_CO_BAN =
             rowData?.TrackValue?.WorkQty !== rowData?.NGAY_CONG
               ? rowData?.TrackValue?.WorkQty * rowData?.NGAY_LUONG_CO_BAN
-              : rowData?.LUONG_CO_BAN
+              : rowData?.LUONG_CO_BAN_THANG
 
           let TONG_LUONG_THANG =
             LUONG_CO_BAN -
@@ -375,7 +403,7 @@ function MonthlyPayroll(props) {
                   let LUONG_CO_BAN =
                     item?.TrackValue?.WorkQty !== item?.NGAY_CONG
                       ? item?.TrackValue?.WorkQty * item?.NGAY_LUONG_CO_BAN
-                      : item?.LUONG_CO_BAN
+                      : item?.LUONG_CO_BAN_THANG
                   let TONG_LUONG_THANG =
                     LUONG_CO_BAN -
                     (item.TrackValue.DI_MUON + item.TrackValue.VE_SOM) +
