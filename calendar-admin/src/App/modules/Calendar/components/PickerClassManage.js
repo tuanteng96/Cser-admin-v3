@@ -1002,7 +1002,12 @@ function PickerClassManage({ children }) {
                           toAmount(SalaryJSON.MaxValue),
                         );
                       }
-                    } else if (SalaryJSON?.Type === "LUONG_THEO_GIO") {
+                    } else if (
+                      [
+                        "LUONG_THEO_GIO",
+                        "LUONG_THEO_CAP_BAC_THEO_GIO",
+                      ].includes(SalaryJSON?.Type)
+                    ) {
                       const timeBegin = moment(
                         data?.TimeBegin,
                         "YYYY-MM-DD HH:mm:ss",
@@ -1050,8 +1055,15 @@ function PickerClassManage({ children }) {
                                 )) /
                                 60000,
                             );
-                            Salary +=
-                              (overlapMinutes / 60) * toAmount(range?.Value);
+                            const rate =
+                              SalaryJSON.Type === "LUONG_THEO_CAP_BAC_THEO_GIO"
+                                ? (range?.Levels || []).find(
+                                    (level) =>
+                                      data?.Teacher?.Level &&
+                                      level.Name === data.Teacher.Level,
+                                  )?.Value
+                                : range?.Value;
+                            Salary += (overlapMinutes / 60) * toAmount(rate);
                           }
                         }
                       }

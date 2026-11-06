@@ -25,6 +25,10 @@ const salaryTypes = [
     label: "Lương theo số học viên (có mức tối đa)",
   },
   { value: "LUONG_THEO_CAP_BAC", label: "Lương theo cấp bậc" },
+  {
+    value: "LUONG_THEO_CAP_BAC_THEO_GIO",
+    label: "Lương theo cấp bậc (Theo giờ)",
+  },
 ];
 
 const createSalaryTimeRange = (value = "", from = "", to = "") => ({
@@ -53,9 +57,12 @@ const normalizeSalary = (salary, levelNames) => {
     ? parsed.Type
     : "LUONG_CO_DINH";
   const levels = Array.isArray(parsed?.Levels) ? parsed.Levels : [];
+  const salaryFields =
+    parsed && typeof parsed === "object" ? { ...parsed } : {};
+  delete salaryFields.Unit;
 
   return {
-    ...(parsed && typeof parsed === "object" ? parsed : {}),
+    ...salaryFields,
     Type: type,
     Value: parsed?.Value ?? "",
     MaxValue: parsed?.MaxValue ?? "",
@@ -69,9 +76,25 @@ const normalizeSalary = (salary, levelNames) => {
             From: item?.From ? toTimeDate(item.From) : "",
             To: item?.To ? toTimeDate(item.To) : "",
             Value: item?.Value ?? "",
+            ...(type === "LUONG_THEO_CAP_BAC_THEO_GIO"
+              ? {
+                  Levels: normalizeSalaryLevels(
+                    levelNames ||
+                      (item.Levels || []).map((level) => level.Name),
+                    item.Levels || [],
+                  ),
+                }
+              : {}),
           }))
-        : parsed?.Type === "LUONG_THEO_GIO"
-        ? [createSalaryTimeRange(parsed?.Value ?? "")]
+        : ["LUONG_THEO_GIO", "LUONG_THEO_CAP_BAC_THEO_GIO"].includes(type)
+        ? [
+            {
+              ...createSalaryTimeRange(parsed?.Value ?? ""),
+              ...(type === "LUONG_THEO_CAP_BAC_THEO_GIO"
+                ? { Levels: normalizeSalaryLevels(levelNames || []) }
+                : {}),
+            },
+          ]
         : [],
   };
 };
@@ -441,10 +464,15 @@ function PickerClassAddEdit({ children, rowData }) {
     },
     onSuccess: (names) => {
       const formik = formikRef.current;
-      if (visible && formik?.values.SalaryJSON.Type === "LUONG_THEO_CAP_BAC") {
+      if (
+        visible &&
+        ["LUONG_THEO_CAP_BAC", "LUONG_THEO_CAP_BAC_THEO_GIO"].includes(
+          formik?.values.SalaryJSON.Type,
+        )
+      ) {
         formik.setFieldValue(
-          "SalaryJSON.Levels",
-          normalizeSalaryLevels(names, formik.values.SalaryJSON.Levels),
+          "SalaryJSON",
+          normalizeSalary(formik.values.SalaryJSON, names),
         );
       }
     },
@@ -525,8 +553,12 @@ function PickerClassAddEdit({ children, rowData }) {
           ...salary,
           Type: option?.value || "",
           MaxValue: option?.value === "LUONG_THEO_SO_HOC_VIEN" ? 250000 : null,
-          TimeRanges:
-            option?.value === "LUONG_THEO_GIO" ? [createSalaryTimeRange()] : [],
+          TimeRanges: [
+            "LUONG_THEO_GIO",
+            "LUONG_THEO_CAP_BAC_THEO_GIO",
+          ].includes(option?.value)
+            ? [createSalaryTimeRange()]
+            : [],
         },
         userLevels.data,
       ),
@@ -565,9 +597,11 @@ function PickerClassAddEdit({ children, rowData }) {
         ? JSON.stringify({
             ...values.SalaryJSON,
             Type: values.SalaryJSON.Type,
-            Value: ["LUONG_THEO_GIO", "LUONG_THEO_CAP_BAC"].includes(
-              values.SalaryJSON.Type,
-            )
+            Value: [
+              "LUONG_THEO_GIO",
+              "LUONG_THEO_CAP_BAC",
+              "LUONG_THEO_CAP_BAC_THEO_GIO",
+            ].includes(values.SalaryJSON.Type)
               ? null
               : Number(values.SalaryJSON.Value),
             Levels:
@@ -581,15 +615,28 @@ function PickerClassAddEdit({ children, rowData }) {
               values.SalaryJSON.Type === "LUONG_THEO_SO_HOC_VIEN"
                 ? Number(values.SalaryJSON.MaxValue)
                 : null,
-            TimeRanges:
-              values.SalaryJSON.Type === "LUONG_THEO_GIO"
-                ? values.SalaryJSON.TimeRanges.map((item) => ({
-                    ...item,
-                    From: item.From ? moment(item.From).format("HH:mm") : "",
-                    To: item.To ? moment(item.To).format("HH:mm") : "",
-                    Value: Number(item.Value),
-                  }))
-                : null,
+            TimeRanges: [
+              "LUONG_THEO_GIO",
+              "LUONG_THEO_CAP_BAC_THEO_GIO",
+            ].includes(values.SalaryJSON.Type)
+              ? values.SalaryJSON.TimeRanges.map((item) => ({
+                  ...item,
+                  From: item.From ? moment(item.From).format("HH:mm") : "",
+                  To: item.To ? moment(item.To).format("HH:mm") : "",
+                  Value:
+                    values.SalaryJSON.Type === "LUONG_THEO_CAP_BAC_THEO_GIO"
+                      ? null
+                      : Number(item.Value),
+                  ...(values.SalaryJSON.Type === "LUONG_THEO_CAP_BAC_THEO_GIO"
+                    ? {
+                        Levels: item.Levels.map((level) => ({
+                          Name: level.Name,
+                          Value: Number(level.Value),
+                        })),
+                      }
+                    : {}),
+                }))
+              : null,
           })
         : null,
     };
@@ -814,6 +861,7 @@ function PickerClassAddEdit({ children, rowData }) {
                               ![
                                 "LUONG_THEO_GIO",
                                 "LUONG_THEO_CAP_BAC",
+                                "LUONG_THEO_CAP_BAC_THEO_GIO",
                               ].includes(values.SalaryJSON.Type) && (
                                 <>
                                   <div className="mt-3 mb-px">
@@ -908,7 +956,10 @@ function PickerClassAddEdit({ children, rowData }) {
                                 )}
                               </div>
                             )}
-                            {values.SalaryJSON.Type === "LUONG_THEO_GIO" && (
+                            {[
+                              "LUONG_THEO_GIO",
+                              "LUONG_THEO_CAP_BAC_THEO_GIO",
+                            ].includes(values.SalaryJSON.Type) && (
                               <FieldArray name="SalaryJSON.TimeRanges">
                                 {(arrayHelpers) => (
                                   <div className="mt-3">
@@ -918,9 +969,17 @@ function PickerClassAddEdit({ children, rowData }) {
                                         type="button"
                                         className="flex items-center gap-1 rounded-[4px] bg-success px-2 py-1 text-[12px] text-white"
                                         onClick={() =>
-                                          arrayHelpers.push(
-                                            createSalaryTimeRange(),
-                                          )
+                                          arrayHelpers.push({
+                                            ...createSalaryTimeRange(),
+                                            ...(values.SalaryJSON.Type ===
+                                            "LUONG_THEO_CAP_BAC_THEO_GIO"
+                                              ? {
+                                                  Levels: normalizeSalaryLevels(
+                                                    userLevels.data || [],
+                                                  ),
+                                                }
+                                              : {}),
+                                          })
                                         }
                                       >
                                         <Plus size={14} />
@@ -932,7 +991,13 @@ function PickerClassAddEdit({ children, rowData }) {
                                         (item, index) => (
                                           <div
                                             key={index}
-                                            className="mb-2 grid grid-cols-[1fr_1fr_1.4fr_36px] items-end gap-2 last:!mb-0"
+                                            className={clsx(
+                                              "mb-2 grid items-end gap-2 last:!mb-0",
+                                              values.SalaryJSON.Type ===
+                                                "LUONG_THEO_CAP_BAC_THEO_GIO"
+                                                ? "grid-cols-[1fr_1fr_36px] rounded-[4px] border p-3"
+                                                : "grid-cols-[1fr_1fr_1.4fr_36px]",
+                                            )}
                                           >
                                             <div>
                                               <div className="mb-px text-[12px]">
@@ -980,27 +1045,30 @@ function PickerClassAddEdit({ children, rowData }) {
                                                 timeFormat="HH:mm"
                                               />
                                             </div>
-                                            <div>
-                                              <div className="mb-px text-[12px]">
-                                                Số tiền (VNĐ)
+                                            {values.SalaryJSON.Type ===
+                                              "LUONG_THEO_GIO" && (
+                                              <div>
+                                                <div className="mb-px text-[12px]">
+                                                  Số tiền (VNĐ)
+                                                </div>
+                                                <NumericFormat
+                                                  name={`SalaryJSON.TimeRanges[${index}].Value`}
+                                                  value={item.Value}
+                                                  thousandSeparator=","
+                                                  allowNegative={false}
+                                                  decimalScale={0}
+                                                  className="form-control !h-10 !rounded-[4px] !text-[13px]"
+                                                  placeholder="Nhập số tiền"
+                                                  onValueChange={(val) =>
+                                                    setFieldValue(
+                                                      `SalaryJSON.TimeRanges[${index}].Value`,
+                                                      val.floatValue ?? "",
+                                                    )
+                                                  }
+                                                  autoComplete="off"
+                                                />
                                               </div>
-                                              <NumericFormat
-                                                name={`SalaryJSON.TimeRanges[${index}].Value`}
-                                                value={item.Value}
-                                                thousandSeparator=","
-                                                allowNegative={false}
-                                                decimalScale={0}
-                                                className="form-control !h-10 !rounded-[4px] !text-[13px]"
-                                                placeholder="Nhập số tiền"
-                                                onValueChange={(val) =>
-                                                  setFieldValue(
-                                                    `SalaryJSON.TimeRanges[${index}].Value`,
-                                                    val.floatValue ?? "",
-                                                  )
-                                                }
-                                                autoComplete="off"
-                                              />
-                                            </div>
+                                            )}
                                             <button
                                               type="button"
                                               className="flex !h-10 w-9 items-center justify-center rounded-[4px] bg-gray-100 text-danger"
@@ -1011,6 +1079,75 @@ function PickerClassAddEdit({ children, rowData }) {
                                             >
                                               <Trash2 size={17} />
                                             </button>
+                                            {values.SalaryJSON.Type ===
+                                              "LUONG_THEO_CAP_BAC_THEO_GIO" && (
+                                              <div className="col-span-3">
+                                                {userLevels.isLoading ? (
+                                                  <div role="status">
+                                                    Đang tải danh sách cấp
+                                                    bậc...
+                                                  </div>
+                                                ) : userLevels.isError ? (
+                                                  <div
+                                                    role="alert"
+                                                    className="text-danger"
+                                                  >
+                                                    Không thể tải danh sách cấp
+                                                    bậc.
+                                                    <button
+                                                      type="button"
+                                                      className="ml-2 underline"
+                                                      onClick={() =>
+                                                        userLevels.refetch()
+                                                      }
+                                                    >
+                                                      Thử lại
+                                                    </button>
+                                                  </div>
+                                                ) : item.Levels.length === 0 ? (
+                                                  <div>
+                                                    Chưa có cấu hình cấp bậc.
+                                                  </div>
+                                                ) : (
+                                                  item.Levels.map(
+                                                    (level, levelIndex) => (
+                                                      <div
+                                                        key={level.Name}
+                                                        className="mb-3 last:!mb-0"
+                                                      >
+                                                        <label
+                                                          htmlFor={`salary-range-${index}-level-${levelIndex}`}
+                                                          className="mb-px"
+                                                        >
+                                                          {level.Name} (VNĐ/giờ)
+                                                        </label>
+                                                        <NumericFormat
+                                                          id={`salary-range-${index}-level-${levelIndex}`}
+                                                          name={`SalaryJSON.TimeRanges[${index}].Levels[${levelIndex}].Value`}
+                                                          value={level.Value}
+                                                          thousandSeparator=","
+                                                          allowNegative={false}
+                                                          decimalScale={0}
+                                                          className="form-control !text-[14px] !rounded-[4px]"
+                                                          placeholder="Nhập mức lương"
+                                                          onValueChange={(
+                                                            val,
+                                                          ) =>
+                                                            setFieldValue(
+                                                              `SalaryJSON.TimeRanges[${index}].Levels[${levelIndex}].Value`,
+                                                              val.floatValue ??
+                                                                "",
+                                                            )
+                                                          }
+                                                          onBlur={handleBlur}
+                                                          autoComplete="off"
+                                                        />
+                                                      </div>
+                                                    ),
+                                                  )
+                                                )}
+                                              </div>
+                                            )}
                                           </div>
                                         ),
                                       )}
@@ -1167,8 +1304,10 @@ function PickerClassAddEdit({ children, rowData }) {
                             } w-auto my-0 mr-0 h-auto`}
                             disabled={
                               addEditMutation.isLoading ||
-                              (values.SalaryJSON.Type ===
-                                "LUONG_THEO_CAP_BAC" &&
+                              ([
+                                "LUONG_THEO_CAP_BAC",
+                                "LUONG_THEO_CAP_BAC_THEO_GIO",
+                              ].includes(values.SalaryJSON.Type) &&
                                 (userLevels.isLoading || userLevels.isError))
                             }
                           >
