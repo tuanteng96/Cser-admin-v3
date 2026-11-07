@@ -509,9 +509,6 @@
             }
         }
         .fc-resource-timeline {
-            .fc-timeline-event-harness {
-                top: 0 !important;
-            }
             .fc-scrollgrid-liquid {
                 >thead {
                     .fc-scroller {
@@ -536,9 +533,10 @@
                                 }
                             }
                             .fc-datagrid-cell-frame {
-                                height: 90px !important;
+                                // Let FullCalendar synchronize label and timeline row heights.
+                                min-height: 90px;
                                 @media (max-width: 767px) {
-                                    height: 80px !important;
+                                    min-height: 80px;
                                 }
                                 .fc-datagrid-cell-cushion {
                                     height: 100%;
@@ -591,14 +589,10 @@
                 >.fc-scrollgrid-sync-table {
                     tr {
                         td {
-                            @media (max-width: 767px) {
-                                height: 80px !important;
-                            }
-                            height: 90px !important;
                             .fc-timeline-lane-frame {
-                                height: 90px !important;
+                                min-height: 90px;
                                 @media (max-width: 767px) {
-                                    height: 80px !important;
+                                    min-height: 80px;
                                 }
                             }
                         }
@@ -627,6 +621,17 @@
                 }
             }
             &.fc-resourceTimelineDay-view {
+                .fc-timeline-more-link {
+                    background: transparent !important;
+                    color: #3699ff !important;
+                    border: 0 !important;
+                    box-shadow: none !important;
+                    font-size: 12px !important;
+                    font-weight: 500;
+                    text-decoration: underline;
+                    text-underline-offset: 2px;
+                    white-space: nowrap;
+                }
                 .fc-scrollgrid-section-header {
                     .fc-scroller-harness {
                         height: 100%;
@@ -691,12 +696,9 @@
                 .fc-scrollgrid-liquid {
                     .fc-resource-group:not([rowspan]) {
                         .fc-datagrid-cell-frame {
-                            height: 49px !important;
+                            min-height: 49px;
                         }
                     }
-                }
-                .fc-timeline-body>.fc-scrollgrid-sync-table tr td {
-                    height: 50px !important;
                 }
 
                 .fc-timeline-header-row:last-child .fc-timeline-slot-frame {
@@ -901,10 +903,10 @@
     }
     .fc-massage {
         .fc .fc-resource-timeline .fc-scrollgrid-liquid > tbody .fc-scrollgrid-section > td:first-child .fc-datagrid-cell-frame {
-            height: 65px !important;
+            min-height: 65px;
         }
         .fc .fc-resource-timeline .fc-timeline-body > .fc-scrollgrid-sync-table tr td .fc-timeline-lane-frame {
-            height: 65px !important;
+            min-height: 65px;
         }
     }
     @include media-breakpoint-down(lg) {

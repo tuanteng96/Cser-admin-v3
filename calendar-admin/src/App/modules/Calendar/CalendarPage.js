@@ -9,6 +9,7 @@ import listPlugin from "@fullcalendar/list";
 import resourceTimeGridPlugin from "@fullcalendar/resource-timegrid";
 import interactionPlugin from "@fullcalendar/interaction";
 import ModalCalendar from "../../../components/ModalCalendar/ModalCalendar";
+import ModalCalendarKaraoke from "../../../components/ModalCalendar/ModalCalendarKaraoke";
 import ModalCalendarNola from "../../../components/ModalCalendar/ModalCalendarNola";
 import SidebarCalendar from "../../../components/SidebarCalendar/SidebarCalendar";
 import Cookies from "js-cookie";
@@ -36,6 +37,7 @@ import {
   PickerCalendarClass,
   PickerBookingStatus,
   PickerCalendarRooms,
+  PickerCalendarOnlyRooms,
   PickerCalendarStaffsSort,
   PickerCareSchedule,
   PickerClass,
@@ -149,9 +151,14 @@ const getStatusClss = (Status, item) => {
 };
 
 function CalendarPage(props) {
-  const BookingModal = window?.top?.GlobalConfig?.Admin?.Nola_chinhsachluongchitiet
-    ? ModalCalendarNola
-    : ModalCalendar;
+  const isCalendarKaraoke = Boolean(
+    window?.top?.GlobalConfig?.Admin?.isCalendarKaraoke,
+  );
+  const BookingModal = isCalendarKaraoke
+    ? ModalCalendarKaraoke
+    : window?.top?.GlobalConfig?.Admin?.Nola_chinhsachluongchitiet
+      ? ModalCalendarNola
+      : ModalCalendar;
   const queryClient = useQueryClient();
   const dispatch = useDispatch();
 
@@ -299,6 +306,7 @@ function CalendarPage(props) {
 
   const calendarRef = useRef("");
   const CalendarRoomsRef = useRef(null);
+  const CalendarOnlyRoomsRef = useRef(null);
   const CalendarClassRef = useRef(null);
   const pickerConfirmRef = useRef(null);
 
@@ -309,13 +317,21 @@ function CalendarPage(props) {
       if (GlobalConfig?.Admin?.PosActiveCalendar === "PickerCalendarRooms") {
         CalendarRoomsRef?.current?.open();
       }
+      if (
+        isCalendarKaraoke &&
+        GlobalConfig?.Admin?.PosActiveCalendar === "PickerCalendarOnlyRooms"
+      ) {
+        CalendarOnlyRoomsRef?.current?.open();
+      }
       if (GlobalConfig?.Admin?.PosActiveCalendar === "PickerCalendarClass") {
         CalendarClassRef?.current?.open();
       }
     }
   }, [
     CalendarRoomsRef,
+    CalendarOnlyRoomsRef,
     CalendarClassRef,
+    isCalendarKaraoke,
     GlobalConfig?.Admin?.PosActiveCalendar,
   ]);
 
@@ -2877,6 +2893,17 @@ function CalendarPage(props) {
                   />
                 )}
 
+                {isCalendarKaraoke && (
+                  <PickerCalendarOnlyRooms
+                    onOpenModal={onOpenModal}
+                    setInitialValue={setInitialValue}
+                    ref={CalendarOnlyRoomsRef}
+                    isTelesales={isTelesales}
+                    setTelesalesService={setTelesalesService}
+                  >
+                    {() => null}
+                  </PickerCalendarOnlyRooms>
+                )}
                 <PickerCareSchedule>
                   {(CareSchedule) => (
                     <PickerCalendarClass
@@ -2899,11 +2926,18 @@ function CalendarPage(props) {
                                   options={[
                                     ...optionsCalendar,
                                     {
+                                      value: "PickerCalendarOnlyRooms",
+                                      icon: "fa-door-open !text-[#1bc5bd]",
+                                      label: "Phòng",
+                                      hidden: !isCalendarKaraoke,
+                                    },
+                                    {
                                       value: "PickerCalendarRooms",
                                       icon: "fa-users-cog !text-[#1bc5bd]",
                                       label: "Nhân viên / Phòng",
                                       hidden: false,
                                     },
+
                                     {
                                       value: "PickerCalendarClass",
                                       icon: "fa-graduation-cap !text-[#ffa800]",
@@ -2948,6 +2982,10 @@ function CalendarPage(props) {
                                       val?.value === "PickerCalendarRooms"
                                     ) {
                                       CalendarRooms.open();
+                                    } else if (
+                                      val?.value === "PickerCalendarOnlyRooms"
+                                    ) {
+                                      CalendarOnlyRoomsRef?.current?.open();
                                     } else if (
                                       val?.value === "PickerCareSchedule"
                                     ) {
@@ -3371,6 +3409,7 @@ function CalendarPage(props) {
                   },
                   resourceTimelineDay: {
                     type: "resourceTimelineDay",
+                    eventMaxStack: 2,
                     nowIndicator: true,
                     now: moment(new Date()).format("YYYY-MM-DD HH:mm"),
                     scrollTime: moment(new Date()).format("HH:mm"),
