@@ -27,9 +27,14 @@ const salaryTypes = [
   { value: "LUONG_THEO_CAP_BAC", label: "Lương theo cấp bậc" },
   {
     value: "LUONG_THEO_CAP_BAC_THEO_GIO",
-    label: "Lương theo cấp bậc (Theo giờ)",
+    label: "Nâng cao",
   },
 ];
+
+const salaryWeekdays = Array.from({ length: 7 }, (_, index) => ({
+  value: (index + 1) % 7,
+  label: index === 6 ? "Chủ nhật" : `Thứ ${index + 2}`,
+}));
 
 const createSalaryTimeRange = (value = "", from = "", to = "") => ({
   From: from ? toTimeDate(from) : "",
@@ -78,6 +83,9 @@ const normalizeSalary = (salary, levelNames) => {
             Value: item?.Value ?? "",
             ...(type === "LUONG_THEO_CAP_BAC_THEO_GIO"
               ? {
+                  Days: Array.isArray(item.Days)
+                    ? item.Days.map(Number)
+                    : salaryWeekdays.map((day) => day.value),
                   Levels: normalizeSalaryLevels(
                     levelNames ||
                       (item.Levels || []).map((level) => level.Name),
@@ -87,15 +95,18 @@ const normalizeSalary = (salary, levelNames) => {
               : {}),
           }))
         : ["LUONG_THEO_GIO", "LUONG_THEO_CAP_BAC_THEO_GIO"].includes(type)
-        ? [
-            {
-              ...createSalaryTimeRange(parsed?.Value ?? ""),
-              ...(type === "LUONG_THEO_CAP_BAC_THEO_GIO"
-                ? { Levels: normalizeSalaryLevels(levelNames || []) }
-                : {}),
-            },
-          ]
-        : [],
+          ? [
+              {
+                ...createSalaryTimeRange(parsed?.Value ?? ""),
+                ...(type === "LUONG_THEO_CAP_BAC_THEO_GIO"
+                  ? {
+                      Days: salaryWeekdays.map((day) => day.value),
+                      Levels: normalizeSalaryLevels(levelNames || []),
+                    }
+                  : {}),
+              },
+            ]
+          : [],
   };
 };
 
@@ -142,7 +153,7 @@ const createTimeSlotItem = (from = "") => ({
 });
 
 const createDefaultWeekdays = () =>
-  Array.apply(null, Array(7)).map(function(_, i) {
+  Array.apply(null, Array(7)).map(function (_, i) {
     return {
       Title: moment(i, "e")
         .startOf("week")
@@ -251,9 +262,7 @@ const cloneCustomTimeSlot = (items) =>
   );
 
 const getRecentCustomTimeSlot = (items) => {
-  const minDate = moment()
-    .subtract(30, "days")
-    .startOf("day");
+  const minDate = moment().subtract(30, "days").startOf("day");
 
   return toCustomTimeSlotArray(items).filter(
     (item) =>
@@ -629,6 +638,9 @@ function PickerClassAddEdit({ children, rowData }) {
                       : Number(item.Value),
                   ...(values.SalaryJSON.Type === "LUONG_THEO_CAP_BAC_THEO_GIO"
                     ? {
+                        Days: (
+                          item.Days ?? salaryWeekdays.map((day) => day.value)
+                        ).map(Number),
                         Levels: item.Levels.map((level) => ({
                           Name: level.Name,
                           Value: Number(level.Value),
@@ -974,6 +986,9 @@ function PickerClassAddEdit({ children, rowData }) {
                                             ...(values.SalaryJSON.Type ===
                                             "LUONG_THEO_CAP_BAC_THEO_GIO"
                                               ? {
+                                                  Days: salaryWeekdays.map(
+                                                    (day) => day.value,
+                                                  ),
                                                   Levels: normalizeSalaryLevels(
                                                     userLevels.data || [],
                                                   ),
@@ -1082,6 +1097,42 @@ function PickerClassAddEdit({ children, rowData }) {
                                             {values.SalaryJSON.Type ===
                                               "LUONG_THEO_CAP_BAC_THEO_GIO" && (
                                               <div className="col-span-3">
+                                                <div className="mb-3">
+                                                  <label
+                                                    htmlFor={`salary-range-${index}-days`}
+                                                    className="mb-px"
+                                                  >
+                                                    Thứ áp dụng
+                                                  </label>
+                                                  <Select
+                                                    inputId={`salary-range-${index}-days`}
+                                                    name={`SalaryJSON.TimeRanges[${index}].Days`}
+                                                    className="select-control select-control-sm"
+                                                    classNamePrefix="select"
+                                                    options={salaryWeekdays}
+                                                    value={salaryWeekdays.filter(
+                                                      (day) =>
+                                                        (item.Days || []).some(
+                                                          (value) =>
+                                                            Number(value) ===
+                                                            day.value,
+                                                        ),
+                                                    )}
+                                                    onChange={(options) =>
+                                                      setFieldValue(
+                                                        `SalaryJSON.TimeRanges[${index}].Days`,
+                                                        (options || []).map(
+                                                          (day) => day.value,
+                                                        ),
+                                                      )
+                                                    }
+                                                    onBlur={handleBlur}
+                                                    placeholder="Chọn thứ áp dụng"
+                                                    isMulti
+                                                    closeMenuOnSelect={false}
+                                                    menuPosition="fixed"
+                                                  />
+                                                </div>
                                                 {userLevels.isLoading ? (
                                                   <div role="status">
                                                     Đang tải danh sách cấp

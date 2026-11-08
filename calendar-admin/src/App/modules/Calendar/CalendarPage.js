@@ -157,8 +157,8 @@ function CalendarPage(props) {
   const BookingModal = isCalendarKaraoke
     ? ModalCalendarKaraoke
     : window?.top?.GlobalConfig?.Admin?.Nola_chinhsachluongchitiet
-      ? ModalCalendarNola
-      : ModalCalendar;
+    ? ModalCalendarNola
+    : ModalCalendar;
   const queryClient = useQueryClient();
   const dispatch = useDispatch();
 
@@ -495,7 +495,6 @@ function CalendarPage(props) {
               .format("HH:mm:ss"),
           );
           let newTimeClose = moment(TimesObj.TimeClose, "HH:mm:ss");
-
           setTimeClose(
             moment()
               .set({

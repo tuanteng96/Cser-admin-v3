@@ -963,13 +963,8 @@ function PickerClassManage({ children }) {
               let resultSalary = null;
 
               if (result?.Updated && result?.Updated.length > 0) {
-                let {
-                  TeacherID,
-                  Member,
-                  TimeBegin,
-                  StockID,
-                  ID,
-                } = result?.Updated[0];
+                let { TeacherID, Member, TimeBegin, StockID, ID } =
+                  result?.Updated[0];
                 if (Member?.Status === "1" && data?.Class?.SalaryJSON) {
                   let Salary = 0;
                   let SalaryJSON =
@@ -1030,6 +1025,15 @@ function PickerClassManage({ children }) {
                           day.add(1, "day")
                         ) {
                           for (const range of timeRanges) {
+                            if (
+                              SalaryJSON.Type ===
+                                "LUONG_THEO_CAP_BAC_THEO_GIO" &&
+                              Array.isArray(range?.Days) &&
+                              !range.Days.some(
+                                (value) => Number(value) === day.day(),
+                              )
+                            )
+                              continue;
                             const from = moment(range?.From, "HH:mm", true);
                             const to = moment(range?.To, "HH:mm", true);
                             if (!from.isValid() || !to.isValid()) continue;
