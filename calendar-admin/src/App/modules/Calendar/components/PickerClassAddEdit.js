@@ -4,6 +4,7 @@ import { Modal } from "react-bootstrap";
 import { createPortal } from "react-dom";
 import { useSelector } from "react-redux";
 import SelectStocks from "../../../../components/Select/SelectStocks/SelectStocks";
+import SelectStaffs from "../../../../components/Select/SelectStaffs/SelectStaffs";
 import { NumericFormat } from "react-number-format";
 import SelectProdServiceCard from "../../../../components/Select/SelectProdServiceCard/SelectProdServiceCard";
 import moment from "moment";
@@ -450,6 +451,7 @@ function PickerClassAddEdit({ children, rowData }) {
     Title: "",
     Desc: "",
     StockID: AuthCrStockID,
+    TeacherID: null,
     MemberTotal: "",
     ProdIDs: "",
     Minutes: init_Minutes,
@@ -489,12 +491,26 @@ function PickerClassAddEdit({ children, rowData }) {
 
   useEffect(() => {
     if (rowData) {
+      const teacher = rowData.TeacherID
+        ? window.top?.Info?.AllGroups?.flatMap((group) => group.Users || []).find(
+            (user) => String(user.ID) === String(rowData.TeacherID),
+          )
+        : null;
       setInitialValues({
         ID: rowData?.ID,
         Title: rowData?.Title,
         CreateDate: moment(rowData.CreateDate, "YYYY-MM-DD HH:mm").toDate(),
         Desc: rowData?.Desc,
         StockID: rowData.StockID,
+        TeacherID: rowData.TeacherID
+          ? {
+              value: rowData.TeacherID,
+              label:
+                teacher?.FullName ||
+                rowData.Teacher?.FullName ||
+                String(rowData.TeacherID),
+            }
+          : null,
         MemberTotal: rowData?.MemberTotal,
         ProdIDs:
           rowData.Prods && rowData.Prods.length > 0
@@ -520,6 +536,7 @@ function PickerClassAddEdit({ children, rowData }) {
         CreateDate: "",
         Desc: "",
         StockID: AuthCrStockID,
+        TeacherID: null,
         MemberTotal: "",
         ProdIDs: "",
         Minutes: init_Minutes,
@@ -585,6 +602,7 @@ function PickerClassAddEdit({ children, rowData }) {
   const onSubmit = (values, { resetForm }) => {
     let newValues = {
       ...values,
+      TeacherID: values.TeacherID?.value || "",
       ProdIDs: values.ProdIDs.map((x) => x.value).toString(),
       TimeSlot: serializeTimeSlot(values.TimeSlot),
       TimeSlotCustom:
@@ -829,6 +847,34 @@ function PickerClassAddEdit({ children, rowData }) {
                               setFieldValue("HUY_LOP", val.floatValue)
                             }
                             autoComplete="off"
+                          />
+                        </div>
+                        <div className="mb-3.5 last:mb-0">
+                          <label htmlFor="class-teacher" className="mb-px">
+                            Giáo viên / Huấn luyện viên
+                          </label>
+                          <SelectStaffs
+                            inputId="class-teacher"
+                            name="TeacherID"
+                            className="select-control select-control-sm"
+                            classNamePrefix="select"
+                            value={values.TeacherID}
+                            isSearchable
+                            isClearable
+                            placeholder="Chọn Giáo viên / huấn luyện viên"
+                            components={{}}
+                            noOptionsMessage={({ inputValue }) =>
+                              !inputValue
+                                ? "Không có Giáo viên / huấn luyện viên"
+                                : "Không tìm thấy Giáo viên / huấn luyện viên"
+                            }
+                            onChange={(option) =>
+                              setFieldValue("TeacherID", option || null)
+                            }
+                            onBlur={handleBlur}
+                            menuPlacement="bottom"
+                            menuPortalTarget={document.body}
+                            menuPosition="fixed"
                           />
                         </div>
                         <div className="mb-3.5 overflow-hidden rounded-[6px] border">
