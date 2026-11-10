@@ -8,6 +8,7 @@ import { clsx } from 'clsx'
 import moment from 'moment'
 import 'moment/locale/vi'
 import bookingApi from 'src/api/booking.api'
+import { getBookingTimeBlocks } from 'src/helpers/getBookingTimeBlocks'
 import { useTranslation } from 'react-i18next'
 moment.locale('vi')
 
@@ -21,37 +22,6 @@ const GroupByCount = (List, Count) => {
     acc[idx] = [...(acc[idx] || []), x]
     return acc
   }, [])
-}
-
-const formatTimeOpenClose = ({ Text, InitialTime, Date }) => {
-  let Times = { ...InitialTime }
-
-  let CommonTime = Array.from(Text.matchAll(/\[([^\][]*)]/g), x => x[1])
-
-  if (CommonTime && CommonTime.length > 0) {
-    let CommonTimeJs = CommonTime[0].split(';')
-    Times.TimeOpen = CommonTimeJs[0]
-    Times.TimeClose = CommonTimeJs[1]
-  }
-
-  let PrivateTime = Array.from(Text.matchAll(/{+([^}]+)}+/g), x => x[1])
-  PrivateTime = PrivateTime.filter(x => x.split(';').length > 2).map(x => ({
-    DayName: x.split(';')[0],
-    TimeOpen: x.split(';')[1],
-    TimeClose: x.split(';')[2]
-  }))
-  if (Date) {
-    let index = PrivateTime.findIndex(
-      x => x.DayName === moment(Date, 'DD/MM/YYYY').format('ddd')
-    )
-
-    if (index > -1) {
-      Times.TimeOpen = PrivateTime[index].TimeOpen
-      Times.TimeClose = PrivateTime[index].TimeClose
-    }
-  }
-
-  return Times
 }
 
 const getActiveTabDate = ({ activeKey, selectedDate }) => {
@@ -302,12 +272,16 @@ function DateTime({ formikProps, BookSet, ListStocks }) {
       selectedDate: DateChoose
     })
 
-    let TimeOpen = window?.top?.GlobalConfig?.APP?.Booking?.TimeOpen
-      ? { ...window?.top?.GlobalConfig?.APP?.Booking?.TimeOpen }
-      : ''
-    let TimeClose = window?.top?.GlobalConfig?.APP?.Booking?.TimeClose
-      ? { ...window?.top?.GlobalConfig?.APP?.Booking?.TimeClose }
-      : ''
+    const booking = window?.top?.GlobalConfig?.APP?.Booking
+    const initialTime = {
+      TimeOpen: booking?.TimeOpen
+        ? moment().set(booking.TimeOpen).format('HH:mm')
+        : '06:00',
+      TimeClose: booking?.TimeClose
+        ? moment().set(booking.TimeClose).format('HH:mm')
+        : '18:00'
+    }
+    const stock = ListStocks?.find(x => Number(x.ID) === Number(values.StockID))
 
     //
     let dataCheck = null
@@ -368,40 +342,6 @@ function DateTime({ formikProps, BookSet, ListStocks }) {
       }
     }
 
-    //
-
-    //
-    let indexCr = ListStocks
-      ? ListStocks.findIndex(x => Number(x.ID) === Number(values.StockID))
-      : -1
-
-    if (indexCr > -1) {
-      let StockI = ListStocks[indexCr].KeySEO
-      if (StockI) {
-        let bookDate = moment(activeDate).format('DD/MM/YYYY')
-        let TimesObj = formatTimeOpenClose({
-          Text: StockI,
-          InitialTime: {
-            TimeOpen: TimeOpen
-              ? moment().set(TimeOpen).format('HH:mm:ss')
-              : '06:00:00',
-            TimeClose: TimeClose
-              ? moment().set(TimeClose).format('HH:mm:ss')
-              : '18:00:00'
-          },
-          Date: bookDate
-        })
-        TimeOpen.hour = TimesObj.TimeOpen.split(':')[0]
-        TimeOpen.minute = TimesObj.TimeOpen.split(':')[1]
-        TimeClose.hour = TimesObj.TimeClose.split(':')[0]
-        TimeClose.minute = TimesObj.TimeClose.split(':')[1]
-      } else {
-        TimeOpen = window?.top?.GlobalConfig?.APP?.Booking?.TimeOpen
-        TimeClose = window?.top?.GlobalConfig?.APP?.Booking?.TimeClose
-      }
-    }
-
-    //
     const newListChoose = []
     let ListDisable = []
     if (ListLock && ListLock.length > 0) {
@@ -418,18 +358,14 @@ function DateTime({ formikProps, BookSet, ListStocks }) {
         index === 2 && DateChoose
           ? moment(activeDate).toDate()
           : moment().add(index, 'days').toDate()
-      let startDate = moment(day).set(TimeOpen)
-      let closeDate = moment(day)
-        .set(TimeClose)
-        .subtract(
-          window?.top?.GlobalConfig?.APP?.ScheduledMinutes || 0,
-          'minutes'
-        )
-      var duration = moment.duration(closeDate.diff(startDate))
-      var MinutesTotal = duration.asMinutes()
-      let newListTime = []
-      for (let minute = 0; minute <= MinutesTotal; minute += TimeNext) {
-        const datetime = moment(startDate).add(minute, 'minute').toDate()
+      const timeBlocks = getBookingTimeBlocks({
+        date: day,
+        text: stock?.KeySEO || '',
+        initialTime,
+        timeNext: TimeNext,
+        scheduledMinutes: window?.top?.GlobalConfig?.APP?.ScheduledMinutes || 0
+      })
+      const newListTime = timeBlocks.flat().map(datetime => {
         let isDayOff = false
         if (ListDisable && ListDisable.length > 0) {
           const indexDayOf = ListDisable.findIndex(
@@ -470,7 +406,7 @@ function DateTime({ formikProps, BookSet, ListStocks }) {
             }
           }
         }
-        newListTime.push({
+        return {
           Time: datetime,
           Disable:
             moment()
@@ -502,18 +438,20 @@ function DateTime({ formikProps, BookSet, ListStocks }) {
               })
               .toDate()
           })
-        })
-      }
+        }
+      })
 
+      const childrenGroup = GroupByCount(newListTime, 4)
       const TotalDisable = newListTime.filter(o => o.Disable)
-      const slideIndex =
-        TotalDisable.length > 0 ? Math.floor((TotalDisable.length - 1) / 4) : 0
-
-      let newObj = {
-        day: day,
+      const slideIndex = Math.min(
+        TotalDisable.length > 0 ? Math.floor((TotalDisable.length - 1) / 4) : 0,
+        Math.max(0, childrenGroup.length - 4)
+      )
+      const newObj = {
+        day,
         children: newListTime,
-        childrenGroup: GroupByCount(newListTime, 4),
-        slideIndex: slideIndex
+        childrenGroup,
+        slideIndex
       }
       newListChoose.push(newObj)
     }
@@ -624,7 +562,13 @@ function DateTime({ formikProps, BookSet, ListStocks }) {
             ListChoose.map((item, index) => (
               <Tab.Pane eventKey={`tab-${index}`} key={index}>
                 <div className="mx--5px">
-                  <Carousel {...{ ...settings, slideIndex: item.slideIndex }}>
+                  <Carousel
+                    {...settings}
+                    slideIndex={item.slideIndex}
+                    wrapAround={
+                      item.childrenGroup.length > settings.slidesToShow
+                    }
+                  >
                     {item.childrenGroup &&
                       item.childrenGroup.map((group, groupIndex) => (
                         <div key={groupIndex}>

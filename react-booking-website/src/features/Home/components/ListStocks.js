@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react'
 import PropTypes from 'prop-types'
-import bookingApi from 'src/api/booking.api'
 import { Placeholder } from 'react-bootstrap'
 import { clsx } from 'clsx'
 import { Field } from 'formik'
@@ -35,7 +34,7 @@ function ListStocks({ formikProps, ListStocks, loading }) {
     } else {
       setStockName(t('booking.DANG_KIEM_TRA'))
     }
-  }, [values.StockID, ListStocks])
+  }, [values.StockID, ListStocks, t])
 
   return (
     <div className="bg-white mt-3px pt-15px pl-15px pr-15px pb-5px location">

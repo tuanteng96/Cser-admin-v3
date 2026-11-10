@@ -3,7 +3,6 @@ import PropTypes from 'prop-types'
 import InfiniteScroll from 'react-infinite-scroll-component'
 import bookingApi from 'src/api/booking.api'
 import clsx from 'clsx'
-import { Field } from 'formik'
 import { Placeholder } from 'react-bootstrap'
 import { useTranslation } from 'react-i18next'
 

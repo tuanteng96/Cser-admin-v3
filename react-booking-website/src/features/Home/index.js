@@ -173,9 +173,6 @@ export default function Home() {
         validationSchema={BookingSchema}
       >
         {formikProps => {
-          // errors, touched, handleChange, handleBlur
-          const { values } = formikProps
-
           window.top.handleReset = () => {
             setKey('booking')
             setBookSet('')

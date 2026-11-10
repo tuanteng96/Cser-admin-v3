@@ -16,7 +16,7 @@ function App({ store }) {
 
   useEffect(() => {
     i18n.changeLanguage(lang)
-  }, [lang])
+  }, [i18n, lang])
 
   return (
     <Provider store={store}>
