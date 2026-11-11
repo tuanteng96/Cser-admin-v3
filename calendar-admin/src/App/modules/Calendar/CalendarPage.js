@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import ReactDOM from "react-dom";
 import { useDispatch, useSelector } from "react-redux";
 import FullCalendar from "@fullcalendar/react";
@@ -16,6 +16,7 @@ import Cookies from "js-cookie";
 import { toast } from "react-toastify";
 import { validateBooking } from "../../../helpers/validateBooking";
 import { getCalendarRoomOption } from "../../../helpers/getCalendarRoomOption";
+import { getOvernightCalendarHours } from "../../../helpers/getOvernightCalendarHours";
 import "../../../_assets/sass/pages/_calendar.scss";
 import CalendarCrud from "./_redux/CalendarCrud";
 import { useWindowSize } from "../../../hooks/useWindowSize";
@@ -76,13 +77,6 @@ const viLocales = {
   moreLinkText: "Xem thêm",
   noEventsText: "Không có dịch vụ",
 };
-
-window.CalendarDebug = true;
-window.CalendarDebugPath =
-  ((window.location.origin &&
-    window.location.origin !== "http://localhost:3001" &&
-    window.location.origin) ||
-    "https://cserbeauty.com") + "/api/v3/UrlAction@invoke";
 
 const formatTimeOpenClose = ({ Text, InitialTime, Date }) => {
   let Times = {
@@ -242,6 +236,7 @@ function CalendarPage(props) {
 
   const [TimeOpen, setTimeOpen] = useState(GTimeOpen);
   const [TimeClose, setTimeClose] = useState(GTimeClose);
+  const [closedOvernightRanges, setClosedOvernightRanges] = useState([]);
 
   const [isModal, setIsModal] = useState(false);
   const [btnLoading, setBtnLoading] = useState({
@@ -249,6 +244,13 @@ function CalendarPage(props) {
     isBtnDelete: false,
   });
   const [isFilter, setIsFilter] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem("calendarSidebarCollapsed") === "true";
+    } catch {
+      return false;
+    }
+  });
 
   const [filters, setFilters] = useState({
     Status: [
@@ -311,6 +313,15 @@ function CalendarPage(props) {
   const pickerConfirmRef = useRef(null);
 
   const { isTelesales } = useContext(AppContext);
+
+  useEffect(() => {
+    calendarRef.current?.getApi()?.updateSize();
+    try {
+      localStorage.setItem("calendarSidebarCollapsed", String(isSidebarCollapsed));
+    } catch {
+      // Keep the toggle usable when browser storage is unavailable.
+    }
+  }, [isSidebarCollapsed]);
 
   useEffect(() => {
     if (GlobalConfig?.Admin?.PosActiveCalendar) {
@@ -466,50 +477,107 @@ function CalendarPage(props) {
     }
   }, [calendarRef]);
 
+  // Dùng chuỗi KeySEO làm dependency: Stocks là mảng mới mỗi render, dễ gây lặp setState.
+  const stockWorkingHours = Stocks.find(
+    (stock) => stock.ID === Number(AuthCrStockID),
+  )?.KeySEO;
+
   useEffect(() => {
-    if (AuthCrStockID && Stocks) {
-      let index = Stocks.findIndex((x) => x.ID === Number(AuthCrStockID));
-
-      if (index > -1) {
-        let StockI = Stocks[index].KeySEO;
-        if (StockI) {
-          let TimesObj = formatTimeOpenClose({
-            Text: StockI,
-            InitialTime: {
-              TimeOpen: GTimeOpen,
-              TimeClose: GTimeClose,
-            },
-            Date: moment(topCalendar.day).format("DD/MM/YYYY"),
-          });
-
-          let newTimeOpen = moment(TimesObj.TimeOpen, "HH:mm:ss");
-
-          setTimeOpen(
-            moment()
-              .set({
-                hour: newTimeOpen.get("hour"),
-                minute: newTimeOpen.get("minute"),
-                second: newTimeOpen.get("second"),
-              })
-              .subtract(TimesObj?.TimeAdd || 0, "minutes")
-              .format("HH:mm:ss"),
-          );
-          let newTimeClose = moment(TimesObj.TimeClose, "HH:mm:ss");
-          setTimeClose(
-            moment()
-              .set({
-                hour: newTimeClose.get("hour"),
-                minute: newTimeClose.get("minute"),
-                second: newTimeClose.get("second"),
-              })
-              .add(TimesObj?.TimeAdd || 0, "minutes")
-              .format("HH:mm:ss"),
-          );
-        }
+    setClosedOvernightRanges([]);
+    if (stockWorkingHours) {
+      const StockI = stockWorkingHours;
+      const getHours = (date) =>
+        formatTimeOpenClose({
+          Text: StockI,
+          InitialTime: { TimeOpen: GTimeOpen, TimeClose: GTimeClose },
+          Date: moment(date).format("DD/MM/YYYY"),
+        });
+      const days = [];
+      // Tính từng ngày đang xem, kèm ca của hôm trước để lấy phần gối sau 00:00.
+      for (
+        const day = moment(filters.From || topCalendar.day).startOf("day");
+        day.isSameOrBefore(moment(filters.To || topCalendar.day), "day");
+        day.add(1, "day")
+      ) {
+        const today = getHours(day);
+        const overnight = getOvernightCalendarHours(
+          day,
+          today,
+          getHours(day.clone().subtract(1, "day")),
+        );
+        days.push({ today, overnight });
       }
+      // Chỉ dùng luồng mới khi ngày hiện tại hoặc ngày trước có ca qua đêm.
+      if (days.some((day) => day.overnight)) {
+        const hours = days.map(
+          ({ today, overnight }) =>
+            overnight || {
+              TimeOpen: moment(today.TimeOpen, "HH:mm:ss")
+                .subtract(today.TimeAdd || 0, "minutes")
+                .format("HH:mm:ss"),
+              TimeClose: moment(today.TimeClose, "HH:mm:ss")
+                .add(today.TimeAdd || 0, "minutes")
+                .format("HH:mm:ss"),
+            },
+        );
+        // Lịch tuần dùng chung trục giờ nên lấy khoảng bao phủ các ngày đang xem.
+        setTimeOpen(hours.map((day) => day.TimeOpen).sort()[0]);
+        setTimeClose(
+          hours
+            .map((day) => day.TimeClose)
+            .sort()
+            .pop(),
+        );
+        setClosedOvernightRanges(
+          hours.flatMap((day) => day.closedRanges || []),
+        );
+        return;
+      }
+      let TimesObj = formatTimeOpenClose({
+        Text: StockI,
+        InitialTime: {
+          TimeOpen: GTimeOpen,
+          TimeClose: GTimeClose,
+        },
+        Date: moment(topCalendar.day).format("DD/MM/YYYY"),
+      });
+
+      let newTimeOpen = moment(TimesObj.TimeOpen, "HH:mm:ss");
+
+      setTimeOpen(
+        moment()
+          .set({
+            hour: newTimeOpen.get("hour"),
+            minute: newTimeOpen.get("minute"),
+            second: newTimeOpen.get("second"),
+          })
+          .subtract(TimesObj?.TimeAdd || 0, "minutes")
+          .format("HH:mm:ss"),
+      );
+      let newTimeClose = moment(TimesObj.TimeClose, "HH:mm:ss");
+      setTimeClose(
+        moment()
+          .set({
+            hour: newTimeClose.get("hour"),
+            minute: newTimeClose.get("minute"),
+            second: newTimeClose.get("second"),
+          })
+          .add(TimesObj?.TimeAdd || 0, "minutes")
+          .format("HH:mm:ss"),
+      );
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [AuthCrStockID, Stocks, topCalendar.day]);
+  }, [
+    stockWorkingHours,
+    GTimeOpen,
+    GTimeClose,
+    topCalendar.day,
+    filters.From,
+    filters.To,
+  ]);
+
+  // Khoảng nghỉ không cho đặt lịch; đúng giờ mở cửa thì được phép click.
+  const isClosedOvernight = (date) =>
+    closedOvernightRanges.some(({ start, end }) => date >= start && date < end);
 
   useEffect(() => {
     if (isQLDL) {
@@ -2351,11 +2419,9 @@ function CalendarPage(props) {
                         })
                         .toDate(),
                       end: moment(filters.To)
-                        .set({
-                          hour: moment(TimeClose, "HH:mm").get("hour"),
-                          minute: moment(TimeClose, "HH:mm").get("minute"),
-                          second: 0,
-                        })
+                        .startOf("day")
+                        .add(moment.duration(TimeClose))
+                        .seconds(0)
                         .toDate(),
                       resourceIds: [useroff.user.ID],
                       display: "background",
@@ -2396,11 +2462,9 @@ function CalendarPage(props) {
                         })
                         .toDate(),
                       end: moment(filters.To)
-                        .set({
-                          hour: moment(TimeClose, "HH:mm").get("hour"),
-                          minute: moment(TimeClose, "HH:mm").get("minute"),
-                          second: 0,
-                        })
+                        .startOf("day")
+                        .add(moment.duration(TimeClose))
+                        .seconds(0)
                         .toDate(),
                       resourceIds: [useroff.user.ID],
                       display: "background",
@@ -2687,7 +2751,7 @@ function CalendarPage(props) {
 
   return (
     <div
-      className={`ezs-calendar`}
+      className={clsx("ezs-calendar", isSidebarCollapsed && "sidebar-collapsed")}
       style={{
         "--fc-timegrid-slot-height":
           GlobalConfig?.Admin?.PosCalendarSlotHeight || "40px",
@@ -2725,6 +2789,30 @@ function CalendarPage(props) {
           <div className="flex flex-col ezs-calendar__content">
             <div className="flex justify-between mb-4">
               <div className="flex flex-1 gap-2 mr-2 md:mr-0">
+                <button
+                  type="button"
+                  className="calendar-sidebar-toggle transition h-[40px] w-[40px] shrink-0 d-none d-xl-flex items-center justify-center rounded-sm bg-gray-100 text-gray-800 hover:bg-gray-200 hover:text-gray-900"
+                  aria-label="Ẩn/hiện thanh bên"
+                  aria-expanded={!isSidebarCollapsed}
+                  title="Ẩn/hiện thanh bên"
+                  onClick={() => setIsSidebarCollapsed((prev) => !prev)}
+                >
+                  <svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d="M4 6h16" />
+                    <path d="M4 12h16" />
+                    <path d="M4 18h16" />
+                  </svg>
+                </button>
                 <button
                   type="button"
                   className={clsx(
@@ -3282,7 +3370,8 @@ function CalendarPage(props) {
                     nowIndicator: true,
                     now: moment(new Date()).format("YYYY-MM-DD HH:mm"),
                     scrollTime: moment(new Date()).format("HH:mm"),
-                    dateClick: ({ date }) => {
+                    dateClick: ({ date, allDay }) => {
+                      if (!allDay && isClosedOvernight(date)) return;
                       //if (isTelesales) return;
                       setInitialValue({ ...initialValue, BookDate: date });
                       onOpenModal();
@@ -3321,7 +3410,8 @@ function CalendarPage(props) {
                     now: moment(new Date()).format("YYYY-MM-DD HH:mm"),
                     scrollTime: moment(new Date()).format("HH:mm"),
                     slotMinWidth: "50",
-                    dateClick: ({ date }) => {
+                    dateClick: ({ date, allDay }) => {
+                      if (!allDay && isClosedOvernight(date)) return;
                       //if (isTelesales) return;
                       setInitialValue({ ...initialValue, BookDate: date });
                       onOpenModal();
@@ -3385,6 +3475,7 @@ function CalendarPage(props) {
                       );
                     },
                     dateClick: ({ resource, jsEvent, date }) => {
+                      if (isClosedOvernight(date)) return;
                       if (
                         //isTelesales ||
                         jsEvent.target.classList.contains("fc-no-event")
@@ -3434,6 +3525,7 @@ function CalendarPage(props) {
                       </button>
                     ),
                     dateClick: ({ resource, date }) => {
+                      if (isClosedOvernight(date)) return;
                       if (!resource) return;
                       setInitialValue({
                         BookDate: date,
@@ -3478,7 +3570,25 @@ function CalendarPage(props) {
                     ? "title"
                     : "order,id"
                 }
-                events={ListCalendars?.data || []}
+                // Ghép khoảng nghỉ thành background event để dùng nền gạch chéo có sẵn.
+                events={[
+                  ...(ListCalendars?.data || []),
+                  ...(["dayGridMonth", "listWeek"].includes(
+                    topCalendar?.type?.value,
+                  )
+                    ? []
+                    : closedOvernightRanges.map((range) => ({
+                        ...range,
+                        display: "background",
+                        className: "fc-no-event",
+                        extendedProps: { noEvent: true },
+                        resourceIds: (topCalendar?.type?.value ===
+                        "resourceTimelineDay"
+                          ? ListRooms.data || []
+                          : Staffs.data || []
+                        ).map((resource) => String(resource.id)),
+                      }))),
+                ]}
                 // headerToolbar={{
                 //   left: "prev,next today",
                 //   center: "title",
