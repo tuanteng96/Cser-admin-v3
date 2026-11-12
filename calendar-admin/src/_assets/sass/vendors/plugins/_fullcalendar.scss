@@ -81,8 +81,20 @@
             }
         }
         .fc-timeGridDay-view {
+            .fc-scrollgrid-section-header > th {
+                border-bottom: 1px solid #dadce0;
+            }
+            .fc-scrollgrid-section-header .fc-scroller,
+            .fc-scrollgrid-section-header .fc-timegrid-axis {
+                border-bottom: 0;
+            }
             .fc-col-header {
+                th.fc-col-header-cell {
+                    padding: 0;
+                }
                 .fc-scrollgrid-sync-inner {
+                    // Include the padding in FullCalendar's header height measurement.
+                    padding: $head-space-x;
                     text-align: left;
                     .fc-col-header-cell-cushion {
                         padding: 0 15px;
@@ -342,13 +354,14 @@
                     // }
                 }
             }
-            .fc-timegrid-slots {
+            .fc-timegrid-slots,
+            .fc-timegrid-axis-chunk {
                 >table {
                     >tbody {
                         tr {
                             &:first-child {
-                                .fc-timegrid-slot-label {
-                                    display: none;
+                                .fc-timegrid-slot-label .gird-time {
+                                    visibility: hidden;
                                 }
                             }
                             >.fc-timegrid-slot-label {

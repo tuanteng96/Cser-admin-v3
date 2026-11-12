@@ -1,6 +1,7 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import FullCalendar from "@fullcalendar/react";
+import { getDayCalendarMinWidth } from "../../../helpers/getDayCalendarMinWidth";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import resourceTimelinePlugin from "@fullcalendar/resource-timeline";
@@ -2271,7 +2272,8 @@ function CalendarMassagePage(props) {
                       slotMaxTime: TimeClose,
                     },
                     timeGridDay: {
-                      eventMaxStack: 8,
+                      slotEventOverlap: false,
+                      dayMinWidth: getDayCalendarMinWidth(ListCalendars?.data),
                       slotLabelContent: ({ date, text }) => {
                         return (
                           <>
@@ -2299,7 +2301,6 @@ function CalendarMassagePage(props) {
                       nowIndicator: true,
                       now: moment(new Date()).format("YYYY-MM-DD HH:mm"),
                       scrollTime: moment(new Date()).format("HH:mm"),
-                      slotMinWidth: "50",
                       dateClick: ({ date }) => {
                         if (isTelesales) return;
                         setInitialValue({ ...initialValue, BookDate: date });

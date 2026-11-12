@@ -16,6 +16,7 @@ import Cookies from "js-cookie";
 import { toast } from "react-toastify";
 import { validateBooking } from "../../../helpers/validateBooking";
 import { getCalendarRoomOption } from "../../../helpers/getCalendarRoomOption";
+import { getDayCalendarMinWidth } from "../../../helpers/getDayCalendarMinWidth";
 import { getOvernightCalendarHours } from "../../../helpers/getOvernightCalendarHours";
 import "../../../_assets/sass/pages/_calendar.scss";
 import CalendarCrud from "./_redux/CalendarCrud";
@@ -3380,7 +3381,8 @@ function CalendarPage(props) {
                     slotMaxTime: TimeClose,
                   },
                   timeGridDay: {
-                    eventMaxStack: 8,
+                    slotEventOverlap: false,
+                    dayMinWidth: getDayCalendarMinWidth(ListCalendars?.data),
                     slotLabelContent: ({ date, text }) => {
                       return (
                         <>
@@ -3409,7 +3411,6 @@ function CalendarPage(props) {
                     nowIndicator: true,
                     now: moment(new Date()).format("YYYY-MM-DD HH:mm"),
                     scrollTime: moment(new Date()).format("HH:mm"),
-                    slotMinWidth: "50",
                     dateClick: ({ date, allDay }) => {
                       if (!allDay && isClosedOvernight(date)) return;
                       //if (isTelesales) return;
@@ -3724,7 +3725,7 @@ function CalendarPage(props) {
                     }">
                       <span class="${
                         !GlobalConfig?.Admin?.hideEndBookCalendar
-                          ? "w-[85px]"
+                          ? "w-[90px]"
                           : "w-[38px]"
                       }">${moment(extendedProps?.BookDate).format("HH:mm")} ${
                         !GlobalConfig?.Admin?.hideEndBookCalendar
