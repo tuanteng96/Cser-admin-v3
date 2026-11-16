@@ -37,6 +37,7 @@ const PickerConfirmCheckin = forwardRef(
       filters,
       getTextToast,
       ListLock,
+      bufferAfterMinutes = 0,
       topCalendar,
       checkStar,
       initialValue,
@@ -558,7 +559,7 @@ const PickerConfirmCheckin = forwardRef(
             });
           } else {
             queryClient.setQueryData(
-              ["ListCalendars", { ListLock, filters }],
+              ["ListCalendars", { ListLock, filters, bufferAfterMinutes }],
               (oldData) => {
                 if (!Array.isArray(oldData)) return oldData;
 
@@ -638,6 +639,7 @@ const PickerConfirmCheckin = forwardRef(
                             start: newItem.BookDate,
                             end: moment(newItem.BookDate)
                               .add(newItem.RootMinutes ?? 60, "minutes")
+                              .add(bufferAfterMinutes, "minutes")
                               .toDate(),
                             title:
                               values.RootIdS && values.RootIdS.length > 0
@@ -999,7 +1001,7 @@ const PickerConfirmCheckin = forwardRef(
             });
           } else {
             queryClient.setQueryData(
-              ["ListCalendars", { ListLock, filters }],
+              ["ListCalendars", { ListLock, filters, bufferAfterMinutes }],
               (oldData) => {
                 if (!Array.isArray(oldData)) return oldData;
 
@@ -1079,6 +1081,7 @@ const PickerConfirmCheckin = forwardRef(
                             start: newItem.BookDate,
                             end: moment(newItem.BookDate)
                               .add(newItem.RootMinutes ?? 60, "minutes")
+                              .add(bufferAfterMinutes, "minutes")
                               .toDate(),
                             title:
                               values.RootIdS && values.RootIdS.length > 0

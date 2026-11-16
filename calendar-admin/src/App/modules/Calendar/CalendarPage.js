@@ -651,6 +651,9 @@ function CalendarPage(props) {
     },
   });
 
+  const bufferAfterMinutes =
+    Number(SettingCalendar?.data?.bufferAfterMinutes) || 0;
+
   const BanTimeCalendar = useQuery({
     queryKey: ["BanTimeCalendar", AuthCrStockID],
     queryFn: async () => {
@@ -1395,7 +1398,7 @@ function CalendarPage(props) {
           onHideModal();
 
           queryClient.setQueryData(
-            ["ListCalendars", { ListLock, filters }],
+            ["ListCalendars", { ListLock, filters, bufferAfterMinutes }],
             (oldData) => {
               if (!Array.isArray(oldData)) return oldData;
 
@@ -1465,6 +1468,7 @@ function CalendarPage(props) {
                 start: newItem.BookDate,
                 end: moment(newItem.BookDate)
                   .add(newItem.RootMinutes ?? 60, "minutes")
+                  .add(bufferAfterMinutes, "minutes")
                   .toDate(),
                 title: rootTitles,
                 RootTitles: rootTitles,
@@ -1835,7 +1839,7 @@ function CalendarPage(props) {
         onHideModal();
 
         queryClient.setQueryData(
-          ["ListCalendars", { ListLock, filters }],
+          ["ListCalendars", { ListLock, filters, bufferAfterMinutes }],
           (oldData) => {
             if (!Array.isArray(oldData)) return oldData;
 
@@ -1914,6 +1918,7 @@ function CalendarPage(props) {
                         start: newItem.BookDate,
                         end: moment(newItem.BookDate)
                           .add(newItem.RootMinutes ?? 60, "minutes")
+                          .add(bufferAfterMinutes, "minutes")
                           .toDate(),
                         title:
                           values.RootIdS && values.RootIdS.length > 0
@@ -2195,7 +2200,7 @@ function CalendarPage(props) {
         onHideModal();
 
         queryClient.setQueryData(
-          ["ListCalendars", { ListLock, filters }],
+          ["ListCalendars", { ListLock, filters, bufferAfterMinutes }],
           (oldData) => {
             if (!Array.isArray(oldData)) return oldData;
 
@@ -2274,6 +2279,7 @@ function CalendarPage(props) {
                         start: newItem.BookDate,
                         end: moment(newItem.BookDate)
                           .add(newItem.RootMinutes ?? 60, "minutes")
+                          .add(bufferAfterMinutes, "minutes")
                           .toDate(),
                         title:
                           values.RootIdS && values.RootIdS.length > 0
@@ -2350,7 +2356,7 @@ function CalendarPage(props) {
   const ListCalendars = useQuery({
     queryKey: [
       "ListCalendars",
-      { ListLock, filters }, //View: topCalendar?.type?.value
+      { ListLock, filters, bufferAfterMinutes }, //View: topCalendar?.type?.value
     ],
     queryFn: async () => {
       const newFilters = {
@@ -2589,6 +2595,7 @@ function CalendarPage(props) {
                   start: item.BookDate,
                   end: moment(item.BookDate)
                     .add(item.RootMinutes ?? 60, "minutes")
+                    .add(bufferAfterMinutes, "minutes")
                     .toDate(),
                   title: item.RootTitles,
                   className: `fc-event-solid-${getStatusClss(
@@ -2686,7 +2693,9 @@ function CalendarPage(props) {
       filters &&
         filters.From &&
         !BanTimeCalendar?.isLoading &&
-        Staffs?.data?.length > 0,
+        Staffs?.data?.length > 0 &&
+        SettingCalendar.isFetched &&
+        SettingCalendar.isSuccess,
     ),
   });
 
@@ -2742,13 +2751,6 @@ function CalendarPage(props) {
       )
       .join("");
   };
-
-  // const someMethod = () => {
-  //   let calendarApi = calendarRef.current.getApi()
-  //   console.log(calendarApi)
-  //   calendarApi.prev()
-  //   calendarApi.changeView("dayGridDay");
-  // }
 
   return (
     <div
@@ -3918,6 +3920,7 @@ function CalendarPage(props) {
 
       <PickerConfirmCheckin
         ref={pickerConfirmRef}
+        bufferAfterMinutes={bufferAfterMinutes}
         getStatusClss={getStatusClss}
         getTextToast={getTextToast}
         onHideModal={onHideModal}

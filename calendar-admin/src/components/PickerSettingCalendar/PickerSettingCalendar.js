@@ -17,12 +17,14 @@ function PickerSettingCalendar({ children, SettingCalendar }) {
     Tags: "",
     OriginalServices: [],
     MaxBookingRate: 100,
+    bufferAfterMinutes: "",
   });
 
   useEffect(() => {
     setInitialValues((prevState) => ({
       ...SettingCalendar.data,
       MaxBookingRate: SettingCalendar?.data?.MaxBookingRate ?? 100,
+      bufferAfterMinutes: SettingCalendar?.data?.bufferAfterMinutes ?? "",
       Tags: SettingCalendar?.data?.Tags
         ? SettingCalendar?.data?.Tags.split(",").map((x) => ({
             label: x,
@@ -63,6 +65,9 @@ function PickerSettingCalendar({ children, SettingCalendar }) {
       {
         ...values,
         MaxBookingRate: Number(values.MaxBookingRate),
+        bufferAfterMinutes: values?.bufferAfterMinutes
+          ? Number(values?.bufferAfterMinutes)
+          : "",
         Tags: values.Tags ? values.Tags.map((x) => x.value).toString() : "",
       },
       {
@@ -255,29 +260,50 @@ function PickerSettingCalendar({ children, SettingCalendar }) {
                   </div>
                   {window.top?.GlobalConfig?.Admin
                     ?.Nola_chinhsachluongchitiet && (
-                    <div className="mt-4 mb-0 form-group">
-                      <label htmlFor="MaxBookingRate" className="mb-1">
-                        Tỉ lệ đặt lịch tối đa (%)
-                      </label>
-                      <NumericFormat
-                        id="MaxBookingRate"
-                        name="MaxBookingRate"
-                        className="form-control !text-[14px] !rounded-[4px]"
-                        placeholder="Nhập tỉ lệ đặt lịch tối đa"
-                        inputMode="decimal"
-                        allowNegative={false}
-                        isAllowed={({ floatValue }) =>
-                          floatValue === undefined || floatValue <= 100
-                        }
-                        required
-                        value={values.MaxBookingRate}
-                        onValueChange={({ floatValue }) =>
-                          setFieldValue("MaxBookingRate", floatValue ?? "")
-                        }
-                        onBlur={handleBlur}
-                      />
-                    </div>
+                    <>
+                      <div className="mt-4 mb-0 form-group">
+                        <label htmlFor="MaxBookingRate" className="mb-1">
+                          Tỉ lệ đặt lịch tối đa (%)
+                        </label>
+                        <NumericFormat
+                          id="MaxBookingRate"
+                          name="MaxBookingRate"
+                          className="form-control !text-[14px] !rounded-[4px]"
+                          placeholder="Nhập tỉ lệ đặt lịch tối đa"
+                          inputMode="decimal"
+                          allowNegative={false}
+                          isAllowed={({ floatValue }) =>
+                            floatValue === undefined || floatValue <= 100
+                          }
+                          required
+                          value={values.MaxBookingRate}
+                          onValueChange={({ floatValue }) =>
+                            setFieldValue("MaxBookingRate", floatValue ?? "")
+                          }
+                          onBlur={handleBlur}
+                        />
+                      </div>
+                    </>
                   )}
+                  <div className="mt-4 mb-0 form-group">
+                    <label htmlFor="bufferAfterMinutes" className="mb-1">
+                      Thời gian đệm sau lịch (phút)
+                    </label>
+                    <NumericFormat
+                      id="bufferAfterMinutes"
+                      name="bufferAfterMinutes"
+                      className="form-control !text-[14px] !rounded-[4px]"
+                      placeholder="Nhập số phút"
+                      inputMode="decimal"
+                      allowNegative={false}
+                      required
+                      value={values.bufferAfterMinutes}
+                      onValueChange={({ floatValue }) =>
+                        setFieldValue("bufferAfterMinutes", floatValue ?? "")
+                      }
+                      onBlur={handleBlur}
+                    />
+                  </div>
                 </Modal.Body>
                 <Modal.Footer>
                   <button

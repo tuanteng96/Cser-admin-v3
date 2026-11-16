@@ -1,4 +1,5 @@
 import moment from "moment";
+import { getCalendarBufferAfterMinutes } from "./getCalendarBufferAfterMinutes";
 import CalendarCrud from "../App/modules/Calendar/_redux/CalendarCrud";
 
 const normalizeRels = (rels) => {
@@ -149,7 +150,11 @@ const splitBookingByClients = (bookings = []) => {
   });
 };
 
-const bookingToIntervals = (bookings = [], source = "EXISTING") => {
+const bookingToIntervals = (
+  bookings = [],
+  source = "EXISTING",
+  bufferAfterMinutes = 0,
+) => {
   return bookings
     .map((booking) => {
       const client = booking?.InfoMore?.Clients?.[0];
@@ -162,7 +167,9 @@ const bookingToIntervals = (bookings = [], source = "EXISTING") => {
 
       const start = moment(booking.BookDate);
 
-      const end = start.clone().add(serviceMinutes, "minutes");
+      const end = start.clone()
+        .add(serviceMinutes, "minutes")
+        .add(bufferAfterMinutes, "minutes");
 
       const rels = normalizeRels(client?.RootIdS?.Rels);
 
@@ -215,6 +222,7 @@ const loadBookingResources = async ({
     holidaysOff,
     workSheetResponse,
     roomsResponse,
+    bufferAfterMinutes,
   ] = await Promise.all([
     CalendarCrud.getRoster({
       pi: 1,
@@ -264,6 +272,7 @@ const loadBookingResources = async ({
       Roles: "service",
     }),
     CalendarCrud.getConfigName("room"),
+    getCalendarBufferAfterMinutes(),
   ]);
 
   const rosters = rosterResponse?.items || [];
@@ -351,6 +360,7 @@ const loadBookingResources = async ({
   return {
     rosters,
     newBooks,
+    bufferAfterMinutes,
     RootsMinutes,
     usersOff,
     bedTypesStocks,
@@ -409,7 +419,7 @@ export async function getBookingAvailability({
       .add(1, "day")
       .format("YYYY-MM-DD"),
   });
-  const { RootsMinutes } = resources;
+  const { RootsMinutes, bufferAfterMinutes } = resources;
   const services = Services.map((service) => {
     const serviceID = getRootServiceID(service);
     const serviceName = service.label || service.Title || serviceID;
@@ -441,9 +451,15 @@ export async function getBookingAvailability({
   const requests = services.map((service) => {
     const from = cursor.clone();
     cursor.add(Number(service.ServiceMinutes), "minutes");
-    return { service, start: from, end: cursor.clone(), Customers };
+    return {
+      service, start: from,
+      end: cursor.clone().add(bufferAfterMinutes, "minutes"),
+      Customers,
+    };
   });
-  const end = requests.length ? cursor : start.clone().add(1, "millisecond");
+  const end = requests.length
+    ? requests[requests.length - 1].end
+    : start.clone().add(1, "millisecond");
   // Một lịch nhiều dịch vụ có thể kéo dài qua nhiều ngày/tháng.
   if (
     end.isAfter(
@@ -489,6 +505,7 @@ export async function getBookingAvailability({
     rosters,
     workSheets,
     rooms,
+    bufferAfterMinutes,
   });
 }
 
@@ -503,6 +520,7 @@ function summarizeBookingAvailability({
   rosters,
   workSheets,
   rooms,
+  bufferAfterMinutes,
 }) {
   const serviceUserIDs = new Set(workSheets.map((user) => String(user.UserID)));
   const attendance = workSheets.flatMap((user) => {
@@ -517,7 +535,9 @@ function summarizeBookingAvailability({
         ]
       : [];
   });
-  const intervals = bookingToIntervals(newBooks).filter(
+  const intervals = bookingToIntervals(
+    newBooks, "EXISTING", bufferAfterMinutes,
+  ).filter(
     (item) => item.start.isBefore(end) && start.isBefore(item.end),
   );
   const beds = (
