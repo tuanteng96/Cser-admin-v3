@@ -296,8 +296,8 @@ const loadBookingResources = async ({
     const bedTypesJSON =
       configs.data.find((item) => item.Name === "room_nang_Cao") || null;
 
-    const bedTypes = bedTypesJSON?.ValueText
-      ? JSON.parse(bedTypesJSON.ValueText)
+    const bedTypes = bedTypesJSON?.Value
+      ? JSON.parse(bedTypesJSON.Value)
       : null;
 
     bedTypesStocks = bedTypes?.Stocks || [];
