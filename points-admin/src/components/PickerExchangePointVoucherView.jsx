@@ -9,6 +9,11 @@ import AdminAPI from "../api/Admin.api";
 import AssetsHelpers from "../helpers/AssetsHelpers";
 import StringHelpers from "../helpers/StringHelpers";
 
+function serializeVoucherIds(value) {
+  if (Array.isArray(value)) return value.map((item) => item.ID).join(",");
+  return typeof value === "string" ? value : "";
+}
+
 function PickerExchangePointVoucherView({
   children,
   MemberID,
@@ -47,24 +52,30 @@ function PickerExchangePointVoucherView({
           ? {
               ...data.Data,
               ...(isStars && { Desc: `Đổi sao (${data.Point || 0})` }),
-              ForCates: data.Data.ForCates?.map((item) => item.ID).join(",") ?? "",
-              ForProds: data.Data.ForProds?.map((item) => item.ID).join(",") ?? "",
+              ForCates: serializeVoucherIds(data.Data.ForCates),
+              ForProds: serializeVoucherIds(data.Data.ForProds),
             }
           : null,
       };
-      const { data: result } = await AdminAPI.clientChangePointVoucher({ data: body });
-      if (isStars && !result?.mp) throw new Error("Không đổi được quà. Vui lòng thử lại.");
+      const { data: result } = await AdminAPI.clientChangePointVoucher({
+        data: body,
+      });
+      if (isStars && !result?.mp)
+        throw new Error("Không đổi được quà. Vui lòng thử lại.");
     },
     onSettled: (_, error) => {
       if (!isStars) {
-        if (!error) return queryClient.invalidateQueries({ queryKey: ["Points"] });
+        if (!error)
+          return queryClient.invalidateQueries({ queryKey: ["Points"] });
         return;
       }
 
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: ["StarBalance", MemberID] }),
         queryClient.invalidateQueries({ queryKey: ["Points"] }),
-        queryClient.invalidateQueries({ queryKey: ["PointsChange", MemberID, rewardType] }),
+        queryClient.invalidateQueries({
+          queryKey: ["PointsChange", MemberID, rewardType],
+        }),
       ]);
     },
   });
@@ -84,7 +95,10 @@ function PickerExchangePointVoucherView({
 
     if (isStars) {
       const confirmation = await Swal.fire({
-        customClass: { container: "!z-[125002]" },
+        customClass: {
+          container: "!z-[125002]",
+          confirmButton: "!bg-primary",
+        },
         heightAuto: false,
         title: "Xác nhận đổi sao?",
         text: `Đổi ${data.Title} với ${data.Point} sao?`,
@@ -100,7 +114,9 @@ function PickerExchangePointVoucherView({
             return true;
           } catch (error) {
             Swal.showValidationMessage(
-              error.name === "AxiosError" ? "Không đổi được quà. Vui lòng thử lại." : error.message,
+              error.name === "AxiosError"
+                ? "Không đổi được quà. Vui lòng thử lại."
+                : error.message,
             );
             return false;
           }
@@ -111,7 +127,11 @@ function PickerExchangePointVoucherView({
       try {
         await changeMutation.mutateAsync();
       } catch {
-        window.top?.toastr?.error("", "Đã có lỗi xảy ra, vui lòng thử lại sau!", { timeOut: 1000 });
+        window.top?.toastr?.error(
+          "",
+          "Đã có lỗi xảy ra, vui lòng thử lại sau!",
+          { timeOut: 1000 },
+        );
         return;
       }
     }
@@ -120,9 +140,23 @@ function PickerExchangePointVoucherView({
     onClose?.();
     window.top?.top?.UpdatePresents?.({ forceReload: true });
     if (window.top?.toastr) {
-      window.top.toastr.success("", "Đổi quà tặng thành công!", { timeOut: 1000 });
+      window.top.toastr.success("", "Đổi quà tặng thành công!", {
+        timeOut: 1000,
+      });
     } else if (isStars) {
-      void Swal.fire({ icon: "success", title: "Đổi quà tặng thành công!", confirmButtonText: "Đóng", heightAuto: false });
+      void Swal.fire({
+        customClass: {
+          popup: "!w-full !max-w-sm !rounded-xl !px-5 !py-6",
+          icon: "!my-0 !text-[11px]",
+          title: "!px-0 !pt-3 !text-balance !text-xl !font-semibold !leading-snug !text-gray-700",
+          actions: "!mt-5",
+          confirmButton: "!m-0 !min-h-[44px] !rounded-md !bg-primary !px-5",
+        },
+        icon: "success",
+        title: "Đổi quà tặng thành công!",
+        confirmButtonText: "Đóng",
+        heightAuto: false,
+      });
     }
   };
 
@@ -188,10 +222,16 @@ function PickerExchangePointVoucherView({
                         {data?.Title}
                       </div>
                       <div className="flex items-center gap-1 font-semibold text-danger">
-                        <span>{data?.Point}{!isStars && " điểm"}</span>
+                        <span>
+                          {data?.Point}
+                          {!isStars && " điểm"}
+                        </span>
                         {isStars && (
                           <>
-                            <StarIcon className="size-5 shrink-0 text-warning" aria-hidden="true" />
+                            <StarIcon
+                              className="size-5 shrink-0 text-warning"
+                              aria-hidden="true"
+                            />
                             <span className="sr-only">sao</span>
                           </>
                         )}
@@ -220,8 +260,11 @@ function PickerExchangePointVoucherView({
                   >
                     {changeMutation.isPending && "Đang thực hiện…"}
                     {!changeMutation.isPending && !disabled && "Đổi quà"}
-                    {!changeMutation.isPending && disabled &&
-                      (balanceAvailable ? `Không đủ ${unit}` : "Chưa có số sao khả dụng")}
+                    {!changeMutation.isPending &&
+                      disabled &&
+                      (balanceAvailable
+                        ? `Không đủ ${unit}`
+                        : "Chưa có số sao khả dụng")}
                   </button>
                 </div>
               </motion.div>

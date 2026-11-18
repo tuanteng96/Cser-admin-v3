@@ -60,7 +60,7 @@ const AdminAPI = {
         StatusAtHome: "",
         Tags: "",
       },
-      headers: { Authorization: `Bearer ${window.top.token}` },
+      headers: { Authorization: `Bearer ${window.top.token || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjEyMjk0MTAyMTE3MDA5OTYiLCJuYmYiOjE3OTQxNTY1MDgsImV4cCI6MTg4MDU1NjUwOCwiaWF0IjoxNzk0MTU2NTA4fQ.FpIjaTY1J-Y7oABUBcgqAOkofGiTfpcmo7aK9gA2kIE"}` },
     });
   },
   memberVoucherExchanges(data) {

@@ -7,7 +7,7 @@
     --ezs-datepicker-color: #7E8299;
     --ezs-datepicker-colors: #3F4254;
     --ezs-datepicker-shadow: 0px 0px 50px 0px rgb(82 63 105 / 15%);
-    --ezs-datepicker-border: #F4F4F4, --ezs-font: 'Be Vietnam Pro', 'sans-serif'
+    --ezs-datepicker-border: #F4F4F4;
 }
 
 html.dark {
@@ -111,7 +111,7 @@ html.dark {
 
 .react-datepicker {
     background: var(--ezs-datepicker-bg);
-    font-family: var(--ezs-font);
+    font-family: inherit;
     display: inline-block;
     position: relative;
     border-radius: 0.42rem;

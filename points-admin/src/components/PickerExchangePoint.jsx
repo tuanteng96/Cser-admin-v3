@@ -166,13 +166,13 @@ function PickerExchangePoint({ children, MemberID, Points }) {
     return (
       <div className="mt-1.5 text-[13px]">
         Đổi
-        <span className="px-1 font-bold font-lato text-success">{maximum}</span>
+        <span className="px-1 font-bold text-success">{maximum}</span>
         điểm tương đương
-        <span className="px-1 font-bold font-lato text-success">
+        <span className="px-1 font-bold text-success">
           {StringHelpers.formatVND(ratio * Value)}
         </span>
         vào ví điện tử. Còn lại
-        <span className="px-1 font-bold font-lato text-success">
+        <span className="px-1 font-bold text-success">
           {Points - maximum}
         </span>
         điểm
@@ -218,7 +218,7 @@ function PickerExchangePoint({ children, MemberID, Points }) {
                     <div className="mb-3.5 last:mb-0">
                       <div className="mb-px">
                         Số điểm (Còn
-                        <span className="px-1 font-bold font-lato text-success">
+                        <span className="px-1 font-bold text-success">
                           {Points}
                         </span>
                         điểm)

@@ -24,8 +24,7 @@ export default {
         }
       },
       fontFamily: {
-        'sans': ['Be Vietnam Pro', 'sans-serif'],
-        'lato': ['Lato','Be Vietnam Pro', 'sans-serif'],
+        'sans': ['Inter', 'system-ui', 'sans-serif'],
       },
       fontSize: {
         input: ['15px', '20px']
