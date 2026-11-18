@@ -45,6 +45,29 @@ const AdminAPI = {
       },
     });
   },
+  completedMemberServices({ MemberID, from, to, StockID }) {
+    return http.get(`/api/v3/MBookApp`, {
+      params: {
+        cmd: "getbooks",
+        memberid: MemberID,
+        from,
+        to,
+        stockid: StockID,
+        status: "THUC_HIEN_XONG",
+        UserServiceIDs: "",
+        StatusMember: "",
+        StatusBook: "",
+        StatusAtHome: "",
+        Tags: "",
+      },
+      headers: { Authorization: `Bearer ${window.top.token}` },
+    });
+  },
+  memberVoucherExchanges(data) {
+    return http.post(`/apia/khach-hang/ma-giam-gia`, JSON.stringify(data), {
+      headers: { Authorization: `Bearer ${window.top.token}` },
+    });
+  },
 };
 
 export default AdminAPI;

@@ -1,56 +1,61 @@
 import { XMarkIcon } from "@heroicons/react/24/outline";
+import StarIcon from "@heroicons/react/24/solid/StarIcon";
 import { AnimatePresence, motion } from "framer-motion";
-import React, { useEffect, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Controller, useForm } from "react-hook-form";
-import {
-  useMutation,
-  useInfiniteQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
-import { NumericFormat } from "react-number-format";
-import clsx from "clsx";
-import { AdminAPI, ConfigsAPI } from "../api";
-import { AssetsHelpers, StringHelpers } from "../helpers";
-import { PickerExchangePointVoucherView } from ".";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import AdminAPI from "../api/Admin.api";
+import AssetsHelpers from "../helpers/AssetsHelpers";
+import PickerExchangePointVoucherView from "./PickerExchangePointVoucherView";
 import InfiniteScroll from "react-infinite-scroll-component";
 
-function PickerExchangePointVoucher({ children, MemberID, Points }) {
-  const queryClient = useQueryClient();
+function PickerExchangePointVoucher({
+  children,
+  MemberID,
+  Points,
+  rewardType = "points",
+  refreshBalance,
+}) {
   const [visible, setVisible] = useState(false);
+  const scrollId = useId();
+  const titleId = useId();
+  const trigger = useRef(null);
+  const isStars = rewardType === "stars";
 
   const {
     data,
     fetchNextPage,
     hasNextPage,
     isLoading,
+    isError,
     refetch,
     isFetchingNextPage,
   } = useInfiniteQuery({
-    queryKey: ["PointsChange", MemberID],
-    queryFn: async ({ pageParam = 1 }) => {
-      let newQueryConfig = {
-        pi: pageParam,
-        ps: 20,
-      };
-      let { data } = await AdminAPI.clientPointsVoucher({
-        data: newQueryConfig,
+    queryKey: ["PointsChange", MemberID, rewardType],
+    initialPageParam: 1,
+    queryFn: async ({ pageParam }) => {
+      const { data } = await AdminAPI.clientPointsVoucher({
+        data: { pi: pageParam, ps: 20, Type: isStars ? "1" : "" },
       });
       return data;
     },
-    getNextPageParam: (lastPage, pages) =>
-      lastPage.pi === lastPage.pcount ? undefined : lastPage.pi + 1,
+    getNextPageParam: (lastPage, _, pageParam) => {
+      const totalPages = Number(lastPage.pcount ?? Math.ceil(lastPage.total / 20));
+      if (lastPage.items?.length && pageParam < totalPages) return pageParam + 1;
+    },
     enabled: visible,
   });
 
   const Lists = data?.pages?.flatMap((page) => page.items || []) || [];
 
-  let open = () => {
+  const open = (event) => {
+    trigger.current = event.currentTarget;
     setVisible(true);
   };
 
-  let close = () => {
+  const close = () => {
     setVisible(false);
+    trigger.current?.focus();
   };
 
   return (
@@ -69,24 +74,46 @@ function PickerExchangePointVoucher({ children, MemberID, Points }) {
                 onClick={close}
               ></motion.div>
               <motion.div
+                role="dialog"
+                aria-labelledby={titleId}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape" && !event.defaultPrevented) close();
+                }}
                 className="relative flex flex-col z-20 bg-gray-50 rounded-t-[var(--f7-sheet-border-radius)] h-[90%]"
                 initial={{ opacity: 0, translateY: "100%" }}
                 animate={{ opacity: 1, translateY: "0%" }}
                 exit={{ opacity: 0, translateY: "100%" }}
               >
-                <div className="relative px-4 py-5 text-xl font-semibold text-left">
-                  Đổi điểm tích luỹ
-                  <div
+                <div className="relative py-5 pl-4 pr-12 text-xl font-semibold text-left">
+                  <h2 id={titleId} className="flex flex-wrap items-center gap-x-1.5">
+                    <span>{isStars ? "Đổi sao tích luỹ" : "Đổi điểm tích luỹ"}</span>
+                    <span className="inline-flex items-center">
+                      <span>({Points == null
+                        ? "–"
+                        : Number(Points).toLocaleString("vi-VN", { maximumFractionDigits: 8 })}{!isStars && " điểm"}</span>
+                      {isStars && Points != null && (
+                        <>
+                          <StarIcon className="ml-0.5 size-5 shrink-0 text-warning" aria-hidden="true" />
+                          <span className="sr-only"> sao</span>
+                        </>
+                      )}
+                      <span>)</span>
+                    </span>
+                  </h2>
+                  <button
+                    type="button"
+                    aria-label="Đóng danh sách quà"
                     className="absolute top-0 right-0 flex items-center justify-center w-12 h-full"
                     onClick={close}
+                    autoFocus
                   >
-                    <XMarkIcon className="w-6" />
-                  </div>
+                    <XMarkIcon className="w-6" aria-hidden="true" />
+                  </button>
                 </div>
 
                 <div
-                  className="flex flex-col h-full overflow-auto"
-                  id="scrollableDiv2"
+                  className="flex flex-col h-full overflow-auto overscroll-contain"
+                  id={scrollId}
                 >
                   <InfiniteScroll
                     dataLength={Lists.length}
@@ -94,7 +121,7 @@ function PickerExchangePointVoucher({ children, MemberID, Points }) {
                     inverse={false} //
                     hasMore={Boolean(hasNextPage && Lists.length > 0)}
                     loader={isFetchingNextPage ? <h4>Loading...</h4> : null}
-                    scrollableTarget="scrollableDiv2"
+                    scrollableTarget={scrollId}
                   >
                     {isLoading && (
                       <div className="grid grid-cols-2 gap-4">
@@ -135,25 +162,31 @@ function PickerExchangePointVoucher({ children, MemberID, Points }) {
                           ))}
                       </div>
                     )}
+                    {isError && Lists.length === 0 && (
+                      <div className="px-4 py-8 text-center" role="status">
+                        <p>Không tải được danh sách quà.</p>
+                        <button type="button" className="min-h-12 px-4 underline" onClick={() => refetch()}>
+                          Thử lại
+                        </button>
+                      </div>
+                    )}
                     {!isLoading && (
                       <>
                         {Lists && Lists.length > 0 && (
                           <div className="grid grid-cols-2 gap-4 px-4 sm:grid-cols-3">
-                            {Lists.map((item, index) => (
+                            {Lists.map((item) => (
                               <PickerExchangePointVoucherView
-                                key={index}
+                                key={item.ID}
                                 MemberID={MemberID}
                                 data={item}
-                                disabled={item.Point > Points}
-                                onClose={() => {
-                                  close();
-                                }}
+                                disabled={Points == null || Number(item.Point) > Points}
+                                balanceAvailable={Points != null}
+                                rewardType={rewardType}
+                                refreshBalance={refreshBalance}
+                                onClose={close}
                               >
                                 {({ open }) => (
-                                  <div
-                                    className="overflow-hidden bg-white rounded-lg"
-                                    onClick={open}
-                                  >
+                                  <div className="relative overflow-hidden bg-white rounded-lg">
                                     <div>
                                       <div className="text-center pt-[10px] px-[10px]">
                                         <img
@@ -185,8 +218,14 @@ function PickerExchangePointVoucher({ children, MemberID, Points }) {
                                           {item.Title}
                                         </div>
 
-                                        <div className="font-semibold text-danger">
-                                          {item.Point} điểm
+                                        <div className="flex items-center gap-1 font-semibold text-danger">
+                                          <span>{item.Point}{!isStars && " điểm"}</span>
+                                          {isStars && (
+                                            <>
+                                              <StarIcon className="size-5 shrink-0 text-warning" aria-hidden="true" />
+                                              <span className="sr-only">sao</span>
+                                            </>
+                                          )}
                                         </div>
 
                                         <div className="mt-2 text-muted line-clamp-2">
@@ -194,9 +233,14 @@ function PickerExchangePointVoucher({ children, MemberID, Points }) {
                                         </div>
                                       </div>
 
-                                      <div className="text-center text-white rounded bg-primary mt-[10px] py-1.5 cursor-pointer">
+                                      <button
+                                        type="button"
+                                        aria-label={`Chi tiết ${item.Title}`}
+                                        onClick={open}
+                                        className="w-full text-center text-white rounded bg-primary mt-[10px] py-1.5 after:absolute after:inset-0 hover:brightness-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-700"
+                                      >
                                         Chi tiết
-                                      </div>
+                                      </button>
                                     </div>
                                   </div>
                                 )}
@@ -204,7 +248,7 @@ function PickerExchangePointVoucher({ children, MemberID, Points }) {
                             ))}
                           </div>
                         )}
-                        {(!Lists || Lists.length === 0) && (
+                        {!isError && Lists.length === 0 && (
                           <div className="flex flex-col items-center min-h-full pt-8">
                             <svg
                               xmlns="http://www.w3.org/2000/svg"

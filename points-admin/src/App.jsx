@@ -1,6 +1,8 @@
-import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import StarIcon from "@heroicons/react/24/solid/StarIcon";
 import { AdminAPI } from "./api";
+import { getStarBalance } from "./api/starBalance";
 import { ArrayHelpers, RolesHelpers } from "./helpers";
 import InfiniteScroll from "react-infinite-scroll-component";
 import moment from "moment";
@@ -13,9 +15,20 @@ import {
   PickerExchangePointVoucher,
 } from "./components";
 
+const starFormat = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 8 });
+
 function App() {
   const queryString = window.location.search;
   const urlParams = new URLSearchParams(queryString);
+  const memberId = urlParams.get("memberid");
+  const stockId = window.top?.Info?.CrStockID || 0;
+
+  const stars = useQuery({
+    queryKey: ["StarBalance", memberId, stockId],
+    queryFn: () => getStarBalance(memberId, stockId),
+    enabled: Boolean(memberId),
+  });
+  const starBalance = stars.isError ? undefined : stars.data;
 
   const [filters] = useState({
     StockID: "", // ID Stock
@@ -743,18 +756,8 @@ function App() {
           )}
         </InfiniteScroll>
       </div>
-      <div className="flex items-center justify-between p-5 text-base border-t">
-        <div>
-          Tổng
-          <span className="px-1.5 font-lato font-bold text-success">
-            {(Points?.data?.pages &&
-              Points?.data?.pages.length > 0 &&
-              Points?.data?.pages[0].TotalPoint) ||
-              0}
-          </span>
-          điểm
-        </div>
-        <div className="flex gap-2.5">
+      <div className="flex items-center justify-end p-5 text-base border-t">
+        <div className="flex flex-wrap justify-end gap-2.5">
           {adminTools_byStock?.hasRight && (
             <PickerAddPoint MemberID={urlParams.get("memberid")}>
               {({ open }) => (
@@ -807,7 +810,45 @@ function App() {
                 type="button"
                 className="h-12 px-5 text-white rounded bg-success"
               >
-                Đổi điểm
+                Đổi điểm (
+                {(Points?.data?.pages &&
+                  Points?.data?.pages.length > 0 &&
+                  Points?.data?.pages[0].TotalPoint) ||
+                  0}
+                )
+              </button>
+            )}
+          </PickerExchangePointVoucher>
+          <PickerExchangePointVoucher
+            MemberID={memberId}
+            Points={starBalance}
+            rewardType="stars"
+            refreshBalance={async () => {
+              const { data } = await stars.refetch({ throwOnError: true });
+              return data;
+            }}
+          >
+            {({ open }) => (
+              <button
+                onClick={(event) => {
+                  open(event);
+                  if (stars.isError) void stars.refetch();
+                }}
+                type="button"
+                disabled={!memberId}
+                className="inline-flex min-h-12 items-center gap-1 px-5 text-white rounded bg-success hover:brightness-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-700 disabled:opacity-50"
+                aria-live="polite"
+              >
+                <span>Đổi sao</span>
+                <span className="inline-flex items-center">
+                  <span>({starBalance == null
+                    ? (stars.isFetching ? "…" : "–")
+                    : starFormat.format(starBalance)}</span>
+                  {starBalance != null && (
+                    <StarIcon className="ml-0.5 size-5 shrink-0 text-warning" aria-hidden="true" />
+                  )}
+                  <span>)</span>
+                </span>
               </button>
             )}
           </PickerExchangePointVoucher>
