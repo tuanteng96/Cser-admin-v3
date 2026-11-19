@@ -111,7 +111,10 @@ const enrichClient = (client, rootsMinutes = []) => {
           ServiceMinutes:
             Number(root?.ServiceMinutes) ||
             Number(rootIdS.ServiceMinutes) ||
-            30,
+            Number(
+              window?.top?.GlobalConfig?.Admin?.calendar_RootMinutes_default,
+            ) ||
+            60,
         }
       : null,
   };
@@ -223,7 +226,8 @@ const bookingToIntervals = (
 
       const start = moment(booking.BookDate);
 
-      const end = start.clone()
+      const end = start
+        .clone()
         .add(serviceMinutes, "minutes")
         .add(bufferAfterMinutes, "minutes");
 
@@ -400,11 +404,15 @@ const validateResources = ({
   const currentBookings = splitBookingByClients([currentBooking]);
 
   const existingIntervals = bookingToIntervals(
-    existingBookings, "EXISTING", bufferAfterMinutes,
+    existingBookings,
+    "EXISTING",
+    bufferAfterMinutes,
   );
 
   const currentIntervals = bookingToIntervals(
-    currentBookings, "CURRENT", bufferAfterMinutes,
+    currentBookings,
+    "CURRENT",
+    bufferAfterMinutes,
   );
 
   const stockBedTypes = stock?.BedTypes || [];
@@ -1071,7 +1079,9 @@ export async function loadBookingStaffResources(Booking) {
     moment(BookDate),
     ...targets.map((target) => target.end),
   ]);
-  const From = moment(BookDate).subtract(1, "day").format("YYYY-MM-DD");
+  const From = moment(BookDate)
+    .subtract(1, "day")
+    .format("YYYY-MM-DD");
   const To = end.format("YYYY-MM-DD");
   const months = [];
   for (
@@ -1213,7 +1223,7 @@ export async function loadBookingStaffResources(Booking) {
   }
 
   newBooks = enrichExistingBookings(newBooks, RootsMinutes);
-
+  
   newBooks = splitBookingByClients(newBooks);
 
   const currentBooking = normalizeCurrentBooking(
@@ -1246,7 +1256,9 @@ export function getBookingStaffAvailability(Booking, resources) {
       resources.bufferAfterMinutes,
     ),
     existingIntervals: bookingToIntervals(
-      resources.newBooks, "EXISTING", resources.bufferAfterMinutes,
+      resources.newBooks,
+      "EXISTING",
+      resources.bufferAfterMinutes,
     ),
   });
 }
@@ -1326,8 +1338,13 @@ export async function validateBooking(params) {
     }
 
     const resources = await loadBookingStaffResources(Booking);
+    
     const {
-      rosters, bedTypesStocks, newBooks, currentBooking, bufferAfterMinutes,
+      rosters,
+      bedTypesStocks,
+      newBooks,
+      currentBooking,
+      bufferAfterMinutes,
     } = resources;
     const staffAvailability = getBookingStaffAvailability(Booking, resources);
 

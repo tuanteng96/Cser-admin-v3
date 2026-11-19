@@ -448,6 +448,8 @@ function CalendarPage(props) {
       const { data } = await CalendarCrud.getStaffs({
         StockID: AuthCrStockID,
         All: true,
+        byStockID:
+          window?.top?.GlobalConfig?.Admin?.calendar_staff_filter_bystock || "",
       });
 
       const newData =
@@ -2537,6 +2539,19 @@ function CalendarPage(props) {
       }
 
       let StaffsAdd = [];
+      const allUsers =
+        window?.top?.Info?.AllGroups?.flatMap((group) =>
+          Array.isArray(group.Users) ? group.Users : [],
+        ) || [];
+      const getUserServices = (ids) => {
+        if (!ids) return [];
+        const userIDs = new Set(
+          String(ids)
+            .split(",")
+            .map(Number),
+        );
+        return allUsers.filter((user) => userIDs.delete(user.ID));
+      };
 
       let dataBooks =
         data.books && Array.isArray(data.books)
@@ -2544,27 +2559,11 @@ function CalendarPage(props) {
               .map((item) => {
                 let newItem = { ...item };
 
-                newItem.UserServices = [];
+                newItem.UserServices = getUserServices(item.UserServiceIDs);
                 if (
                   window?.top?.Info?.AllGroups &&
                   window?.top?.Info?.AllGroups.length > 0
                 ) {
-                  if (item.UserServiceIDs) {
-                    let UserServiceIDsSplit = item.UserServiceIDs.split(
-                      ",",
-                    ).map((x) => Number(x));
-
-                    newItem.UserServices = window?.top?.Info?.AllGroups.flatMap(
-                      (g) => (Array.isArray(g.Users) ? g.Users : []),
-                    ) // gom tất cả user
-                      .filter((u) => UserServiceIDsSplit.includes(u.ID)) // lọc user có trong UserService
-                      .reduce((acc, user) => {
-                        // loại trừ trùng ID
-                        if (!acc.some((u) => u.ID === user.ID)) acc.push(user);
-                        return acc;
-                      }, []);
-                  }
-
                   if (newItem.UserID) {
                     newItem.UserName = window?.top?.Info?.AllGroups.flatMap(
                       (g) => (Array.isArray(g.Users) ? g.Users : []),
@@ -2641,22 +2640,30 @@ function CalendarPage(props) {
       let dataBooksAuto =
         data.osList && Array.isArray(data.osList)
           ? data.osList.map((item) => {
-              if (item.staffs && item.staffs.length > 0) {
-                for (let u of item.staffs) {
-                  let index = Staffs?.data?.findIndex((x) => x.id === u.ID);
-                  if (index === -1) {
-                    StaffsAdd.push({
-                      ...u,
-                      id: u.ID,
-                      title: u.FullName,
-                      order: 99999,
-                      isPush: true,
-                    });
-                  }
+              const matchedUsers = getUserServices(item.UserServiceIDs);
+              const userServices = matchedUsers.length
+                ? matchedUsers
+                : Array.isArray(item.staffs)
+                ? item.staffs
+                : [];
+
+              for (const user of userServices) {
+                if (
+                  Staffs?.data?.findIndex((staff) => staff.id === user.ID) ===
+                  -1
+                ) {
+                  StaffsAdd.push({
+                    ...user,
+                    id: user.ID,
+                    title: user.FullName,
+                    order: 99999,
+                    isPush: true,
+                  });
                 }
               }
               return {
                 ...item,
+                UserServices: userServices,
                 AtHome: false,
                 Member: item.member,
                 MemberCurrent: {
@@ -2676,10 +2683,8 @@ function CalendarPage(props) {
                 resourceIds:
                   topCalendar?.type?.value === "resourceTimelineDay"
                     ? [item?.os?.RoomID || 0]
-                    : item.staffs &&
-                      Array.isArray(item.staffs) &&
-                      item.staffs.length > 0
-                    ? item.staffs.map((staf) => staf.ID)
+                    : userServices.length > 0
+                    ? userServices.map((user) => user.ID)
                     : [0],
               };
             })
@@ -3685,6 +3690,16 @@ function CalendarPage(props) {
                   const { extendedProps } = event._def;
                   let italicEl = document.createElement("div");
                   italicEl.classList.add("fc-content");
+                  const staffNames =
+                    window?.top?.GlobalConfig?.Admin?.calendar_book_show_staff &&
+                    Array.isArray(extendedProps?.UserServices)
+                      ? extendedProps.UserServices.map((user) => user?.FullName)
+                          .filter(Boolean)
+                          .join(", ")
+                      : "";
+                  const staffLine = staffNames
+                    ? '<div class="line-clamp-2 whitespace-normal break-words" data-calendar-book-staff></div>'
+                    : "";
 
                   let AmountPeople = 1;
                   let newDesc = "";
@@ -3766,6 +3781,7 @@ function CalendarPage(props) {
                           : ""
                       }</span>
                     </div>
+                    ${staffLine}
                     ${
                       GlobalConfig?.Admin?.PosCalendarSlotHeight
                         ? `<div class="line-clamp-2 mt-1.5"><i class="fas fa-comment-alt-edit text-white text-[14px] mr-[4px]"></i>${newDesc}</div>`
@@ -3795,6 +3811,7 @@ function CalendarPage(props) {
                         !extendedProps?.isBook) &&
                         "d-none"}">- ${extendedProps?.BookCount?.Done ||
                         0}/${extendedProps?.BookCount?.Total || 0}</span></div>
+                        ${staffLine}
                         ${
                           GlobalConfig?.Admin?.PosCalendarSlotHeight
                             ? `<div class="line-clamp-2 mt-1.5"><i class="fas fa-comment-alt-edit text-white text-[14px] mr-[4px]"></i>${newDesc}</div>`
@@ -3806,6 +3823,12 @@ function CalendarPage(props) {
                     italicEl.innerHTML = `<div class="fc-title">
                     Không có lịch
                   </div>`;
+                  }
+                  if (staffNames) {
+                    const staffElement = italicEl.querySelector("[data-calendar-book-staff]");
+                    if (staffElement) {
+                      staffElement.textContent = `(NV) ${staffNames}`;
+                    }
                   }
                   let arrayOfDomNodes = [italicEl];
                   return {

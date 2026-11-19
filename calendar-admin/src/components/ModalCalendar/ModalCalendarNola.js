@@ -620,7 +620,7 @@ function ModalCalendarNola({
               ? getMemberResourceErrors(values.MultipleMembers, Boolean(window?.top?.GlobalConfig?.Admin?.isRooms))
               : {};
             const hasResourceErrors = Object.keys(resourceErrors).length > 0;
-
+            
             return (
               <Form
                 className="h-100 d-flex flex-column position-relative"

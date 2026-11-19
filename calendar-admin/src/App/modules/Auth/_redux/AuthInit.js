@@ -32,12 +32,12 @@ function AuthInit({ isConfig, children }) {
               StockID: 12746,
               Users: [
                 {
-                  ID: 11407,
-                  FullName: "Lo Ngọc Hà",
+                  ID: 1,
+                  FullName: "Admin",
                 },
                 {
-                  ID: 11406,
-                  FullName: "Nguyễn Thị Phượng",
+                  ID: 11652,
+                  FullName: "Hà Minh Ánh",
                 },
               ],
             },
@@ -62,7 +62,7 @@ function AuthInit({ isConfig, children }) {
               ParentID: 0,
             },
             {
-              ID: 11342,
+              ID: 12746,
               Title: "Cser Hà Nội",
               KeySEO:
                 "{T2;08:00;02:00;30}{T3;08:00;02:00;30}{T4;08:00;02:00;30}{T5;08:00;02:00;30}{T6;08:00;02:00;30}{T7;08:00;02:00;30}{CN;08:00;02:00;30}",
@@ -86,7 +86,7 @@ function AuthInit({ isConfig, children }) {
           ],
           StockRights: [
             {
-              ID: 11342,
+              ID: 12746,
               Title: "Cser Hà Nội",
             },
             {
@@ -106,14 +106,14 @@ function AuthInit({ isConfig, children }) {
               Title: "Cơ sở B",
             },
           ],
-          CrStockID: 11342, //8975
+          CrStockID: 12746, //8975
           rightsSum: {
             pos: {
               hasRight: true,
               stocks: [
                 [
                   {
-                    ID: 11342,
+                    ID: 12746,
                     Title: "Cser Hà Nội",
                     KeySEO: "[18:20;20:20]{T6;10:20;18:30}{CN;10:20;18:30}",
                     ParentID: 778,
@@ -132,7 +132,7 @@ function AuthInit({ isConfig, children }) {
               hasRight: true,
               stocks: [
                 {
-                  ID: 11342,
+                  ID: 12746,
                   Title: "Cser Hà Nội",
                   KeySEO: "[18:20;20:20]{T6;10:20;18:30}{CN;10:20;18:30}",
                   ParentID: 778,
@@ -150,7 +150,7 @@ function AuthInit({ isConfig, children }) {
               hasRight: true,
               stocks: [
                 {
-                  ID: 11342,
+                  ID: 12746,
                   Title: "Cser Hà Nội",
                   KeySEO: "[18:20;20:20]{T6;10:20;18:30}{CN;10:20;18:30}",
                   ParentID: 778,
@@ -166,7 +166,7 @@ function AuthInit({ isConfig, children }) {
             },
           },
           token:
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxMDgwOCIsIlRva2VuSWQiOiIxMTI2MjAzMzYwNTAwMjQxIiwibmJmIjoxNzkxMDQ1NzEyLCJleHAiOjE4Nzc0NDU3MTIsImlhdCI6MTc5MTA0NTcxMn0.6QW7AYyxLhRHhmFc8oyqixsEIxUhJn8ECUG5kOQwuaM",
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjEyMjk0MTAyMTE3MDA5OTYiLCJuYmYiOjE3OTQxNTY1MDgsImV4cCI6MTg4MDU1NjUwOCwiaWF0IjoxNzk0MTU2NTA4fQ.FpIjaTY1J-Y7oABUBcgqAOkofGiTfpcmo7aK9gA2kIE",
           rightTree: {
             groups: [
               {
@@ -186,7 +186,7 @@ function AuthInit({ isConfig, children }) {
                         text: "Công cụ hệ thống - Điểm",
                         stocksList: [
                           {
-                            ID: 11342,
+                            ID: 12746,
                             Title: "Cser Beauty Hà Nội",
                           },
                         ],
@@ -249,8 +249,10 @@ function AuthInit({ isConfig, children }) {
             SL_khach: true,
           },
           Admin: {
+            calendar_book_show_staff: true,
+            calendar_staff_filter_bystock: "",
             isCalendarKaraoke: false,
-            Nola_chinhsachluongchitiet: true,
+            Nola_chinhsachluongchitiet: false,
             isMultipleMembersBook: true,
             showEndBookCalendar: true,
             BookAddMore: true,
@@ -267,7 +269,7 @@ function AuthInit({ isConfig, children }) {
             kpiCancelFinish: "Khách không đến",
             kpiSuccess: "Đặt lịch thành công",
             isRooms: true,
-            isRooms_nang_cao: false,
+            isRooms_nang_cao: true,
             isAdminBooks: false,
             SettingBookOnline: true,
             SettingBookOnlineMinutes: 0,

@@ -81,7 +81,10 @@ const enrichClient = (client, rootsMinutes = []) => {
           ServiceMinutes:
             Number(root?.ServiceMinutes) ||
             Number(rootIdS.ServiceMinutes) ||
-            30,
+            Number(
+              window?.top?.GlobalConfig?.Admin?.calendar_RootMinutes_default,
+            ) ||
+            60,
         }
       : null,
   };
@@ -167,7 +170,8 @@ const bookingToIntervals = (
 
       const start = moment(booking.BookDate);
 
-      const end = start.clone()
+      const end = start
+        .clone()
         .add(serviceMinutes, "minutes")
         .add(bufferAfterMinutes, "minutes");
 
@@ -282,13 +286,20 @@ const loadBookingResources = async ({
   const osList = bookingResponse?.osList || [];
 
   const usersOff = holidaysOff?.list || [];
-  const roomConfig = roomsResponse?.data?.find((item) => item.Name === "room") ||
+  const roomConfig =
+    roomsResponse?.data?.find((item) => item.Name === "room") ||
     roomsResponse?.data?.[0];
   const roomStocks = roomConfig?.Value ? JSON.parse(roomConfig.Value) : [];
-  const rooms = (roomStocks.find((stock) => Number(stock.StockID) === Number(StockID))
-    ?.ListRooms || []).flatMap((group) => (group.Children || []).map((room) => ({
-      ID: room.ID, value: room.ID, label: room.label,
-    })));
+  const rooms = (
+    roomStocks.find((stock) => Number(stock.StockID) === Number(StockID))
+      ?.ListRooms || []
+  ).flatMap((group) =>
+    (group.Children || []).map((room) => ({
+      ID: room.ID,
+      value: room.ID,
+      label: room.label,
+    })),
+  );
 
   let bedTypesStocks = [];
 
@@ -452,7 +463,8 @@ export async function getBookingAvailability({
     const from = cursor.clone();
     cursor.add(Number(service.ServiceMinutes), "minutes");
     return {
-      service, start: from,
+      service,
+      start: from,
       end: cursor.clone().add(bufferAfterMinutes, "minutes"),
       Customers,
     };
@@ -536,10 +548,10 @@ function summarizeBookingAvailability({
       : [];
   });
   const intervals = bookingToIntervals(
-    newBooks, "EXISTING", bufferAfterMinutes,
-  ).filter(
-    (item) => item.start.isBefore(end) && start.isBefore(item.end),
-  );
+    newBooks,
+    "EXISTING",
+    bufferAfterMinutes,
+  ).filter((item) => item.start.isBefore(end) && start.isBefore(item.end));
   const beds = (
     bedTypesStocks.find((item) => Number(item.StockID) === Number(StockID))
       ?.BedTypes || []
@@ -595,8 +607,11 @@ function summarizeBookingAvailability({
     };
     const checkedInUserIDs = new Set(
       attendance
-        .filter((item) => time.isSameOrAfter(item.start) &&
-          (!item.end || time.isBefore(item.end)))
+        .filter(
+          (item) =>
+            time.isSameOrAfter(item.start) &&
+            (!item.end || time.isBefore(item.end)),
+        )
         .map((item) => item.ID),
     );
     const checkedIn = [...online].filter((id) => checkedInUserIDs.has(id));
@@ -627,7 +642,9 @@ function summarizeBookingAvailability({
     ...intervals.flatMap((item) => [item.start.valueOf(), item.end.valueOf()]),
     ...shifts.flatMap((item) => [item.start.valueOf(), item.end.valueOf()]),
     ...attendance.flatMap((item) =>
-      item.end ? [item.start.valueOf(), item.end.valueOf()] : [item.start.valueOf()],
+      item.end
+        ? [item.start.valueOf(), item.end.valueOf()]
+        : [item.start.valueOf()],
     ),
     ...usersOff.flatMap((off) => [
       moment(off.From).valueOf(),
@@ -681,19 +698,40 @@ function summarizeBookingAvailability({
             ).length,
         ),
       );
-      const freeRooms = [...new Map(rooms
-        .filter((room) => room.value != null && roomMatchesBedType(getRoomLabel(room), bed.Title))
-        .map((room) => [String(room.value), room])).values()]
-        .filter((room) => !intervals.some((item) => {
-          if (!item.start.isBefore(request.end) || !request.start.isBefore(item.end)) return false;
-          const roomID = item.client.Room?.value ?? item.client.Room?.ID ?? item.client.Room?.id;
-          return roomID != null ? String(roomID) === String(room.value) :
-            item.Room === room.label;
-        }));
-      const capacity = Math.max(Math.min(
-        bed.Qty - occupiedRooms.size - anonymousPeak,
-        freeRooms.length - anonymousPeak,
-      ), 0);
+      const freeRooms = [
+        ...new Map(
+          rooms
+            .filter(
+              (room) =>
+                room.value != null &&
+                roomMatchesBedType(getRoomLabel(room), bed.Title),
+            )
+            .map((room) => [String(room.value), room]),
+        ).values(),
+      ].filter(
+        (room) =>
+          !intervals.some((item) => {
+            if (
+              !item.start.isBefore(request.end) ||
+              !request.start.isBefore(item.end)
+            )
+              return false;
+            const roomID =
+              item.client.Room?.value ??
+              item.client.Room?.ID ??
+              item.client.Room?.id;
+            return roomID != null
+              ? String(roomID) === String(room.value)
+              : item.Room === room.label;
+          }),
+      );
+      const capacity = Math.max(
+        Math.min(
+          bed.Qty - occupiedRooms.size - anonymousPeak,
+          freeRooms.length - anonymousPeak,
+        ),
+        0,
+      );
       const Qty = Math.min(remaining, capacity);
       BedAvailability.push({ Title: bed.Title, Available: capacity });
       if (Qty > 0) BedAllocations.push({ Title: bed.Title, Qty });
