@@ -23,6 +23,7 @@ import Swal from "sweetalert2";
 import Select from "react-select";
 
 import moment from "moment";
+import { getCalendarRootMinutes } from "../../../helpers/getCalendarRootMinutes";
 import "moment/locale/vi";
 import ModalRoom from "../../../components/ModalRoom/ModalRoom";
 import clsx from "clsx";
@@ -1769,7 +1770,7 @@ function CalendarMassagePage(props) {
                   ...item,
                   start: item.BookDate,
                   end: moment(item.BookDate)
-                    .add(item.RootMinutes ?? 90, "minutes")
+                    .add(getCalendarRootMinutes(item.RootMinutes), "minutes")
                     .toDate(),
                   title: item.RootTitles,
                   className: `fc-event-solid-${getStatusClss(
@@ -1814,7 +1815,7 @@ function CalendarMassagePage(props) {
               },
               start: item.os.BookDate,
               end: moment(item.os.BookDate)
-                .add(item.os.RootMinutes ?? 90, "minutes")
+                .add(getCalendarRootMinutes(item.os.RootMinutes), "minutes")
                 .toDate(),
               BookDate: item.os.BookDate,
               title: item.os.Title,

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { useQuery } from "react-query";
 import moment from "moment";
+import { getCalendarRootMinutes } from "../../../../helpers/getCalendarRootMinutes";
 import CalendarCrud from "../_redux/CalendarCrud";
 import clsx from "clsx";
 import {
@@ -182,7 +183,7 @@ function MassageResourceCurrentDay({ setInitialValue, onOpenModal }) {
                   ...item,
                   start: item.BookDate,
                   end: moment(item.BookDate)
-                    .add(item.RootMinutes || 90, "minutes")
+                    .add(getCalendarRootMinutes(item.RootMinutes), "minutes")
                     .toDate(),
                   title: item.RootTitles,
                   className: `fc-event-solid-${getStatusClss(
@@ -228,7 +229,7 @@ function MassageResourceCurrentDay({ setInitialValue, onOpenModal }) {
                 },
                 start: item.os.BookDate,
                 end: moment(item.os.BookDate)
-                  .add(item.os.RootMinutes || 90, "minutes")
+                  .add(getCalendarRootMinutes(item.os.RootMinutes), "minutes")
                   .toDate(),
                 BookDate: item.os.BookDate,
                 title: item.os.Title,

@@ -5,6 +5,7 @@ import { useQuery } from "react-query";
 import CalendarCrud from "../_redux/CalendarCrud";
 
 import moment from "moment";
+import { getCalendarRootMinutes } from "../../../../helpers/getCalendarRootMinutes";
 import { Form, Formik } from "formik";
 import clsx from "clsx";
 import {
@@ -227,7 +228,7 @@ const PickerCalendarRooms = forwardRef(
                     ...item,
                     start: item.BookDate,
                     end: moment(item.BookDate)
-                      .add(item.RootMinutes || 90, "minutes")
+                      .add(getCalendarRootMinutes(item.RootMinutes), "minutes")
                       .toDate(),
                     title: item.RootTitles,
                     className: `fc-event-solid-${getStatusClss(
@@ -273,7 +274,7 @@ const PickerCalendarRooms = forwardRef(
                   },
                   start: item.os.BookDate,
                   end: moment(item.os.BookDate)
-                    .add(item.os.RootMinutes || 90, "minutes")
+                    .add(getCalendarRootMinutes(item.os.RootMinutes), "minutes")
                     .toDate(),
                   BookDate: item.os.BookDate,
                   title: item.os.Title,

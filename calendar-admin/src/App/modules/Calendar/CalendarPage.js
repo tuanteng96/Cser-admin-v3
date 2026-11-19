@@ -29,6 +29,7 @@ import Swal from "sweetalert2";
 import Select from "react-select";
 
 import moment from "moment";
+import { getCalendarRootMinutes } from "../../../helpers/getCalendarRootMinutes";
 import "moment/locale/vi";
 import ModalRoom from "../../../components/ModalRoom/ModalRoom";
 import clsx from "clsx";
@@ -318,7 +319,10 @@ function CalendarPage(props) {
   useEffect(() => {
     calendarRef.current?.getApi()?.updateSize();
     try {
-      localStorage.setItem("calendarSidebarCollapsed", String(isSidebarCollapsed));
+      localStorage.setItem(
+        "calendarSidebarCollapsed",
+        String(isSidebarCollapsed),
+      );
     } catch {
       // Keep the toggle usable when browser storage is unavailable.
     }
@@ -1467,7 +1471,7 @@ function CalendarPage(props) {
                 ...newItem,
                 start: newItem.BookDate,
                 end: moment(newItem.BookDate)
-                  .add(newItem.RootMinutes ?? 60, "minutes")
+                  .add(getCalendarRootMinutes(newItem.RootMinutes), "minutes")
                   .add(bufferAfterMinutes, "minutes")
                   .toDate(),
                 title: rootTitles,
@@ -1917,7 +1921,10 @@ function CalendarPage(props) {
                         Status: newItem.Status,
                         start: newItem.BookDate,
                         end: moment(newItem.BookDate)
-                          .add(newItem.RootMinutes ?? 60, "minutes")
+                          .add(
+                            getCalendarRootMinutes(newItem.RootMinutes),
+                            "minutes",
+                          )
                           .add(bufferAfterMinutes, "minutes")
                           .toDate(),
                         title:
@@ -2278,7 +2285,10 @@ function CalendarPage(props) {
                         Status: newItem.Status,
                         start: newItem.BookDate,
                         end: moment(newItem.BookDate)
-                          .add(newItem.RootMinutes ?? 60, "minutes")
+                          .add(
+                            getCalendarRootMinutes(newItem.RootMinutes),
+                            "minutes",
+                          )
                           .add(bufferAfterMinutes, "minutes")
                           .toDate(),
                         title:
@@ -2594,7 +2604,7 @@ function CalendarPage(props) {
                   ...item,
                   start: item.BookDate,
                   end: moment(item.BookDate)
-                    .add(item.RootMinutes ?? 60, "minutes")
+                    .add(getCalendarRootMinutes(item.RootMinutes), "minutes")
                     .add(bufferAfterMinutes, "minutes")
                     .toDate(),
                   title: item.RootTitles,
@@ -2655,7 +2665,7 @@ function CalendarPage(props) {
                 },
                 start: item.os.BookDate,
                 end: moment(item.os.BookDate)
-                  .add(item.os.RootMinutes ?? 60, "minutes")
+                  .add(getCalendarRootMinutes(item.os.RootMinutes), "minutes")
                   .toDate(),
                 BookDate: item.os.BookDate,
                 title: item.os.Title,
@@ -2754,7 +2764,10 @@ function CalendarPage(props) {
 
   return (
     <div
-      className={clsx("ezs-calendar", isSidebarCollapsed && "sidebar-collapsed")}
+      className={clsx(
+        "ezs-calendar",
+        isSidebarCollapsed && "sidebar-collapsed",
+      )}
       style={{
         "--fc-timegrid-slot-height":
           GlobalConfig?.Admin?.PosCalendarSlotHeight || "40px",

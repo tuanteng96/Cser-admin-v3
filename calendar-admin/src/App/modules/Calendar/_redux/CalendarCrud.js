@@ -70,9 +70,9 @@ const getStaffsFull = ({ StockID, key = "", All }) => {
   );
 };
 
-const getRootServices = ({ MemberID, StockID, Key }) => {
+const getRootServices = ({ MemberID, StockID, Key, Pi = 1 }) => {
   return axiosClient.get(
-    `${GET_ROOT_SERVICES_URL}?cmd=getroot&memberid=${MemberID}&ps=15&pi=1&key=${Key}&stockid=${StockID}${
+    `${GET_ROOT_SERVICES_URL}?cmd=getroot&memberid=${MemberID}&ps=15&pi=${Pi}&key=${encodeURIComponent(Key ?? "")}&stockid=${StockID}${
       window?.top?.GlobalConfig?.Admin?.dat_lich_hien_dv_an
         ? "&isrootpublic=-1"
         : ""

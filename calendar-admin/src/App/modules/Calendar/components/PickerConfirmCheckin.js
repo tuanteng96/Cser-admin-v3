@@ -8,6 +8,7 @@ import ArrayHelpers from "../../../../helpers/ArrayHelpers";
 import { NumericFormat } from "react-number-format";
 import Select from "react-select";
 import moment from "moment";
+import { getCalendarRootMinutes } from "../../../../helpers/getCalendarRootMinutes";
 import { toast } from "react-toastify";
 import { isEqual, omit } from "lodash";
 
@@ -638,7 +639,7 @@ const PickerConfirmCheckin = forwardRef(
                             Status: newItem.Status,
                             start: newItem.BookDate,
                             end: moment(newItem.BookDate)
-                              .add(newItem.RootMinutes ?? 60, "minutes")
+                              .add(getCalendarRootMinutes(newItem.RootMinutes), "minutes")
                               .add(bufferAfterMinutes, "minutes")
                               .toDate(),
                             title:
@@ -1080,7 +1081,7 @@ const PickerConfirmCheckin = forwardRef(
                             Status: newItem.Status,
                             start: newItem.BookDate,
                             end: moment(newItem.BookDate)
-                              .add(newItem.RootMinutes ?? 60, "minutes")
+                              .add(getCalendarRootMinutes(newItem.RootMinutes), "minutes")
                               .add(bufferAfterMinutes, "minutes")
                               .toDate(),
                             title:

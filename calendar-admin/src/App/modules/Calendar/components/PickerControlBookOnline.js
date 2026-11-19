@@ -11,6 +11,7 @@ import CalendarCrud from "../_redux/CalendarCrud";
 import interactionPlugin from "@fullcalendar/interaction";
 
 import moment from "moment";
+import { getCalendarRootMinutes } from "../../../../helpers/getCalendarRootMinutes";
 import vi from "date-fns/locale/vi";
 
 const getStatusClass = (Status, item) => {
@@ -290,7 +291,7 @@ function PickerSettingBookOnline({ children, TimeOpen, TimeClose }) {
                 ...book,
                 start: moment(book.BookDate, "YYYY-MM-DD HH:mm").toDate(),
                 end: moment(book.BookDate, "YYYY-MM-DD HH:mm")
-                  .add(book.RootMinutes || 60, "minutes")
+                  .add(getCalendarRootMinutes(book.RootMinutes), "minutes")
                   .toDate(),
                 title: book.RootTitles,
                 className: `fc-event-solid-${getStatusClass(
@@ -323,7 +324,7 @@ function PickerSettingBookOnline({ children, TimeOpen, TimeClose }) {
                 ...book,
                 start: moment(book.BookDate, "YYYY-MM-DD HH:mm").toDate(),
                 end: moment(book.BookDate, "YYYY-MM-DD HH:mm")
-                  .add(book.RootMinutes || 60, "minutes")
+                  .add(getCalendarRootMinutes(book.RootMinutes), "minutes")
                   .toDate(),
                 title: book.RootTitles,
                 className: `fc-event-solid-${getStatusClass(
@@ -353,7 +354,7 @@ function PickerSettingBookOnline({ children, TimeOpen, TimeClose }) {
               ...book,
               start: moment(book.BookDate, "YYYY-MM-DD HH:mm").toDate(),
               end: moment(book.BookDate, "YYYY-MM-DD HH:mm")
-                .add(book.RootMinutes || 60, "minutes")
+                .add(getCalendarRootMinutes(book.RootMinutes), "minutes")
                 .toDate(),
               title: book.RootTitles,
               className: `fc-event-solid-${getStatusClass(book.Status, book)}`,
