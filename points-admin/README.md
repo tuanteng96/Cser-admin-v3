@@ -2,15 +2,14 @@
 
 ## Local development
 
-From `points-admin`, select Node.js 24 with nvm and start Vite:
+From `points-admin`, install dependencies and start Vite:
 
 ```sh
-nvm use
 pnpm install
 pnpm dev
 ```
 
-Run `nvm install` from this directory if Node.js 24 is missing. If Vite reports `crypto.getRandomValues is not a function`, run `node -v` in the same terminal to check which version is active.
+The `dev`, `build`, and `preview` scripts use the active Node.js if compatible. Otherwise, they select Node.js 24 from `.nvmrc` via nvm. Run `nvm install` from this directory to install that version if needed.
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 

@@ -2,7 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import StarIcon from "@heroicons/react/24/solid/StarIcon";
 import { AdminAPI } from "./api";
-import { getStarBalance } from "./api/starBalance";
+import { getRedeemedStars, getStarBalance } from "./api/starBalance";
 import { ArrayHelpers, RolesHelpers } from "./helpers";
 import InfiniteScroll from "react-infinite-scroll-component";
 import moment from "moment";
@@ -16,19 +16,25 @@ import {
 } from "./components";
 
 const starFormat = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 8 });
+const historyTabs = [
+  { id: "points", label: "Lịch sử đổi điểm" },
+  { id: "stars", label: "Lịch sử đổi sao" },
+];
 
 function App() {
   const queryString = window.location.search;
   const urlParams = new URLSearchParams(queryString);
   const memberId = urlParams.get("memberid");
   const stockId = window.top?.Info?.CrStockID || 0;
+  const [historyTab, setHistoryTab] = useState("points");
 
   const stars = useQuery({
     queryKey: ["StarBalance", memberId, stockId],
     queryFn: () => getStarBalance(memberId, stockId),
     enabled: Boolean(memberId),
   });
-  const starBalance = stars.isError ? undefined : stars.data;
+  const starBalance = stars.isError ? undefined : stars.data?.balance;
+  const starHistory = stars.data?.history ?? [];
 
   const [filters] = useState({
     StockID: "", // ID Stock
@@ -118,7 +124,48 @@ function App() {
 
   return (
     <div className="flex flex-col w-full h-full">
-      <div id="scrollableDiv" className="overflow-auto grow">
+      <div
+        role="tablist"
+        aria-label="Lịch sử đổi quà"
+        className="mx-4 my-4 grid shrink-0 grid-cols-2 gap-1 rounded-xl bg-neutral-100 p-1.5"
+      >
+        {historyTabs.map(({ id, label }, index) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            id={`${id}-history-tab`}
+            aria-selected={historyTab === id}
+            aria-controls={id === "points" ? "scrollableDiv" : "stars-history-panel"}
+            tabIndex={historyTab === id ? 0 : -1}
+            onClick={() => setHistoryTab(id)}
+            onKeyDown={(event) => {
+              const targetIndex = {
+                ArrowLeft: 1 - index,
+                ArrowRight: 1 - index,
+                Home: 0,
+                End: 1,
+              }[event.key];
+              const target = historyTabs[targetIndex];
+              if (!target) return;
+              event.preventDefault();
+              setHistoryTab(target.id);
+              document.getElementById(`${target.id}-history-tab`)?.focus();
+            }}
+            className="min-h-11 rounded-lg px-2 py-2 font-medium text-neutral-600 hover:text-neutral-900 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gray-700 aria-selected:bg-white aria-selected:text-neutral-900 aria-selected:shadow"
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div
+        id="scrollableDiv"
+        role="tabpanel"
+        aria-labelledby="points-history-tab"
+        hidden={historyTab !== "points"}
+        tabIndex={0}
+        className="min-h-0 overflow-auto grow focus-visible:outline focus-visible:-outline-offset-2"
+      >
         <InfiniteScroll
           dataLength={Lists.length}
           next={() => Points.fetchNextPage()}
@@ -128,7 +175,7 @@ function App() {
           scrollableTarget="scrollableDiv"
         >
           {Points.isLoading && (
-            <div className="p-4">
+            <div className="px-4 pb-4">
               {Array(2)
                 .fill()
                 .map((_, index) => (
@@ -167,7 +214,7 @@ function App() {
           {!Points.isLoading && (
             <>
               {Lists && Lists.length > 0 && (
-                <div className="p-4">
+                <div className="px-4 pb-4">
                   {Lists.map((item, index) => (
                     <div className="mb-4 border rounded last:mb-0" key={index}>
                       <div className="flex justify-between px-4 py-3.5 font-medium bg-gray-100 border-b">
@@ -756,102 +803,158 @@ function App() {
           )}
         </InfiniteScroll>
       </div>
+      <div
+        id="stars-history-panel"
+        role="tabpanel"
+        aria-labelledby="stars-history-tab"
+        hidden={historyTab !== "stars"}
+        tabIndex={0}
+        className="min-h-0 overflow-auto grow focus-visible:outline focus-visible:-outline-offset-2"
+      >
+        {starHistory.length > 0 && (
+          <div className="px-4 pb-4">
+            {starHistory.map(({ ID, CreateDate, Desc, Code }) => {
+              const redeemedStars = getRedeemedStars(Desc);
+              return (
+                <div key={ID} className="mb-4 border rounded last:mb-0">
+                  <div className="flex flex-wrap justify-between gap-x-3 border-b bg-gray-100 px-4 py-3.5 font-medium">
+                    <div>#{ID}</div>
+                    <div>{CreateDate ? moment(CreateDate).format("HH:mm DD-MM-YYYY") : "–"}</div>
+                  </div>
+                  <div className="flex justify-between border-b px-4 py-3.5">
+                    <div>Sao</div>
+                    <div className="font-semibold">{redeemedStars == null ? "–" : starFormat.format(redeemedStars)}</div>
+                  </div>
+                  <div className="flex justify-between gap-3 px-4 py-3.5">
+                    <div>Mã</div>
+                    <div className="min-w-0 font-semibold text-right break-all">{Code || "–"}</div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        <div className="px-4 text-center text-gray-700 empty:hidden">
+          {stars.isLoading && <p className="py-8" role="status">Đang tải lịch sử đổi sao…</p>}
+          {stars.isError && (
+            <div className="py-8">
+              <p role="status">Không tải được lịch sử đổi sao.</p>
+              <button
+                type="button"
+                onClick={() => void stars.refetch()}
+                disabled={stars.isFetching}
+                className="px-4 underline rounded min-h-12 hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 disabled:opacity-50"
+              >
+                {stars.isFetching ? "Đang tải lại…" : "Thử lại"}
+              </button>
+            </div>
+          )}
+          {!stars.isLoading && !stars.isError && starHistory.length === 0 && (
+            <p className="py-8" role="status">Chưa có lịch sử đổi sao.</p>
+          )}
+        </div>
+      </div>
       <div className="flex items-center justify-end p-5 text-base border-t">
         <div className="flex flex-wrap justify-end gap-2.5">
-          {adminTools_byStock?.hasRight && (
-            <PickerAddPoint MemberID={urlParams.get("memberid")}>
-              {({ open }) => (
-                <button
-                  onClick={open}
-                  type="button"
-                  className="h-12 px-5 border rounded border-primary text-primary"
-                >
-                  Cộng điểm
-                </button>
+          {historyTab === "points" ? (
+            <>
+              {adminTools_byStock?.hasRight && (
+                <PickerAddPoint MemberID={urlParams.get("memberid")}>
+                  {({ open }) => (
+                    <button
+                      onClick={open}
+                      type="button"
+                      className="h-12 px-5 border rounded border-primary text-primary"
+                    >
+                      Cộng điểm
+                    </button>
+                  )}
+                </PickerAddPoint>
               )}
-            </PickerAddPoint>
-          )}
 
-          {window?.top?.GlobalConfig?.Admin?.hien_doi_diem ? (
-            <PickerExchangePoint
-              MemberID={urlParams.get("memberid")}
-              Points={
-                (Points?.data?.pages &&
-                  Points?.data?.pages.length > 0 &&
-                  Points?.data?.pages[0].TotalPoint) ||
-                0
-              }
+              {window?.top?.GlobalConfig?.Admin?.hien_doi_diem ? (
+                <PickerExchangePoint
+                  MemberID={urlParams.get("memberid")}
+                  Points={
+                    (Points?.data?.pages &&
+                      Points?.data?.pages.length > 0 &&
+                      Points?.data?.pages[0].TotalPoint) ||
+                    0
+                  }
+                >
+                  {({ open }) => (
+                    <button
+                      onClick={open}
+                      type="button"
+                      className="h-12 px-5 text-white rounded bg-success"
+                    >
+                      Đổi điểm
+                    </button>
+                  )}
+                </PickerExchangePoint>
+              ) : (
+                <></>
+              )}
+              <PickerExchangePointVoucher
+                MemberID={urlParams.get("memberid")}
+                Points={
+                  (Points?.data?.pages &&
+                    Points?.data?.pages.length > 0 &&
+                    Points?.data?.pages[0].TotalPoint) ||
+                  0
+                }
+              >
+                {({ open }) => (
+                  <button
+                    onClick={open}
+                    type="button"
+                    className="h-12 px-5 text-white rounded bg-success"
+                  >
+                    Đổi điểm (
+                    {(Points?.data?.pages &&
+                      Points?.data?.pages.length > 0 &&
+                      Points?.data?.pages[0].TotalPoint) ||
+                      0}
+                    )
+                  </button>
+                )}
+              </PickerExchangePointVoucher>
+            </>
+          ) : (
+            <PickerExchangePointVoucher
+              MemberID={memberId}
+              Points={starBalance}
+              rewardType="stars"
+              refreshBalance={async () => {
+                const { data } = await stars.refetch({ throwOnError: true });
+                return data?.balance;
+              }}
             >
               {({ open }) => (
                 <button
-                  onClick={open}
+                  onClick={(event) => {
+                    open(event);
+                    if (stars.isError) void stars.refetch();
+                  }}
                   type="button"
-                  className="h-12 px-5 text-white rounded bg-success"
+                  disabled={!memberId}
+                  className="inline-flex items-center gap-1 px-5 text-white rounded min-h-12 bg-success hover:brightness-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-700 disabled:opacity-50"
+                  aria-live="polite"
                 >
-                  Đổi điểm
+                  <span>Đổi sao</span>
+                  <span className="inline-flex items-center">
+                    <span>({starBalance == null
+                      ? (stars.isFetching ? "…" : "–")
+                      : starFormat.format(starBalance)}</span>
+                    {starBalance != null && (
+                      <StarIcon className="ml-0.5 size-5 shrink-0 text-warning" aria-hidden="true" />
+                    )}
+                    <span>)</span>
+                  </span>
                 </button>
               )}
-            </PickerExchangePoint>
-          ) : (
-            <></>
+            </PickerExchangePointVoucher>
           )}
-          <PickerExchangePointVoucher
-            MemberID={urlParams.get("memberid")}
-            Points={
-              (Points?.data?.pages &&
-                Points?.data?.pages.length > 0 &&
-                Points?.data?.pages[0].TotalPoint) ||
-              0
-            }
-          >
-            {({ open }) => (
-              <button
-                onClick={open}
-                type="button"
-                className="h-12 px-5 text-white rounded bg-success"
-              >
-                Đổi điểm (
-                {(Points?.data?.pages &&
-                  Points?.data?.pages.length > 0 &&
-                  Points?.data?.pages[0].TotalPoint) ||
-                  0}
-                )
-              </button>
-            )}
-          </PickerExchangePointVoucher>
-          <PickerExchangePointVoucher
-            MemberID={memberId}
-            Points={starBalance}
-            rewardType="stars"
-            refreshBalance={async () => {
-              const { data } = await stars.refetch({ throwOnError: true });
-              return data;
-            }}
-          >
-            {({ open }) => (
-              <button
-                onClick={(event) => {
-                  open(event);
-                  if (stars.isError) void stars.refetch();
-                }}
-                type="button"
-                disabled={!memberId}
-                className="inline-flex min-h-12 items-center gap-1 px-5 text-white rounded bg-success hover:brightness-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-700 disabled:opacity-50"
-                aria-live="polite"
-              >
-                <span>Đổi sao</span>
-                <span className="inline-flex items-center">
-                  <span>({starBalance == null
-                    ? (stars.isFetching ? "…" : "–")
-                    : starFormat.format(starBalance)}</span>
-                  {starBalance != null && (
-                    <StarIcon className="ml-0.5 size-5 shrink-0 text-warning" aria-hidden="true" />
-                  )}
-                  <span>)</span>
-                </span>
-              </button>
-            )}
-          </PickerExchangePointVoucher>
         </div>
       </div>
     </div>
