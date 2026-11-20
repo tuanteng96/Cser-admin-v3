@@ -146,7 +146,10 @@ function ModalRoom({ show, onHide, StocksList, AuthCrStockID }) {
     }));
     updateMutation.mutate(newValue, {
       onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: ["ListRooms"] }).then(() => {
+        Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["ListRooms"] }),
+          queryClient.invalidateQueries({ queryKey: ["ListCalendarRooms"] }),
+        ]).then(() => {
           getListRooms();
           onHide();
           toast.success("Cập nhật phòng thành công.");

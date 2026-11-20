@@ -1,4 +1,4 @@
-import React, { forwardRef, useImperativeHandle, useState } from "react";
+import React, { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import { Modal } from "react-bootstrap";
 import { createPortal } from "react-dom";
 import { FieldArray, Form, Formik } from "formik";
@@ -57,7 +57,9 @@ const PickerConfirmCheckin = forwardRef(
       Services: [],
       MultipleMembers: [],
     });
-    const [isCheckIn, setIsCheckIn] = useState(false);
+    const [pendingAction, setPendingAction] = useState(null);
+    const [lastRemovedService, setLastRemovedService] = useState(null);
+    const submittingRef = useRef(false);
 
     const { isFetching } = useQuery({
       queryKey: ["ConfirmCheckin", { visible, defaultValues }],
@@ -238,18 +240,44 @@ const PickerConfirmCheckin = forwardRef(
     });
 
     const onOpen = (v) => {
+      if (submittingRef.current) return;
+      setLastRemovedService(null);
       setVisible(true);
       setDefaultValues(v);
     };
 
-    const onHide = () => {
+    const closeModal = () => {
       setVisible(false);
       setDefaultValues(null);
     };
 
-    const onSubmit = async (v, { setSubmitting }) => {
-      setIsCheckIn(true);
+    const onHide = () => {
+      if (!submittingRef.current) closeModal();
+    };
 
+    const showCheckInError = (error) => {
+      const message = error?.message || error || "Không rõ lỗi";
+      toast.error(`Lưu lịch không thành công! (${message})`, {
+        position: toast.POSITION.TOP_RIGHT,
+        autoClose: 3500,
+      });
+    };
+
+    const runCheckIn = async (action, submit) => {
+      if (submittingRef.current || isFetching) return;
+      submittingRef.current = true;
+      setPendingAction(action);
+      try {
+        await submit();
+      } catch (error) {
+        showCheckInError(error);
+      } finally {
+        submittingRef.current = false;
+        setPendingAction(null);
+      }
+    };
+
+    const onSubmit = async (v) => {
       let values = {
         ...defaultValues,
       };
@@ -339,7 +367,6 @@ const PickerConfirmCheckin = forwardRef(
                 position: toast.POSITION.TOP_RIGHT,
                 autoClose: 1500,
               });
-              setIsCheckIn(false);
               return;
             }
             objBooking.MemberID = newMember?.member?.ID;
@@ -490,70 +517,35 @@ const PickerConfirmCheckin = forwardRef(
                   qty: x.Qty,
                 }))
               : [];
-            window.top.appPOS
-              .orders(objBooking.MemberID, newWantedToBuy)
-              .then((sh) => {
-                // đặt hàng xong, set buổi
-                var od = sh.Order; // đơn hàng vừa mua
-                var ois = od.OrderItems;
-                console.log("order", ois);
-                var arg = v.MultipleMembers
-                  ? v.MultipleMembers.map((x) => ({
-                      ...x,
-                      RootId: x.RootIdS,
-                    })).map((x) => ({
-                      eq: {
-                        RootTitle: x?.RootId?.label,
-                      },
-                      BookDate: moment(x.BookDate).format("YYYY-MM-DD HH:mm"),
-                      status: "doing",
-                      users: x.UserServiceIDs
-                        ? x.UserServiceIDs.map((k) => ({
-                            ID: k.value,
-                            FullName: k.label,
-                          }))
-                        : [],
-                      room: x.Room
-                        ? {
-                            Title: x?.Room?.label,
-                            ID: x?.Room?.value,
-                          }
-                        : null,
-                    }))
-                  : [];
-
-                sh.setStatus(arg);
-
-                toast.success(getTextToast(values.Status), {
-                  position: toast.POSITION.TOP_RIGHT,
-                  autoClose: 1500,
-                });
-
-                window.top.location.href = `/admin/?mdl=store&act=sell#mp:${objBooking.MemberID}`;
-                setIsCheckIn(false);
-                onHideModal();
-                onHide();
-              })
-              .catch((e) => {
-                toast.error(e || `Lưu lịch không thành công!`, {
-                  position: toast.POSITION.TOP_RIGHT,
-                  autoClose: 3500,
-                });
-                setIsCheckIn(false);
-                console.log(e);
-                return;
-              });
-          } else {
-            toast.success(getTextToast(values.Status), {
-              position: toast.POSITION.TOP_RIGHT,
-              autoClose: 1500,
-            });
-
-            window.top.location.href = `/admin/?mdl=store&act=sell#mp:${objBooking.MemberID}`;
-            setIsCheckIn(false);
-            onHideModal();
-            onHide();
+            const order = await window.top.appPOS.orders(
+              objBooking.MemberID,
+              newWantedToBuy,
+            );
+            const sessions = (v.MultipleMembers || []).map((member) => ({
+              eq: {
+                RootTitle: member.RootIdS?.label,
+              },
+              BookDate: moment(member.BookDate).format("YYYY-MM-DD HH:mm"),
+              status: "doing",
+              users: (member.UserServiceIDs || []).map((staff) => ({
+                ID: staff.value,
+                FullName: staff.label,
+              })),
+              room: member.Room
+                ? { Title: member.Room.label, ID: member.Room.value }
+                : null,
+            }));
+            await order.setStatus(sessions);
           }
+
+          toast.success(getTextToast(values.Status), {
+            position: toast.POSITION.TOP_RIGHT,
+            autoClose: 1500,
+          });
+          window.top.location.href = `/admin/?mdl=store&act=sell#mp:${objBooking.MemberID}`;
+          onHideModal();
+          closeModal();
+
           if (isMultipleMembers) {
             queryClient.invalidateQueries({
               queryKey: ["ListCalendars"],
@@ -710,22 +702,13 @@ const PickerConfirmCheckin = forwardRef(
               autoClose: 3500,
             },
           );
-          //
-          setIsCheckIn(false);
         }
       } catch (error) {
-        toast.error(`Lưu lịch không thành công! (${JSON.stringify(error)})`, {
-          position: toast.POSITION.TOP_RIGHT,
-          autoClose: 3500,
-        });
-        //
-        setIsCheckIn(false);
+        showCheckInError(error);
       }
     };
 
     const onCheckIn = async () => {
-      setIsCheckIn(true);
-
       let values = {
         ...defaultValues,
       };
@@ -814,7 +797,6 @@ const PickerConfirmCheckin = forwardRef(
                 position: toast.POSITION.TOP_RIGHT,
                 autoClose: 1500,
               });
-              setIsCheckIn(false);
               return;
             }
             objBooking.MemberID = newMember?.member?.ID;
@@ -990,11 +972,10 @@ const PickerConfirmCheckin = forwardRef(
             autoClose: 1500,
           });
 
-          setIsCheckIn(false);
 
           onHideModal();
 
-          onHide();
+          closeModal();
 
           if (isMultipleMembers) {
             queryClient.invalidateQueries({
@@ -1152,27 +1133,16 @@ const PickerConfirmCheckin = forwardRef(
               autoClose: 3500,
             },
           );
-          //
-          setIsCheckIn(false);
         }
       } catch (error) {
-        toast.error(`Lưu lịch không thành công! (${JSON.stringify(error)})`, {
-          position: toast.POSITION.TOP_RIGHT,
-          autoClose: 3500,
-        });
-        //
-        setIsCheckIn(false);
+        showCheckInError(error);
       }
     };
 
-    useImperativeHandle(
-      ref,
-      () => ({
-        open: onOpen,
-        close: onHide,
-      }),
-      [],
-    );
+    useImperativeHandle(ref, () => ({
+      open: onOpen,
+      close: onHide,
+    }));
 
     return (
       <>
@@ -1193,19 +1163,22 @@ const PickerConfirmCheckin = forwardRef(
             >
               <Formik
                 initialValues={initialValues}
-                onSubmit={onSubmit}
+                onSubmit={(values) =>
+                  runCheckIn("submit", () => onSubmit(values))
+                }
                 enableReinitialize
               >
                 {(formikProps) => {
-                  const {
-                    values,
-                    setFieldValue,
-                    submitForm,
-                  } = formikProps;
+                  const { values, setFieldValue, isSubmitting } = formikProps;
+                  const hasServices = Boolean(
+                    values.Services?.length || values.WantedToBuy?.length,
+                  );
+                  const busy = pendingAction !== null || isSubmitting;
+                  const actionsDisabled = isFetching || busy;
 
                   return (
                     <Form className="h-100 d-flex flex-column">
-                      <Modal.Header className="open-close" closeButton>
+                      <Modal.Header className="open-close" closeButton={!busy}>
                         <Modal.Title className="text-uppercase">
                           Xác nhận khách đến
                         </Modal.Title>
@@ -1234,7 +1207,32 @@ const PickerConfirmCheckin = forwardRef(
                             </div>
                           </div>
                         )}
-                        {!isFetching && (
+                        {!isFetching && !hasServices && (
+                          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#e7ebf0] bg-[#f5f7fa] px-[18px] py-4">
+                            <div role="status">
+                              <p className="mb-1 text-[14px] font-semibold text-[#242c3d]">
+                                Không còn dịch vụ hoặc thẻ
+                              </p>
+                              <p className="mb-0 text-[13px] text-[#566276]">
+                                Bạn vẫn có thể xác nhận khách đến.
+                              </p>
+                            </div>
+                            {lastRemovedService && (
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-light-primary shrink-0"
+                                disabled={busy}
+                                onClick={() => {
+                                  setFieldValue("Services", [lastRemovedService]);
+                                  setLastRemovedService(null);
+                                }}
+                              >
+                                Hoàn tác
+                              </button>
+                            )}
+                          </div>
+                        )}
+                        {!isFetching && hasServices && (
                           <>
                             <FieldArray
                               name="Services"
@@ -1295,13 +1293,18 @@ const PickerConfirmCheckin = forwardRef(
                                                   >
                                                     {item.Qty}
                                                   </div>
-                                                  <div
-                                                    className="flex items-center justify-center w-8 h-[40px] cursor-pointer text-danger"
-                                                    onClick={() =>
-                                                      arrayHelpers.remove(index)
-                                                    }
+                                                  <button
+                                                    type="button"
+                                                    className="flex items-center justify-center w-8 h-[40px] cursor-pointer border-0 bg-transparent text-danger"
+                                                    aria-label={`Xóa ${item.Prod.Title}`}
+                                                    disabled={busy}
+                                                    onClick={() => {
+                                                      setLastRemovedService(item);
+                                                      arrayHelpers.remove(index);
+                                                    }}
                                                   >
                                                     <svg
+                                                      aria-hidden="true"
                                                       xmlns="http://www.w3.org/2000/svg"
                                                       fill="none"
                                                       viewBox="0 0 24 24"
@@ -1315,7 +1318,7 @@ const PickerConfirmCheckin = forwardRef(
                                                         d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
                                                       />
                                                     </svg>
-                                                  </div>
+                                                  </button>
                                                 </div>
                                               </div>
                                             ),
@@ -1525,98 +1528,42 @@ const PickerConfirmCheckin = forwardRef(
                           type="button"
                           className="mr-2 btn btn-sm btn-secondary"
                           onClick={onHide}
+                          disabled={busy}
                         >
                           Hủy
                         </button>
-                        {(!values.Services || values.Services.length === 0) &&
-                        (!values.WantedToBuy ||
-                          values.WantedToBuy.length === 0) ? (
+                        <button
+                          className="btn btn-primary !flex items-center justify-center gap-2"
+                          type="submit"
+                          disabled={actionsDisabled}
+                          aria-busy={pendingAction === "submit"}
+                        >
+                          {pendingAction === "submit" && (
+                            <span
+                              className="spinner-border spinner-border-sm motion-reduce:!animate-none"
+                              aria-hidden="true"
+                            />
+                          )}
+                          {hasServices
+                            ? "Khách đến - Mua/tích thẻ"
+                            : "Xác nhận khách đến"}
+                        </button>
+                        {hasServices && (
                           <button
-                            className="btn btn-primary"
+                            className="ml-2 btn btn-primary !flex items-center justify-center gap-2"
                             type="button"
-                            onClick={() => {
-                              submitForm();
-                            }}
+                            onClick={() => runCheckIn("checkIn", onCheckIn)}
+                            disabled={actionsDisabled}
+                            aria-busy={pendingAction === "checkIn"}
                           >
-                            Xác nhận khách đến
+                            {pendingAction === "checkIn" && (
+                              <span
+                                className="spinner-border spinner-border-sm motion-reduce:!animate-none"
+                                aria-hidden="true"
+                              />
+                            )}
+                            Khách đến
                           </button>
-                        ) : (
-                          <>
-                            <button
-                              className="btn btn-primary !flex items-center justify-center gap-2"
-                              type="button"
-                              onClick={() => {
-                                submitForm();
-                              }}
-                              disabled={
-                                ((!values.Services ||
-                                  values.Services.length === 0) &&
-                                  (!values.WantedToBuy ||
-                                    values.WantedToBuy.length === 0)) ||
-                                isCheckIn
-                              }
-                            >
-                              {isCheckIn && (
-                                <div role="status">
-                                  <svg
-                                    aria-hidden="true"
-                                    className="w-6 text-white animate-spin fill-gray-300"
-                                    viewBox="0 0 100 101"
-                                    fill="none"
-                                    xmlns="http://www.w3.org/2000/svg"
-                                  >
-                                    <path
-                                      d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591C22.3858 100.591 0 78.2051 0 50.5908C0 22.9766 22.3858 0.59082 50 0.59082C77.6142 0.59082 100 22.9766 100 50.5908ZM9.08144 50.5908C9.08144 73.1895 27.4013 91.5094 50 91.5094C72.5987 91.5094 90.9186 73.1895 90.9186 50.5908C90.9186 27.9921 72.5987 9.67226 50 9.67226C27.4013 9.67226 9.08144 27.9921 9.08144 50.5908Z"
-                                      fill="currentColor"
-                                    />
-                                    <path
-                                      d="M93.9676 39.0409C96.393 38.4038 97.8624 35.9116 97.0079 33.5539C95.2932 28.8227 92.871 24.3692 89.8167 20.348C85.8452 15.1192 80.8826 10.7238 75.2124 7.41289C69.5422 4.10194 63.2754 1.94025 56.7698 1.05124C51.7666 0.367541 46.6976 0.446843 41.7345 1.27873C39.2613 1.69328 37.813 4.19778 38.4501 6.62326C39.0873 9.04874 41.5694 10.4717 44.0505 10.1071C47.8511 9.54855 51.7191 9.52689 55.5402 10.0491C60.8642 10.7766 65.9928 12.5457 70.6331 15.2552C75.2735 17.9648 79.3347 21.5619 82.5849 25.841C84.9175 28.9121 86.7997 32.2913 88.1811 35.8758C89.083 38.2158 91.5421 39.6781 93.9676 39.0409Z"
-                                      fill="currentFill"
-                                    />
-                                  </svg>
-                                  <span className="sr-only">Loading...</span>
-                                </div>
-                              )}
-                              Khách đến - Mua/tích thẻ
-                            </button>
-                            <button
-                              className="ml-2 btn btn-primary !flex items-center justify-center gap-2"
-                              type="button"
-                              onClick={() => {
-                                onCheckIn();
-                              }}
-                              disabled={
-                                ((!values.Services ||
-                                  values.Services.length === 0) &&
-                                  (!values.WantedToBuy ||
-                                    values.WantedToBuy.length === 0)) ||
-                                isCheckIn
-                              }
-                            >
-                              {isCheckIn && (
-                                <div role="status">
-                                  <svg
-                                    aria-hidden="true"
-                                    className="w-6 text-white animate-spin fill-gray-300"
-                                    viewBox="0 0 100 101"
-                                    fill="none"
-                                    xmlns="http://www.w3.org/2000/svg"
-                                  >
-                                    <path
-                                      d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591C22.3858 100.591 0 78.2051 0 50.5908C0 22.9766 22.3858 0.59082 50 0.59082C77.6142 0.59082 100 22.9766 100 50.5908ZM9.08144 50.5908C9.08144 73.1895 27.4013 91.5094 50 91.5094C72.5987 91.5094 90.9186 73.1895 90.9186 50.5908C90.9186 27.9921 72.5987 9.67226 50 9.67226C27.4013 9.67226 9.08144 27.9921 9.08144 50.5908Z"
-                                      fill="currentColor"
-                                    />
-                                    <path
-                                      d="M93.9676 39.0409C96.393 38.4038 97.8624 35.9116 97.0079 33.5539C95.2932 28.8227 92.871 24.3692 89.8167 20.348C85.8452 15.1192 80.8826 10.7238 75.2124 7.41289C69.5422 4.10194 63.2754 1.94025 56.7698 1.05124C51.7666 0.367541 46.6976 0.446843 41.7345 1.27873C39.2613 1.69328 37.813 4.19778 38.4501 6.62326C39.0873 9.04874 41.5694 10.4717 44.0505 10.1071C47.8511 9.54855 51.7191 9.52689 55.5402 10.0491C60.8642 10.7766 65.9928 12.5457 70.6331 15.2552C75.2735 17.9648 79.3347 21.5619 82.5849 25.841C84.9175 28.9121 86.7997 32.2913 88.1811 35.8758C89.083 38.2158 91.5421 39.6781 93.9676 39.0409Z"
-                                      fill="currentFill"
-                                    />
-                                  </svg>
-                                  <span className="sr-only">Loading...</span>
-                                </div>
-                              )}
-                              Khách đến
-                            </button>
-                          </>
                         )}
                       </Modal.Footer>
                     </Form>

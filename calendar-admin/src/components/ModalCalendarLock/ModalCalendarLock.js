@@ -3,6 +3,7 @@ import { Modal } from "react-bootstrap";
 import { FieldArray, Form, Formik } from "formik";
 import DatePicker from "react-datepicker";
 import { Portal } from "react-overlays";
+import { isEqual, uniqWith } from "lodash";
 
 import "antd/dist/antd.min.css";
 import moment from "moment";
@@ -154,6 +155,27 @@ function ModalCalendarLock({
   refetch,
   isLoading,
 }) {
+  const locks = ListLock.ListLocks ?? [];
+  const isSelectedStock = (lock) => Number(lock.StockID) === Number(AuthCrStockID);
+  const stockLocks = AuthCrStockID
+    ? locks.filter(isSelectedStock)
+    : [];
+  let initialValues = ListLock;
+  if (stockLocks.length > 1) {
+    const firstStockIndex = locks.findIndex(isSelectedStock);
+    const ListDisable = uniqWith(
+      stockLocks.flatMap((lock) => lock.ListDisable ?? []),
+      isEqual,
+    );
+    initialValues = {
+      ...ListLock,
+      ListLocks: locks.flatMap((lock, index) => {
+        if (index === firstStockIndex) return [{ ...lock, ListDisable }];
+        return isSelectedStock(lock) ? [] : [lock];
+      }),
+    };
+  }
+
   useEffect(() => {
     if (show) {
       refetch();
@@ -170,7 +192,7 @@ function ModalCalendarLock({
       scrollable={true}
     >
       <Formik
-        initialValues={ListLock}
+        initialValues={initialValues}
         //validationSchema={CalendarSchema}
         onSubmit={onSubmit}
         enableReinitialize

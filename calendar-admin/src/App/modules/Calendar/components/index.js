@@ -18,7 +18,6 @@ import PickerTakeBreak from "./PickerTakeBreak"
 import PickerCurrentCalendar from "./PickerCurrentCalendar";
 import PickerReportMassage from "./PickerReportMassage";
 import PickerCalendarRooms from "./PickerCalendarRooms";
-import PickerCalendarOnlyRooms from "./PickerCalendarOnlyRooms";
 import PickerReportStaffService from "./PickerReportStaffService";
 import PickerReportMassageV2 from "./PickerReportMassageV2";
 import PickerCalendarStaffsSort from "./PickerCalendarStaffsSort";
@@ -50,7 +49,6 @@ export {
   PickerCurrentCalendar,
   PickerReportMassage,
   PickerCalendarRooms,
-  PickerCalendarOnlyRooms,
   PickerReportStaffService,
   PickerReportMassageV2,
   PickerCalendarStaffsSort,

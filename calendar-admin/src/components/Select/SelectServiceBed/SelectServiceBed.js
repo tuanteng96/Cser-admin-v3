@@ -59,6 +59,14 @@ function SelectServiceBed({ StockID = "", classWrap, ...props }) {
         cacheOptions
         classNamePrefix="select"
         noOptionsMessage={() => "Không có dữ liệu"}
+        menuPortalTarget={document.body}
+        menuPosition="fixed"
+        styles={{
+          menuPortal: base => ({
+            ...base,
+            zIndex: 9999
+          })
+        }}
         {...props}
       />
     </div>

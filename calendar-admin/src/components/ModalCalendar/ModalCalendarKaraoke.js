@@ -1,6 +1,6 @@
-import React, { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import PropTypes from "prop-types";
-import Select, { components } from "react-select";
+import { components } from "react-select";
 import Creatable from "react-select/creatable";
 import { Dropdown, Modal } from "react-bootstrap";
 import DatePicker from "react-datepicker";
@@ -37,7 +37,7 @@ ModalCalendarKaraoke.defaultProps = {
 
 const WALKIN_OPTION = {
   value: "__WALKIN__",
-  label: "Đặt lịch cho khách vãng lai",
+  label: "Khách vãng lai",
   __type: "walkin",
 };
 
@@ -59,7 +59,7 @@ const CustomOptionMember = ({ children, ...props }) => {
         )}
         <div
           className={clsx(
-            label === "Đặt lịch cho khách vãng lai" && "text-success",
+            props.data.value === WALKIN_OPTION.value && "text-success",
           )}
         >
           {children}
@@ -133,7 +133,6 @@ function ModalCalendarKaraoke({
   let isMultipleMembers =
     window?.top?.GlobalConfig?.Admin?.isMultipleMembersBook;
 
-
   const { AuthCrStockID, TimeOpen, TimeClose } = useSelector(
     ({ Auth, JsonConfig }) => ({
       AuthStocks: Auth.Stocks.filter(
@@ -159,12 +158,13 @@ function ModalCalendarKaraoke({
   const [inputValue, setInputValue] = useState("");
   const [isDebouncing, setIsDebouncing] = useState(false);
   const memberSelectRef = useRef(null);
+  const finishOnSubmit = useRef(false);
 
   const { adminTools_byStock, pos_mng_pos_mng } = useRoles([
     "adminTools_byStock",
     "pos_mng_pos_mng",
   ]);
-  
+
   const {
     data: loadedBooking,
     isFetching: isFetchingBooking,
@@ -346,9 +346,10 @@ function ModalCalendarKaraoke({
           StockID: initialValue?.StockID || AuthCrStockID,
           BookDate: initialValue?.BookDate ? initialValue.BookDate : new Date(),
           RootIdS: initialValue?.RootIdS || initialDefault.RootIdS,
-          AmountPeople: initialValue?.AmountPeople || initialDefault.AmountPeople,
+          AmountPeople:
+            initialValue?.AmountPeople || initialDefault.AmountPeople,
           UserServiceIDs: initialValue?.UserServiceIDs || [],
-          MemberID: initialValue?.MemberID || null,
+          MemberID: initialValue?.MemberID || WALKIN_OPTION,
           TreatmentJson: initialValue?.TreatmentJson || "",
           MultipleMembers:
             initialValue?.MultipleMembers ||
@@ -425,7 +426,6 @@ function ModalCalendarKaraoke({
       .nullable()
       .required("Vui lòng chọn khách hàng"),
     StockID: Yup.string().required("Vui lòng chọn cơ sở."),
-
   });
 
   const onChangeStatusTele = () => {
@@ -485,6 +485,7 @@ function ModalCalendarKaraoke({
                 String(values.ID) !== String(initialValue.ID))
             )
               return;
+            if (finishOnSubmit.current) return onFinish(values, helpers);
             return onSubmit(values, helpers);
           }}
           enableReinitialize
@@ -497,8 +498,8 @@ function ModalCalendarKaraoke({
               handleChange,
               handleBlur,
               setFieldValue,
+              isSubmitting,
             } = formikProps;
-
 
             return (
               <Form
@@ -520,9 +521,7 @@ function ModalCalendarKaraoke({
                   closeButton
                   inert={isLoading ? "" : undefined}
                 >
-                  <Modal.Title className="text-uppercase">
-                    Đặt lịch
-                  </Modal.Title>
+                  <Modal.Title className="text-uppercase">Đặt lịch</Modal.Title>
                 </Modal.Header>
                 <Modal.Body className="p-0" inert={isLoading ? "" : undefined}>
                   <div className="px-6 pt-3 mb-3 form-group form-group-ezs">
@@ -555,7 +554,10 @@ function ModalCalendarKaraoke({
                       name="MemberID"
                       value={values.MemberID}
                       onChange={async (option) => {
-                        if (option?.value === "__WALKIN__") {
+                        if (
+                          values.ID &&
+                          option?.value === WALKIN_OPTION.value
+                        ) {
                           let rs = await WALK_IN.mutateAsync({});
                           if (rs) {
                             setFieldValue("MemberID", rs);
@@ -675,6 +677,11 @@ function ModalCalendarKaraoke({
                       }}
                     />
 
+                    {errors.MemberID && touched.MemberID && (
+                      <div className="mt-1 text-danger" role="alert">
+                        {errors.MemberID}
+                      </div>
+                    )}
                     {values.MemberID && (
                       <div className="grid grid-cols-2 gap-2 mt-2 font-size-xs">
                         <div className="mr-4">
@@ -841,58 +848,31 @@ function ModalCalendarKaraoke({
                     />
                   </div>
                   <div className="px-6 pt-3 mb-3 form-group form-group-ezs border-top">
-                      <>
-                        <SelectServiceBed
-                          StockID={values.StockID}
-                          classWrap="mt-2"
-                          className={`select-control ${
-                            errors.TreatmentJson && touched.TreatmentJson
-                              ? "is-invalid solid-invalid"
-                              : ""
-                          }`}
-                          classNamePrefix="select"
-                          isClearable
-                          isSearchable
-                          noOptionsMessage={({ inputValue }) =>
-                            !inputValue
-                              ? "Không có giường"
-                              : "Không tìm thấy giường"
-                          }
-                          value={values.TreatmentJson}
-                          onChange={(option) =>
-                            setFieldValue("TreatmentJson", option)
-                          }
-                          placeholder="Chọn giường"
-                        />
-                        {window?.top?.GlobalConfig?.APP?.SL_khach && (
-                          <Select
-                            isClearable
-                            classNamePrefix="select"
-                            className="mt-2 select-control"
-                            options={Array(10)
-                              .fill()
-                              .map((_, x) => ({
-                                label: x + 1 + " khách",
-                                value: x + 1,
-                              }))}
-                            placeholder="Chọn số khách"
-                            value={values.AmountPeople}
-                            onChange={(value) =>
-                              setFieldValue("AmountPeople", value)
-                            }
-                            blurInputOnSelect={true}
-                            noOptionsMessage={() => "Không có dữ liệu."}
-                            menuPortalTarget={document.body}
-                            menuPosition="fixed"
-                            styles={{
-                              menuPortal: (base) => ({
-                                ...base,
-                                zIndex: 9999,
-                              }),
-                            }}
-                          />
-                        )}
-                      </>
+                    <>
+                      <SelectServiceBed
+                        StockID={values.StockID}
+                        classWrap="mt-2"
+                        className={`select-control ${
+                          errors.TreatmentJson && touched.TreatmentJson
+                            ? "is-invalid solid-invalid"
+                            : ""
+                        }`}
+                        classNamePrefix="select"
+                        isClearable
+                        isSearchable
+                        noOptionsMessage={({ inputValue }) =>
+                          !inputValue
+                            ? "Không có phòng"
+                            : "Không tìm thấy phòng"
+                        }
+                        value={values.TreatmentJson}
+                        onChange={(option) =>
+                          setFieldValue("TreatmentJson", option)
+                        }
+                        placeholder="Chọn phòng"
+                        menuPlacement="auto"
+                      />
+                    </>
 
                     <textarea
                       name="Desc"
@@ -962,19 +942,50 @@ function ModalCalendarKaraoke({
                             </button>
                             <button
                               type="submit"
-                              className={`btn btn-sm btn-primary flex-1 ${
+                              className={`btn btn-sm btn-success flex-1 ${
                                 btnLoading.isBtnBooking
                                   ? "spinner spinner-white spinner-right"
                                   : ""
                               } w-auto my-0 mr-0 h-auto`}
                               disabled={
                                 isLoading ||
+                                isSubmitting ||
                                 btnLoading.isBtnBooking ||
+                                btnLoading.isBtnGuestsArrive ||
                                 WALK_IN.isLoading
                               }
                             >
                               Đặt lịch ngay
                             </button>
+                            {pos_mng_pos_mng?.hasRight && onFinish && (
+                              <button
+                                type="button"
+                                className={`btn btn-sm btn-primary ml-2 flex-1 ${
+                                  btnLoading.isBtnGuestsArrive
+                                    ? "spinner spinner-white spinner-right"
+                                    : ""
+                                } w-auto my-0 mr-0 h-auto`}
+                                disabled={
+                                  isLoading ||
+                                  isSubmitting ||
+                                  loadingNow ||
+                                  btnLoading.isBtnBooking ||
+                                  btnLoading.isBtnGuestsArrive ||
+                                  WALK_IN.isLoading
+                                }
+                                onClick={async () => {
+                                  if (finishOnSubmit.current) return;
+                                  finishOnSubmit.current = true;
+                                  try {
+                                    await formikProps.submitForm();
+                                  } finally {
+                                    finishOnSubmit.current = false;
+                                  }
+                                }}
+                              >
+                                Khách đến
+                              </button>
+                            )}
                           </div>
                         )}
                         {values?.ID && (

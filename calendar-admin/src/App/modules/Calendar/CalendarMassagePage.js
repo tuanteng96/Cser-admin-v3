@@ -488,7 +488,7 @@ function CalendarMassagePage(props) {
       };
       if (data && data.length > 0) {
         const result = JSON.parse(data[0].Value);
-        if (result) {
+        if (result && typeof result !== "string") {
           rs = result;
         }
       }

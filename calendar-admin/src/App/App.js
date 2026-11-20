@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useState } from "react";
-import { Provider } from "react-redux";
+import { Provider, useSelector } from "react-redux";
 import { ToastContainer } from "react-toastify";
 import AuthInit from "./modules/Auth/_redux/AuthInit";
 import TopBarProgress from "react-topbar-progress-indicator";
@@ -11,6 +11,9 @@ const CalendarMassagePage = lazy(() =>
   import("./modules/Calendar/CalendarMassagePage")
 );
 const CalendarPage = lazy(() => import("./modules/Calendar/CalendarPage"));
+const CalendarKaraokePage = lazy(() =>
+  import("./modules/Calendar/CalendarKaraokePage")
+);
 const CheckInPage = lazy(() => import("./modules/Checkin/CheckInPage"));
 
 export const AppContext = React.createContext();
@@ -30,6 +33,13 @@ const SuspensedView = ({ children }) => {
     shadowBlur: 5,
   });
   return <Suspense fallback={<TopBarProgress />}>{children}</Suspense>;
+};
+
+const CalendarHome = () => {
+  const adminConfig = useSelector(({ JsonConfig }) => JsonConfig?.Admin);
+  if (adminConfig?.isCalendarKaraoke) return <CalendarKaraokePage />;
+  if (adminConfig?.TU_DONG_TIP) return <CalendarMassagePage />;
+  return <CalendarPage />;
 };
 
 function App({ store, basename }) {
@@ -70,11 +80,7 @@ function App({ store, basename }) {
                     index
                     element={
                       <SuspensedView>
-                        {window?.top?.GlobalConfig?.Admin?.TU_DONG_TIP ? (
-                          <CalendarMassagePage />
-                        ) : (
-                          <CalendarPage />
-                        )}
+                        <CalendarHome />
                       </SuspensedView>
                     }
                   />
