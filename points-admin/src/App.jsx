@@ -2,7 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import StarIcon from "@heroicons/react/24/solid/StarIcon";
 import { AdminAPI } from "./api";
-import { getRedeemedStars, getStarBalance } from "./api/starBalance";
+import { getStarBalance } from "./api/starBalance";
 import { ArrayHelpers, RolesHelpers } from "./helpers";
 import InfiniteScroll from "react-infinite-scroll-component";
 import moment from "moment";
@@ -813,25 +813,29 @@ function App() {
       >
         {starHistory.length > 0 && (
           <div className="px-4 pb-4">
-            {starHistory.map(({ ID, CreateDate, Desc, Code }) => {
-              const redeemedStars = getRedeemedStars(Desc);
-              return (
-                <div key={ID} className="mb-4 border rounded last:mb-0">
-                  <div className="flex flex-wrap justify-between gap-x-3 border-b bg-gray-100 px-4 py-3.5 font-medium">
-                    <div>#{ID}</div>
-                    <div>{CreateDate ? moment(CreateDate).format("HH:mm DD-MM-YYYY") : "–"}</div>
-                  </div>
-                  <div className="flex justify-between border-b px-4 py-3.5">
-                    <div>Sao</div>
-                    <div className="font-semibold">{redeemedStars == null ? "–" : starFormat.format(redeemedStars)}</div>
-                  </div>
-                  <div className="flex justify-between gap-3 px-4 py-3.5">
-                    <div>Mã</div>
-                    <div className="min-w-0 font-semibold text-right break-all">{Code || "–"}</div>
+            {starHistory.map(({ type, id, date, stars: amount, detail }) => (
+              <div key={`${type}-${id}`} className="mb-4 border rounded last:mb-0">
+                <div className="flex flex-wrap justify-between gap-x-3 border-b bg-gray-100 px-4 py-3.5 font-medium">
+                  <div>#{id ?? "–"}</div>
+                  <div>{date ? moment(date).format("HH:mm DD-MM-YYYY") : "–"}</div>
+                </div>
+                <div className="flex justify-between border-b px-4 py-3.5">
+                  <div>Sao</div>
+                  <div className={clsx(
+                    "font-semibold",
+                    amount != null && (amount < 0 || Object.is(amount, -0) ? "text-danger" : "text-success"),
+                  )}>
+                    {amount == null ? "–" : starFormat.format(amount)}
                   </div>
                 </div>
-              );
-            })}
+                <div className="flex justify-between gap-3 px-4 py-3.5">
+                  <div className="shrink-0">{type === "booking" ? "Dịch vụ" : "Mã"}</div>
+                  <div className={clsx("min-w-0 font-semibold text-right", type === "booking" ? "break-words" : "break-all")}>
+                    {detail || "–"}
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         )}
         <div className="px-4 text-center text-gray-700 empty:hidden">
