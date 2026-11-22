@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
 import Table, { AutoResizer } from 'react-base-table'
 import { useNavigate } from 'react-router-dom'
 import 'react-base-table/styles.css'
@@ -11,12 +11,270 @@ import { useInfiniteQuery } from 'react-query'
 import { ArrayHelpers } from 'src/helpers/ArrayHelpers'
 import 'sweetalert2/src/sweetalert2.scss'
 import Text from 'react-texty'
-import { Dropdown, Modal, OverlayTrigger, Tooltip } from 'react-bootstrap'
+import {
+  Dropdown,
+  Modal,
+  Overlay,
+  OverlayTrigger,
+  Popover,
+  Tooltip
+} from 'react-bootstrap'
 import { PriceHelper } from 'src/helpers/PriceHelper'
 import { BarsArrowDownIcon } from '@heroicons/react/24/solid'
+import { InformationCircleIcon } from '@heroicons/react/24/outline'
 import useWindowSize from 'src/hooks/useWindowSize'
 import ExcelHepers from 'src/helpers/ExcelHepers'
 import { useRoles } from 'src/hooks/useRoles'
+import WorksHelpers from 'src/helpers/WorksHelpers'
+import { CheckInOutHelpers } from 'src/helpers/CheckInOutHelpers'
+
+const getShiftTimes = track => ({
+  timeFrom: track?.Info?.WorkToday?.TimeFrom,
+  timeTo:
+    track?.Info?.CheckOut?.WorkToday?.TimeTo || track?.Info?.WorkToday?.TimeTo
+})
+
+/**
+ * @typedef {'DI_MUON' | 'DI_SOM' | 'VE_MUON' | 'VE_SOM'} TimekeepingType
+ * @typedef {{ TimeFrom?: string, TimeTo?: string }} WorkToday
+ * @typedef {{
+ *   CheckIn?: string,
+ *   CheckOut?: string,
+ *   Info?: { WorkToday?: WorkToday, CheckOut?: { WorkToday?: WorkToday } }
+ * }} WorkTrack
+ * @param {{ arr: WorkTrack[], type: TimekeepingType }} options
+ * @returns {number}
+ */
+const sumTotalMinutes = ({ arr, type }) => {
+  const isCheckIn = type === 'DI_MUON' || type === 'DI_SOM'
+  const isLate = type === 'DI_MUON' || type === 'VE_MUON'
+  const workdayWindow = window.top?.GlobalConfig?.Admin?.checkout_time_checkin
+
+  return arr.reduce((total, track) => {
+    const timestamp = isCheckIn ? track.CheckIn : track.CheckOut
+    const { timeFrom, timeTo } = getShiftTimes(track)
+    const shiftTime = isCheckIn ? timeFrom : timeTo
+    const actual = moment(timestamp, moment.ISO_8601, true)
+    if (!actual.isValid() || !moment(shiftTime, 'HH:mm', true).isValid()) {
+      return total
+    }
+
+    let difference
+    if (workdayWindow) {
+      const { start, end } = WorksHelpers.getWorkTimeRange({
+        CrDate: actual,
+        TimeFrom: timeFrom,
+        TimeTo: timeTo,
+        CheckOutTimeCheckIn: workdayWindow
+      })
+      const scheduled = isCheckIn ? start : end
+      difference = scheduled && actual.diff(scheduled, 'minutes')
+    }
+
+    if (!Number.isFinite(difference)) {
+      difference = WorksHelpers.diffTimeIgnoreDate(
+        actual.format('HH:mm'),
+        shiftTime
+      )
+    }
+
+    return total + Math.max(0, isLate ? difference : -difference)
+  }, 0)
+}
+
+const getTimekeepingTracks = (list, type) => {
+  const isCheckIn = type === 'DI_MUON' || type === 'DI_SOM'
+  const isCompany = type === 'DI_SOM' || type === 'VE_MUON'
+
+  return (list || []).filter(track => {
+    const info = isCheckIn ? track?.Info : track?.Info?.CheckOut
+    if (
+      info?.TimekeepingType?.value !== type ||
+      !info.Type ||
+      (info.Type === 'CONG_TY') !== isCompany
+    ) {
+      return false
+    }
+
+    const { timeFrom, timeTo } = getShiftTimes(track)
+    return Boolean(timeFrom && timeTo)
+  })
+}
+
+const getTimekeepingMinutes = list => ({
+  DI_MUON_CA_NHAN_PHUT: sumTotalMinutes({
+    arr: getTimekeepingTracks(list, 'DI_MUON'),
+    type: 'DI_MUON'
+  }),
+  DI_SOM_CONG_TY_PHUT: sumTotalMinutes({
+    arr: getTimekeepingTracks(list, 'DI_SOM'),
+    type: 'DI_SOM'
+  }),
+  VE_MUON_CONG_TY_PHUT: sumTotalMinutes({
+    arr: getTimekeepingTracks(list, 'VE_MUON'),
+    type: 'VE_MUON'
+  }),
+  VE_SOM_CA_NHAN_PHUT: sumTotalMinutes({
+    arr: getTimekeepingTracks(list, 'VE_SOM'),
+    type: 'VE_SOM'
+  })
+})
+
+const sumTimekeepingValue = (list, type) => {
+  const isCheckIn = type === 'DI_MUON' || type === 'DI_SOM'
+
+  return (list || []).reduce((total, track) => {
+    const info = isCheckIn ? track?.Info : track?.Info?.CheckOut
+    const saved = CheckInOutHelpers.getTimekeepingType(info)
+    if ((info?.TimekeepingType?.value || saved.Option?.value) !== type) {
+      return total
+    }
+
+    const fallback = saved.Option?.value === type ? saved.Value : 0
+    const value = info?.TimekeepingTypeValue
+    const amount = Number(value == null || value === '' ? fallback : value)
+    return total + (Number.isFinite(amount) ? Math.abs(amount) : 0)
+  }, 0)
+}
+
+const formatTimekeepingCount = (count, minutes) => {
+  const totalCount = count ?? 0
+  if (!(minutes > 0)) return String(totalCount)
+
+  const hours = Math.floor(minutes / 60)
+  const remainingMinutes = minutes % 60
+  const duration = `${hours ? `${hours}h` : ''}${
+    remainingMinutes ? `${remainingMinutes}p` : ''
+  }`
+
+  return `${totalCount} (${duration})`
+}
+
+function TimekeepingCount({ count, minutes, list, type, label }) {
+  const id = useId()
+  const buttonRef = useRef(null)
+  const closeTimer = useRef(null)
+  const [mode, setMode] = useState(null)
+  const tracks = getTimekeepingTracks(list, type)
+  const show = tracks.length > 0 && mode !== null
+
+  useEffect(() => () => window.clearTimeout(closeTimer.current), [])
+
+  const openOnHover = event => {
+    if (event.pointerType !== 'mouse') return
+    window.clearTimeout(closeTimer.current)
+    setMode(current => current || 'hover')
+  }
+
+  const closeOnLeave = event => {
+    if (event.pointerType !== 'mouse' || mode !== 'hover') return
+    window.clearTimeout(closeTimer.current)
+    closeTimer.current = window.setTimeout(() => {
+      setMode(current => (current === 'hover' ? null : current))
+    }, 180)
+  }
+
+  const toggleOnClick = () => {
+    window.clearTimeout(closeTimer.current)
+    setMode(current => (current === 'click' ? null : 'click'))
+  }
+
+  const hide = event => {
+    if (event.type === 'click' && buttonRef.current?.contains(event.target)) {
+      return
+    }
+    window.clearTimeout(closeTimer.current)
+    setMode(null)
+  }
+
+  return (
+    <div className="flex items-center justify-between w-full gap-1 whitespace-nowrap">
+      <span>{formatTimekeepingCount(count, minutes)}</span>
+      {tracks.length > 0 && (
+        <>
+          <button
+            ref={buttonRef}
+            type="button"
+            aria-label={`Xem ngày chấm công: ${label}`}
+            aria-expanded={show}
+            aria-controls={show ? id : undefined}
+            onPointerEnter={openOnHover}
+            onPointerLeave={closeOnLeave}
+            onClick={toggleOnClick}
+            className="flex shrink-0 items-center justify-center size-7 rounded bg-transparent border-0 p-0 text-warning hover:bg-yellow-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-current"
+          >
+            <InformationCircleIcon className="size-6" aria-hidden="true" />
+          </button>
+          <Overlay
+            target={buttonRef.current}
+            show={show}
+            placement="bottom"
+            flip
+            rootClose
+            onHide={hide}
+          >
+            {props => (
+              <Popover
+                {...props}
+                id={id}
+                role="region"
+                aria-label={label}
+                onPointerEnter={openOnHover}
+                onPointerLeave={closeOnLeave}
+              >
+                <Popover.Header as="div" className="!p-3">
+                  {label}
+                </Popover.Header>
+                <Popover.Body className="p-0">
+                  <ul
+                    className="list-none m-0 p-0 max-h-[min(16rem,45vh)] overflow-y-auto divide-y divide-solid divide-gray-200"
+                    tabIndex={0}
+                  >
+                    {show &&
+                      tracks.map((track, index) => {
+                        const checkIn = moment(
+                          track.CheckIn,
+                          moment.ISO_8601,
+                          true
+                        )
+                        const checkOut = moment(
+                          track.CheckOut,
+                          moment.ISO_8601,
+                          true
+                        )
+                        const date = checkIn.isValid() ? checkIn : checkOut
+                        const { timeFrom, timeTo } = getShiftTimes(track)
+
+                        return (
+                          <li key={index} className="!p-3 whitespace-nowrap">
+                            <div className="font-semibold">
+                              {date.isValid() ? date.format('DD/MM/YYYY') : '—'}{' '}
+                              ({timeFrom} – {timeTo})
+                            </div>
+                            <div>
+                              Vào{' '}
+                              {checkIn.isValid()
+                                ? checkIn.format('HH:mm')
+                                : '—'}
+                              {' · '}
+                              Ra{' '}
+                              {checkOut.isValid()
+                                ? checkOut.format('HH:mm')
+                                : '—'}
+                            </div>
+                          </li>
+                        )
+                      })}
+                  </ul>
+                </Popover.Body>
+              </Popover>
+            )}
+          </Overlay>
+        </>
+      )}
+    </div>
+  )
+}
 
 function MonthlyPayroll(props) {
   const navigate = useNavigate()
@@ -104,15 +362,31 @@ function MonthlyPayroll(props) {
             ...data,
             pcount: data?.pcount || 1,
             pi: pageParam,
-            list: data?.list
-              ? data?.list.map(x => ({
-                  ...x,
-                  UserID: x.User.ID,
-                  TrackValue: {
-                    ...x?.TrackValue
-                  }
-                }))
-              : []
+            list:
+              data?.list?.map(item => ({
+                ...item,
+                UserID: item.User.ID,
+                TrackValue: {
+                  ...item.TrackValue,
+                  ...getTimekeepingMinutes(item.TrackValue?.List),
+                  DI_MUON_TIEN: sumTimekeepingValue(
+                    item.TrackValue?.List,
+                    'DI_MUON'
+                  ),
+                  VE_SOM_TIEN: sumTimekeepingValue(
+                    item.TrackValue?.List,
+                    'VE_SOM'
+                  ),
+                  DI_SOM_TIEN: sumTimekeepingValue(
+                    item.TrackValue?.List,
+                    'DI_SOM'
+                  ),
+                  VE_MUON_TIEN: sumTimekeepingValue(
+                    item.TrackValue?.List,
+                    'VE_MUON'
+                  )
+                }
+              })) || []
           } || []
         )
       },
@@ -211,35 +485,85 @@ function MonthlyPayroll(props) {
           )
       },
       {
-        width: width > 767 ? 190 : 120,
+        width: width > 767 ? 190 : 140,
         title: 'Đi muộn việc cá nhân',
         key: 'TrackValue.SO_LAN_DI_MUON_CN',
-        cellRenderer: ({ rowData }) =>
-          rowData?.TrackValue?.SO_LAN_DI_MUON_CN || 0,
+        cellRenderer: ({ rowData, column }) => (
+          <TimekeepingCount
+            count={rowData?.TrackValue?.SO_LAN_DI_MUON_CN}
+            minutes={rowData?.TrackValue?.DI_MUON_CA_NHAN_PHUT}
+            list={rowData?.TrackValue?.List}
+            type="DI_MUON"
+            label={column.title}
+          />
+        ),
+        className: 'tabular-nums',
         sortable: false
       },
       {
-        width: width > 767 ? 180 : 120,
+        width: width > 767 ? 180 : 140,
         title: 'Đi sớm việc công ty',
         key: 'TrackValue.SO_LAN_DI_SOM_CTY',
-        cellRenderer: ({ rowData }) =>
-          rowData?.TrackValue?.SO_LAN_DI_SOM_CTY || 0,
+        cellRenderer: ({ rowData, column }) => (
+          <TimekeepingCount
+            count={rowData?.TrackValue?.SO_LAN_DI_SOM_CTY}
+            minutes={rowData?.TrackValue?.DI_SOM_CONG_TY_PHUT}
+            list={rowData?.TrackValue?.List}
+            type="DI_SOM"
+            label={column.title}
+          />
+        ),
+        className: 'tabular-nums',
         sortable: false
       },
       {
-        width: width > 767 ? 190 : 120,
+        width: width > 767 ? 190 : 140,
         title: 'Về muộn việc công ty',
         key: 'TrackValue.SO_LAN_VE_MUON_CTY',
-        cellRenderer: ({ rowData }) =>
-          rowData?.TrackValue?.SO_LAN_VE_MUON_CTY || 0,
+        cellRenderer: ({ rowData, column }) => (
+          <TimekeepingCount
+            count={rowData?.TrackValue?.SO_LAN_VE_MUON_CTY}
+            minutes={rowData?.TrackValue?.VE_MUON_CONG_TY_PHUT}
+            list={rowData?.TrackValue?.List}
+            type="VE_MUON"
+            label={column.title}
+          />
+        ),
+        className: 'tabular-nums',
         sortable: false
       },
       {
-        width: width > 767 ? 180 : 120,
+        width: width > 767 ? 180 : 140,
         title: 'Về sớm việc cá nhân',
         key: 'TrackValue.SO_LAN_VE_SOM_CN',
+        cellRenderer: ({ rowData, column }) => (
+          <TimekeepingCount
+            count={rowData?.TrackValue?.SO_LAN_VE_SOM_CN}
+            minutes={rowData?.TrackValue?.VE_SOM_CA_NHAN_PHUT}
+            list={rowData?.TrackValue?.List}
+            type="VE_SOM"
+            label={column.title}
+          />
+        ),
+        className: 'tabular-nums',
+        sortable: false
+      },
+      {
+        width: width > 767 ? 180 : 140,
+        title: 'Phạt đi muộn',
+        key: 'TrackValue.DI_MUON_TIEN',
         cellRenderer: ({ rowData }) =>
-          rowData?.TrackValue?.SO_LAN_VE_SOM_CN || 0,
+          PriceHelper.formatVND(-(rowData?.TrackValue?.DI_MUON_TIEN ?? 0)),
+        className: 'tabular-nums',
+        sortable: false
+      },
+      {
+        width: width > 767 ? 180 : 140,
+        title: 'Phạt về sớm',
+        key: 'TrackValue.VE_SOM_TIEN',
+        cellRenderer: ({ rowData }) =>
+          PriceHelper.formatVND(-(rowData?.TrackValue?.VE_SOM_TIEN ?? 0)),
+        className: 'tabular-nums',
         sortable: false
       },
       {
@@ -254,7 +578,26 @@ function MonthlyPayroll(props) {
               )}`
             : PriceHelper.formatVND(
                 rowData.TrackValue.DI_MUON + rowData.TrackValue.VE_SOM
-              )
+              ),
+        hidden: true
+      },
+      {
+        width: width > 767 ? 180 : 140,
+        title: 'Tăng ca đi sớm',
+        key: 'TrackValue.DI_SOM_TIEN',
+        cellRenderer: ({ rowData }) =>
+          PriceHelper.formatVND(rowData?.TrackValue?.DI_SOM_TIEN ?? 0),
+        className: 'tabular-nums',
+        sortable: false
+      },
+      {
+        width: width > 767 ? 180 : 140,
+        title: 'Tăng ca về muộn',
+        key: 'TrackValue.VE_MUON_TIEN',
+        cellRenderer: ({ rowData }) =>
+          PriceHelper.formatVND(rowData?.TrackValue?.VE_MUON_TIEN ?? 0),
+        className: 'tabular-nums',
+        sortable: false
       },
       {
         width: width > 767 ? 200 : 180,
@@ -264,7 +607,8 @@ function MonthlyPayroll(props) {
         cellRenderer: ({ rowData }) =>
           `${PriceHelper.formatVND(
             rowData.TrackValue.DI_SOM + rowData.TrackValue.VE_MUON
-          )}`
+          )}`,
+        hidden: true
       },
       {
         width: width > 767 ? 180 : 180,
@@ -365,11 +709,17 @@ function MonthlyPayroll(props) {
                 'SỐ CÔNG',
                 'PHỤ CẤP NGÀY',
                 'ĐI MUỘN VIỆC CÁ NHÂN',
+                'ĐI MUỘN VIỆC CÁ NHÂN (Phút)',
                 'ĐI SỚM VIỆC CÔNG TY',
+                'ĐI SỚM VIỆC CÔNG TY (Phút)',
                 'VỀ MUỘN VIỆC CÔNG TY',
+                'VỀ MUỘN VIỆC CÔNG TY (Phút)',
                 'VỀ SỚM VIỆC CÁ NHÂN',
+                'VỀ SỚM VIỆC CÁ NHÂN (Phút)',
                 'TỔNG LƯƠNG CHẤM CÔNG',
                 'TỔNG PHẠT (ĐI SỚM / VỀ MUỘN)',
+                'TĂNG CA ĐI SỚM',
+                'TĂNG CA VỀ MUỘN',
                 'TỔNG TĂNG CA, THÊM GIỜ',
                 'TỔNG LƯƠNG THÁNG'
               ]
@@ -400,6 +750,7 @@ function MonthlyPayroll(props) {
                         ((item?.TrackValue?.Config?.Values?.TRO_CAP_NGAY || 0) /
                           2)
                   }
+                  const minutes = getTimekeepingMinutes(item.TrackValue?.List)
                   let newArray = [
                     index + 1,
                     item?.User?.FullName,
@@ -407,13 +758,19 @@ function MonthlyPayroll(props) {
                     (item?.TrackValue?.WorkQtyAllowance || 0) *
                       (item?.TrackValue?.Config?.Values?.TRO_CAP_NGAY || 0),
                     item?.TrackValue?.SO_LAN_DI_MUON_CN,
+                    minutes.DI_MUON_CA_NHAN_PHUT || null,
                     item?.TrackValue?.SO_LAN_DI_SOM_CTY,
+                    minutes.DI_SOM_CONG_TY_PHUT || null,
                     item?.TrackValue?.SO_LAN_VE_MUON_CTY,
+                    minutes.VE_MUON_CONG_TY_PHUT || null,
                     item?.TrackValue?.SO_LAN_VE_SOM_CN,
+                    minutes.VE_SOM_CA_NHAN_PHUT || null,
                     LUONG_CO_BAN,
                     item?.TrackValue.DI_MUON + item?.TrackValue.VE_SOM > 0
                       ? `-${item?.TrackValue.DI_MUON + item?.TrackValue.VE_SOM}`
                       : item?.TrackValue.DI_MUON + item?.TrackValue.VE_SOM,
+                    sumTimekeepingValue(item.TrackValue?.List, 'DI_SOM'),
+                    sumTimekeepingValue(item.TrackValue?.List, 'VE_MUON'),
                     item?.TrackValue.DI_SOM + item?.TrackValue.VE_MUON,
                     TONG_LUONG_THANG
                   ]
@@ -491,9 +848,11 @@ function MonthlyPayroll(props) {
               for (let i = 0; i <= TotalRow; i++) {
                 workbook.getActiveSheet().setFormatter(i + 3, 3, '#,#')
                 workbook.getActiveSheet().setFormatter(i + 3, 4, '#,#')
-                workbook.getActiveSheet().setFormatter(i + 3, 9, '#,#')
-                workbook.getActiveSheet().setFormatter(i + 3, 10, '#,#')
-                workbook.getActiveSheet().setFormatter(i + 3, 11, '#,#')
+                workbook.getActiveSheet().setFormatter(i + 3, 13, '#,#')
+                workbook.getActiveSheet().setFormatter(i + 3, 14, '#,##0')
+                workbook.getActiveSheet().setFormatter(i + 3, 15, '#,##0')
+                workbook.getActiveSheet().setFormatter(i + 3, 16, '#,#')
+                workbook.getActiveSheet().setFormatter(i + 3, 17, '#,#')
               }
 
               window.top?.toastr?.remove()
