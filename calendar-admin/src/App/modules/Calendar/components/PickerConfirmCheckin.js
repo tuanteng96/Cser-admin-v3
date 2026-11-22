@@ -510,7 +510,7 @@ const PickerConfirmCheckin = forwardRef(
               booking: objBooking,
               action: "ADD_EDIT",
             });
-          if (window.top?.appPOS && window.top?.appPOS?.orders) {
+          if (window.top?.appPOS && window.top?.appPOS?.orders && v?.WantedToBuy?.length) {
             let newWantedToBuy = v.WantedToBuy
               ? v.WantedToBuy.map((x) => ({
                   id: x?.ServiceID?.value,
