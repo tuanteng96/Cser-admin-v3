@@ -11,7 +11,7 @@ import {
   DoorClosed,
   DoorOpen,
   RefreshCw,
-  Settings
+  Settings,
 } from "lucide-react";
 import { AppContext } from "../../App";
 import { getCalendarRootMinutes } from "../../../helpers/getCalendarRootMinutes";
@@ -23,6 +23,7 @@ import CalendarCrud from "./_redux/CalendarCrud";
 import { createKaraokeBookingHandlers } from "./booking/karaokeBookingHandlers";
 import ModalTelesalesService from "./components/ModalTelesalesService";
 import PickerConfirmCheckin from "./components/PickerConfirmCheckin";
+import PickerReportKaraoke from "./components/PickerReportKaraoke";
 
 const floorPanelClass = "!rounded-xl !border !border-gray-200 !bg-white !p-4";
 const floorHeaderClass =
@@ -35,11 +36,11 @@ const skeletonCardVisibility = [
   "",
   "!hidden md:!flex",
   "!hidden xl:!flex",
-  "!hidden xl:!flex"
+  "!hidden xl:!flex",
 ];
 
 function RoomMapSkeleton() {
-  return [0, 1].map(floor => (
+  return [0, 1].map((floor) => (
     <div key={floor} className={floorPanelClass} aria-hidden="true">
       <div className="motion-safe:!animate-pulse">
         <div className={floorHeaderClass}>
@@ -54,7 +55,7 @@ function RoomMapSkeleton() {
               className={clsx(
                 roomCardClass,
                 "!flex !flex-col !justify-between !bg-light !p-3",
-                visibility
+                visibility,
               )}
             >
               <div className="!flex !items-center !gap-2">
@@ -73,7 +74,7 @@ function RoomMapSkeleton() {
   ));
 }
 
-const getTextToast = status =>
+const getTextToast = (status) =>
   status ? "Cập nhật lịch thành công !" : "Thêm mới lịch thành công !";
 
 const secondMs = 1_000;
@@ -103,9 +104,9 @@ function RoomUsageTimer({ start }) {
   const elapsed = [
     Math.floor(seconds / 3600),
     Math.floor((seconds % 3600) / 60),
-    seconds % 60
+    seconds % 60,
   ]
-    .map(unit => String(unit).padStart(2, "0"))
+    .map((unit) => String(unit).padStart(2, "0"))
     .join(":");
 
   return (
@@ -120,12 +121,12 @@ function RoomUsageTimer({ start }) {
   );
 }
 
-const checkStar = item => {
+const checkStar = (item) => {
   if (item?.Member?.MobilePhone !== "0000000000") return "";
   return item?.IsNew ? "**" : "*";
 };
 
-const getClassWrap = item => {
+const getClassWrap = (item) => {
   if (item?.Book) {
     if (item?.Book?.Status === "doing") {
       return "!bg-success !border-success !text-white";
@@ -170,7 +171,9 @@ function CalendarKaraokePage() {
   const stocks = useSelector(({ Auth }) => Auth.Stocks);
   const GlobalConfig = useSelector(({ JsonConfig }) => JsonConfig);
   const isQLDL = useSelector(({ Auth }) =>
-    Auth.Groups?.some(group => group.Title.toUpperCase() === "QUẢN LÝ ĐẶT LỊCH")
+    Auth.Groups?.some(
+      (group) => group.Title.toUpperCase() === "QUẢN LÝ ĐẶT LỊCH",
+    ),
   );
   const { pos_mng_pos_mng } = useRoles("pos_mng_pos_mng", AuthCrStockID);
   const stockOptions = pos_mng_pos_mng.StockRoles;
@@ -183,14 +186,14 @@ function CalendarKaraokePage() {
   const pickerConfirmRef = useRef(null);
 
   const onOpenModal = useCallback(
-    booking => {
+    (booking) => {
       setInitialValue({
         ...booking,
-        StockID: booking?.StockID || AuthCrStockID
+        StockID: booking?.StockID || AuthCrStockID,
       });
       setIsModal(true);
     },
-    [AuthCrStockID]
+    [AuthCrStockID],
   );
 
   const onHideModal = () => {
@@ -209,7 +212,7 @@ function CalendarKaraokePage() {
     StatusMember: "",
     StatusBook: "",
     StatusAtHome: "",
-    Tags: ""
+    Tags: "",
   };
 
   const roomBookings = useQuery({
@@ -218,7 +221,7 @@ function CalendarKaraokePage() {
       let CrDate = new Date();
       const newFilters = {
         ...filters,
-        IsMassage: checkout_time
+        IsMassage: checkout_time,
       };
 
       let data = await CalendarCrud.getBooking(newFilters);
@@ -231,7 +234,7 @@ function CalendarKaraokePage() {
       let dataBooks =
         data.books && Array.isArray(data.books)
           ? data.books
-              .map(item => {
+              .map((item) => {
                 let TreatmentJson = item?.TreatmentJson
                   ? JSON.parse(item?.TreatmentJson)
                   : "";
@@ -245,7 +248,7 @@ function CalendarKaraokePage() {
                   title: item.RootTitles,
                   className: `fc-event-solid-${getStatusClss(
                     item.Status,
-                    item
+                    item,
                   )}`,
                   MemberCurrent: {
                     FullName:
@@ -257,19 +260,19 @@ function CalendarKaraokePage() {
                       item?.IsAnonymous ||
                       item.Member?.MobilePhone === "0000000000"
                         ? item?.Phone
-                        : item?.Member?.MobilePhone
+                        : item?.Member?.MobilePhone,
                   },
                   isBook: true,
                   RoomID: TreatmentJson?.ID || TreatmentJson?.value || "",
-                  RoomTitle: TreatmentJson?.label || ""
+                  RoomTitle: TreatmentJson?.label || "",
                 };
               })
-              .filter(item => item.Status !== "TU_CHOI")
+              .filter((item) => item.Status !== "TU_CHOI")
           : [];
 
       let dataBooksAuto =
         data.osList && Array.isArray(data.osList)
-          ? data.osList.map(item => {
+          ? data.osList.map((item) => {
               let obj = {
                 ...item,
                 ID: item?.os?.ID,
@@ -278,7 +281,7 @@ function CalendarKaraokePage() {
                 Member: item.member,
                 MemberCurrent: {
                   FullName: item?.member?.FullName,
-                  MobilePhone: item?.member?.MobilePhone
+                  MobilePhone: item?.member?.MobilePhone,
                 },
                 start: item.os.BookDate,
                 end: moment(item.os.BookDate)
@@ -291,7 +294,7 @@ function CalendarKaraokePage() {
                   item?.os?.RoomStatus === "done" ? "!bg-stripes" : ""
                 }`,
                 RoomID: item?.os?.RoomID || "",
-                RoomTitle: ""
+                RoomTitle: "",
               };
               let newRooms = [];
               if (rsRooms && rsRooms.length > 0) {
@@ -302,7 +305,9 @@ function CalendarKaraokePage() {
                 }
               }
               if (item?.os?.RoomID) {
-                let index = newRooms.findIndex(x => x.ID === item?.os?.RoomID);
+                let index = newRooms.findIndex(
+                  (x) => x.ID === item?.os?.RoomID,
+                );
                 if (index > -1) obj.RoomTitle = newRooms[index].label;
               }
               return obj;
@@ -310,9 +315,9 @@ function CalendarKaraokePage() {
           : [];
 
       const currentBooks = [...dataBooks, ...dataBooksAuto].filter(
-        book =>
+        (book) =>
           (!book.os || book.Status !== "done") &&
-          moment(CrDate).isAfter(book.start)
+          moment(CrDate).isAfter(book.start),
       );
 
       let Rooms = [];
@@ -320,93 +325,93 @@ function CalendarKaraokePage() {
       if (AuthCrStockID) {
         let index =
           rsRooms &&
-          rsRooms.findIndex(x => Number(x.StockID) === Number(AuthCrStockID));
+          rsRooms.findIndex((x) => Number(x.StockID) === Number(AuthCrStockID));
         if (
           index > -1 &&
           rsRooms[index].ListRooms &&
           rsRooms[index].ListRooms.length > 0
         ) {
-          Rooms = rsRooms[index].ListRooms.map(x => ({
+          Rooms = rsRooms[index].ListRooms.map((x) => ({
             label: x.label,
             groupid: x.ID,
             options:
               x.Children && x.Children.length > 0
-                ? x.Children.map(o => {
+                ? x.Children.map((o) => {
                     let obj = {
                       ID: o.ID,
                       label: o.label,
                       value: o.ID,
                       Books: [],
                       Book: null,
-                      NextBooks: []
+                      NextBooks: [],
                     };
                     obj.Books = currentBooks
-                      .filter(book => book.RoomID && book.RoomID === o.ID)
+                      .filter((book) => book.RoomID && book.RoomID === o.ID)
                       .sort(
-                        (a, b) => new Date(a.BookDate) - new Date(b.BookDate)
+                        (a, b) => new Date(a.BookDate) - new Date(b.BookDate),
                       );
                     obj.Book = obj.Books[0] || null;
 
                     let RoomNextBooks = [...(dataBooks || [])]
                       .filter(
-                        x =>
+                        (x) =>
                           x.RoomID &&
                           x.RoomID === o.ID &&
                           (moment(
                             moment(CrDate).format("YYYY-MM-DD HH:mm"),
-                            "YYYY-MM-DD HH:mm"
+                            "YYYY-MM-DD HH:mm",
                           ).isBetween(
                             moment(moment(x.start, "YYYY-MM-DD HH:mm")),
                             moment(moment(x.end, "YYYY-MM-DD HH:mm")),
                             null,
-                            "[]"
+                            "[]",
                           ) ||
                             moment(
                               moment(CrDate).format("YYYY-MM-DD HH:mm"),
-                              "YYYY-MM-DD HH:mm"
+                              "YYYY-MM-DD HH:mm",
                             ).diff(
                               moment(moment(x.start, "YYYY-MM-DD HH:mm")),
-                              "minutes"
-                            ) <= 0)
+                              "minutes",
+                            ) <= 0),
                       )
-                      .filter(x => x.ID !== obj.Book?.ID);
+                      .filter((x) => x.ID !== obj.Book?.ID);
 
                     if (obj.Book && obj.Book?.os) {
                       RoomNextBooks = RoomNextBooks.filter(
-                        x =>
+                        (x) =>
                           !moment(
                             moment(x.start).format("YYYY-MM-DD HH:mm"),
-                            "YYYY-MM-DD HH:mm"
+                            "YYYY-MM-DD HH:mm",
                           ).isBetween(
                             moment(
-                              moment(obj.Book?.BookDate, "YYYY-MM-DD HH:mm")
+                              moment(obj.Book?.BookDate, "YYYY-MM-DD HH:mm"),
                             ),
                             moment(
                               moment(
                                 obj.Book?.BookDate,
-                                "YYYY-MM-DD HH:mm"
-                              ).add(obj.Book?.os.RootMinutes || 90, "minutes")
+                                "YYYY-MM-DD HH:mm",
+                              ).add(obj.Book?.os.RootMinutes || 90, "minutes"),
                             ),
                             null,
-                            "()"
-                          )
+                            "()",
+                          ),
                       );
                     }
 
                     obj.NextBooks = RoomNextBooks.sort(
-                      (a, b) => new Date(a.BookDate) - new Date(b.BookDate)
+                      (a, b) => new Date(a.BookDate) - new Date(b.BookDate),
                     );
                     return obj;
                   })
-                : []
+                : [],
           }));
         }
       }
 
       return {
-        Rooms
+        Rooms,
       };
-    }
+    },
   });
 
   const { data, isFetching, isLoading, isError, refetch } = roomBookings;
@@ -419,7 +424,7 @@ function CalendarKaraokePage() {
 
   useEffect(() => {
     const host = window.top;
-    const newBook = booking => onOpenModal(booking);
+    const newBook = (booking) => onOpenModal(booking);
     const calendarRefetch = () => refetch();
     host.NewBook = newBook;
     host.calendarRefetch = calendarRefetch;
@@ -432,7 +437,7 @@ function CalendarKaraokePage() {
   const {
     onSubmitBooking,
     onFinish,
-    onDeleteBooking
+    onDeleteBooking,
   } = createKaraokeBookingHandlers({
     AuthCrStockID,
     GlobalConfig,
@@ -446,7 +451,7 @@ function CalendarKaraokePage() {
     onHideModal,
     pickerConfirmRef,
     queryClient,
-    setBtnLoading
+    setBtnLoading,
   });
 
   return (
@@ -467,14 +472,14 @@ function CalendarKaraokePage() {
               placeholder="Chọn cơ sở"
               options={stockOptions}
               value={stockOptions.find(
-                stock => Number(stock.ID) === Number(AuthCrStockID)
+                (stock) => Number(stock.ID) === Number(AuthCrStockID),
               )}
-              onChange={stock =>
+              onChange={(stock) =>
                 dispatch(setCrStockID({ CrStockID: stock.value }))
               }
               menuPosition="fixed"
               menuPortalTarget={document.body}
-              styles={{ menuPortal: base => ({ ...base, zIndex: 9999 }) }}
+              styles={{ menuPortal: (base) => ({ ...base, zIndex: 9999 }) }}
               className="select-control select-control-solid w-[165px] md:w-[230px] font-medium"
               classNamePrefix="select"
             />
@@ -496,10 +501,21 @@ function CalendarKaraokePage() {
             <button
               onClick={() => onOpenModal()}
               type="button"
-              className="!h-11 !rounded-[4px] !bg-primary !px-4 !text-white"
+              className="!h-11 !rounded-[4px] !bg-primary !px-4 !text-white text-[14px]"
             >
               Tạo đặt lịch
             </button>
+            <PickerReportKaraoke>
+              {({ open }) => (
+                <button
+                  type="button"
+                  className="text-[14px] !h-11 !whitespace-nowrap !rounded-[4px] !bg-primary-light !px-4 !text-primary hover:!bg-primary hover:!text-white focus-visible:!ring-2 focus-visible:!ring-primary focus-visible:!ring-offset-2"
+                  onClick={open}
+                >
+                  Thống kê
+                </button>
+              )}
+            </PickerReportKaraoke>
             {!isTelesales && (
               <button
                 type="button"
@@ -536,10 +552,7 @@ function CalendarKaraokePage() {
           <>
             {data?.Rooms &&
               data?.Rooms.map((gr, index) => (
-                <section
-                  className={floorPanelClass}
-                  key={gr.groupid || index}
-                >
+                <section className={floorPanelClass} key={gr.groupid || index}>
                   <div className={floorHeaderClass}>
                     <div className="!flex !h-8 !w-8 !shrink-0 !items-center !justify-center !rounded-lg !bg-primary-light !text-primary">
                       <Building2 size={16} aria-hidden="true" />
@@ -562,7 +575,7 @@ function CalendarKaraokePage() {
                               ? "!bg-danger !text-white"
                               : room.Book
                               ? getClassWrap({ Book: room.Book })
-                              : "!bg-secondary !text-[#3F4254]"
+                              : "!bg-secondary !text-[#3F4254]",
                           )}
                           key={i}
                         >
@@ -574,8 +587,8 @@ function CalendarKaraokePage() {
                                 onOpenModal({
                                   TreatmentJson: {
                                     label: room.label,
-                                    value: room.value
-                                  }
+                                    value: room.value,
+                                  },
                                 });
                               } else {
                                 if (room?.Book?.os) {
@@ -688,7 +701,7 @@ function CalendarKaraokePage() {
         show={isRoomSettingsOpen && !isTelesales}
         onHide={() => setIsRoomSettingsOpen(false)}
         AuthCrStockID={AuthCrStockID}
-        StocksList={stocks?.filter(stock => stock.ParentID !== 0) || []}
+        StocksList={stocks?.filter((stock) => stock.ParentID !== 0) || []}
       />
       <PickerConfirmCheckin
         ref={pickerConfirmRef}
