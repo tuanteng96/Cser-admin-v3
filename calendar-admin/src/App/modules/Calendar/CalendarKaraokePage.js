@@ -306,9 +306,13 @@ function CalendarKaraokePage() {
               }
               if (item?.os?.RoomID) {
                 let index = newRooms.findIndex(
-                  (x) => x.ID === item?.os?.RoomID,
+                  (x) =>
+                    x.ID === item?.os?.RoomID || item?.os?.RoomID === x?.label,
                 );
-                if (index > -1) obj.RoomTitle = newRooms[index].label;
+                if (index > -1) {
+                  obj.RoomTitle = newRooms[index].label;
+                  obj.RoomID = newRooms[index].ID;
+                }
               }
               return obj;
             })

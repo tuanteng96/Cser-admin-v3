@@ -29,7 +29,7 @@ function AuthInit({ isConfig, children }) {
         window.Info = {
           AllGroups: [
             {
-              StockID: 12746,
+              StockID: 11340,
               Users: [
                 {
                   ID: 1,
@@ -62,13 +62,13 @@ function AuthInit({ isConfig, children }) {
               ParentID: 0,
             },
             {
-              ID: 12746,
+              ID: 11340,
               Title: "Cser Hà Nội",
               KeySEO:
                 "{T2;08:00;02:00;30}{T3;08:00;02:00;30}{T4;08:00;02:00;30}{T5;08:00;02:00;30}{T6;08:00;02:00;30}{T7;08:00;02:00;30}{CN;08:00;02:00;30}",
             },
             {
-              ID: 12746,
+              ID: 11340,
               Title: "Cser Hồ Chí Minh",
             },
             {
@@ -86,11 +86,11 @@ function AuthInit({ isConfig, children }) {
           ],
           StockRights: [
             {
-              ID: 12746,
+              ID: 11340,
               Title: "Cser Hà Nội",
             },
             {
-              ID: 12746,
+              ID: 11340,
               Title: "Cser Hồ Chí Minh",
             },
             {
@@ -106,14 +106,14 @@ function AuthInit({ isConfig, children }) {
               Title: "Cơ sở B",
             },
           ],
-          CrStockID: 12746, //8975
+          CrStockID: 11340, //8975
           rightsSum: {
             pos: {
               hasRight: true,
               stocks: [
                 [
                   {
-                    ID: 12746,
+                    ID: 11340,
                     Title: "Cser Hà Nội",
                     KeySEO: "[18:20;20:20]{T6;10:20;18:30}{CN;10:20;18:30}",
                     ParentID: 778,
@@ -132,7 +132,7 @@ function AuthInit({ isConfig, children }) {
               hasRight: true,
               stocks: [
                 {
-                  ID: 12746,
+                  ID: 11340,
                   Title: "Cser Hà Nội",
                   KeySEO: "[18:20;20:20]{T6;10:20;18:30}{CN;10:20;18:30}",
                   ParentID: 778,
@@ -150,7 +150,7 @@ function AuthInit({ isConfig, children }) {
               hasRight: true,
               stocks: [
                 {
-                  ID: 12746,
+                  ID: 11340,
                   Title: "Cser Hà Nội",
                   KeySEO: "[18:20;20:20]{T6;10:20;18:30}{CN;10:20;18:30}",
                   ParentID: 778,
@@ -166,7 +166,7 @@ function AuthInit({ isConfig, children }) {
             },
           },
           token:
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjEyMjk0MTAyMTE3MDA5OTYiLCJuYmYiOjE3OTQxNTY1MDgsImV4cCI6MTg4MDU1NjUwOCwiaWF0IjoxNzk0MTU2NTA4fQ.FpIjaTY1J-Y7oABUBcgqAOkofGiTfpcmo7aK9gA2kIE",
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMzM1MDI0NzI2MDAwMjQiLCJuYmYiOjE3OTUxNDcxMDYsImV4cCI6MTg4MTU0NzEwNiwiaWF0IjoxNzk1MTQ3MTA2fQ.5hRr9SuU9LTXUerP8Z8FNNQ2doedmA5cuHab38Vho24",
           rightTree: {
             groups: [
               {
@@ -186,7 +186,7 @@ function AuthInit({ isConfig, children }) {
                         text: "Công cụ hệ thống - Điểm",
                         stocksList: [
                           {
-                            ID: 12746,
+                            ID: 11340,
                             Title: "Cser Beauty Hà Nội",
                           },
                         ],
@@ -212,11 +212,11 @@ function AuthInit({ isConfig, children }) {
                         text: "Pos quản lý",
                         stocksList: [
                           {
-                            ID: 12746,
+                            ID: 11340,
                             Title: "Cser Hà Nội",
                           },
                           {
-                            ID: 12746,
+                            ID: 11340,
                             Title: "Cser Hồ Chí Minh",
                           },
                           {

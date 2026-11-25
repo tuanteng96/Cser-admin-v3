@@ -2,6 +2,10 @@ import React, { useContext, useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import FullCalendar from "@fullcalendar/react";
 import { getDayCalendarMinWidth } from "../../../helpers/getDayCalendarMinWidth";
+import {
+  defaultCalendarSettings,
+  getCalendarSettings,
+} from "../../../helpers/getCalendarSettings";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import resourceTimelinePlugin from "@fullcalendar/resource-timeline";
@@ -480,24 +484,8 @@ function CalendarMassagePage(props) {
 
   const SettingCalendar = useQuery({
     queryKey: ["SettingCalendar", AuthCrStockID],
-    queryFn: async () => {
-      let { data } = await CalendarCrud.getConfigName(`ArticleRel`);
-      let rs = {
-        Tags: "",
-        OriginalServices: [],
-      };
-      if (data && data.length > 0) {
-        const result = JSON.parse(data[0].Value);
-        if (result && typeof result !== "string") {
-          rs = result;
-        }
-      }
-      return rs;
-    },
-    initialData: {
-      Tags: "",
-      OriginalServices: [],
-    },
+    queryFn: getCalendarSettings,
+    initialData: defaultCalendarSettings,
   });
 
   const BanTimeCalendar = useQuery({

@@ -10,6 +10,10 @@ import interactionPlugin from "@fullcalendar/interaction";
 import SidebarCalendar from "../../../components/SidebarCalendar/SidebarCalendar";
 import { toast } from "react-toastify";
 import { getCalendarRoomOption } from "../../../helpers/getCalendarRoomOption";
+import {
+  defaultCalendarSettings,
+  getCalendarSettings,
+} from "../../../helpers/getCalendarSettings";
 import { getDayCalendarMinWidth } from "../../../helpers/getDayCalendarMinWidth";
 import { getOvernightCalendarHours } from "../../../helpers/getOvernightCalendarHours";
 import "../../../_assets/sass/pages/_calendar.scss";
@@ -614,24 +618,8 @@ function CalendarPage(props) {
 
   const SettingCalendar = useQuery({
     queryKey: ["SettingCalendar", AuthCrStockID],
-    queryFn: async () => {
-      let { data } = await CalendarCrud.getConfigName(`ArticleRel`);
-      let rs = {
-        Tags: "",
-        OriginalServices: [],
-      };
-      if (data && data.length > 0) {
-        const result = JSON.parse(data[0].Value);
-        if (result && typeof result !== "string") {
-          rs = result;
-        }
-      }
-      return rs;
-    },
-    initialData: {
-      Tags: "",
-      OriginalServices: [],
-    },
+    queryFn: getCalendarSettings,
+    initialData: defaultCalendarSettings,
   });
 
   const bufferAfterMinutes =

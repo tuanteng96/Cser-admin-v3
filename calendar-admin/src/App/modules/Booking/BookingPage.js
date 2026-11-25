@@ -17,6 +17,7 @@ import clsx from "clsx";
 import { useRoles } from "../../../hooks/useRoles";
 import { ServiceOptionColor } from "../../../components/ModalCalendar/ServiceOptionColor";
 import ArrayHelpers from "../../../helpers/ArrayHelpers";
+import { getCalendarSettings } from "../../../helpers/getCalendarSettings";
 import { isEqual, omit } from "lodash";
 
 moment.locale("vi");
@@ -855,20 +856,10 @@ function BookingPage() {
   });
 
   const loadOptionsTags = async (inputValue) => {
-    let { data } = await CalendarCrud.getConfigName(`ArticleRel`);
-    let rs = {
-      Tags: "",
-      OriginalServices: [],
-    };
-    if (data && data.length > 0) {
-      const result = JSON.parse(data[0].Value);
-      if (result) {
-        rs = result;
-      }
-    }
+    const { Tags } = await getCalendarSettings();
     return {
-      options: rs?.Tags
-        ? rs?.Tags.split(",")
+      options: Tags
+        ? Tags.split(",")
             .map((x) => ({
               label: x,
               value: x,
