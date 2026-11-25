@@ -470,7 +470,7 @@ function CalendarKaraokePage() {
           </h1>
         </div>
         <div className="!flex !flex-wrap !items-center !gap-2">
-          {isQLDL && stockOptions.length > 1 && (
+          {!isTelesales && isQLDL && stockOptions.length > 1 && (
             <Select
               aria-label="Chọn cơ sở"
               placeholder="Chọn cơ sở"
@@ -501,26 +501,27 @@ function CalendarKaraokePage() {
               aria-hidden="true"
             />
           </button>
-          <div className="!flex !items-center !gap-2">
-            <button
-              onClick={() => onOpenModal()}
-              type="button"
-              className="!h-11 !rounded-[4px] !bg-primary !px-4 !text-white text-[14px]"
-            >
-              Tạo đặt lịch
-            </button>
-            <PickerReportKaraoke>
-              {({ open }) => (
-                <button
-                  type="button"
-                  className="text-[14px] !h-11 !whitespace-nowrap !rounded-[4px] !bg-primary-light !px-4 !text-primary hover:!bg-primary hover:!text-white focus-visible:!ring-2 focus-visible:!ring-primary focus-visible:!ring-offset-2"
-                  onClick={open}
-                >
-                  Thống kê
-                </button>
-              )}
-            </PickerReportKaraoke>
-            {!isTelesales && (
+          {!isTelesales && (
+            <div className="!flex !items-center !gap-2">
+              <button
+                onClick={() => onOpenModal()}
+                type="button"
+                className="!h-11 !rounded-[4px] !bg-primary !px-4 !text-white text-[14px]"
+              >
+                Tạo đặt lịch
+              </button>
+              <PickerReportKaraoke>
+                {({ open }) => (
+                  <button
+                    type="button"
+                    className="text-[14px] !h-11 !whitespace-nowrap !rounded-[4px] !bg-primary-light !px-4 !text-primary hover:!bg-primary hover:!text-white focus-visible:!ring-2 focus-visible:!ring-primary focus-visible:!ring-offset-2"
+                    onClick={open}
+                  >
+                    Thống kê
+                  </button>
+                )}
+              </PickerReportKaraoke>
+
               <button
                 type="button"
                 aria-label="Cài đặt phòng"
@@ -531,8 +532,8 @@ function CalendarKaraokePage() {
               >
                 <Settings size={20} aria-hidden="true" />
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </header>
 
@@ -587,6 +588,7 @@ function CalendarKaraokePage() {
                             type="button"
                             className="!relative !z-10 !flex !min-h-[90px] !w-full !flex-1 !flex-col !items-stretch !justify-between !gap-3 !border-0 !bg-transparent !p-3 !text-left !text-inherit !transition-colors hover:!bg-white/5 focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-primary"
                             onClick={() => {
+                              if (isTelesales) return;
                               if (!room?.Book) {
                                 onOpenModal({
                                   TreatmentJson: {
@@ -664,7 +666,10 @@ function CalendarKaraokePage() {
                                     type="button"
                                     className="!inline-flex !items-center !gap-1 !rounded-md !border-0 !bg-white/20 !px-2 !py-0.5 !text-[11px] !font-semibold !leading-5 !text-inherit !tabular-nums !ring-1 !ring-inset !ring-white/20 !transition-colors hover:!bg-white/30 focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-primary"
                                     key={k}
-                                    onClick={() => onOpenModal(o)}
+                                    onClick={() => {
+                                      if (isTelesales) return;
+                                      onOpenModal(o);
+                                    }}
                                   >
                                     <ArrowRight
                                       size={11}

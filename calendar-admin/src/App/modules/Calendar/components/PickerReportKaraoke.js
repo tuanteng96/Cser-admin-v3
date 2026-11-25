@@ -558,16 +558,6 @@ function PickerReportKaraoke({ children }) {
         sortable: false,
       },
       {
-        key: "DaThToan_ThTien",
-        title: "TT Thẻ tiền",
-        dataKey: "DaThToan_ThTien",
-        cellRenderer: ({ rowData }) => {
-          return PriceHelper.formatVND(rowData.DaThToan_ThTien);
-        },
-        width: 180,
-        sortable: false,
-      },
-      {
         key: "ConNo",
         title: "Còn nợ",
         dataKey: "ConNo",
@@ -605,57 +595,10 @@ function PickerReportKaraoke({ children }) {
         sortable: false,
       },
       {
-        key: "Services",
-        title: "Dịch vụ / Nhân viên",
-        dataKey: "Services",
-        cellRenderer: ({ rowData }) => {
-          return (
-            <div>
-              {getServices(rowData)
-                .Staffs.split(",")
-                .map((x) => (
-                  <div>{x}</div>
-                ))}
-            </div>
-          );
-        },
-        width: 350,
-        sortable: false,
-        mobileOptions: {
-          visible: true,
-        },
-      },
-      {
         key: "Desc",
         title: "Ghi chú",
         dataKey: "Desc",
         width: 200,
-        sortable: false,
-        mobileOptions: {
-          visible: true,
-        },
-      },
-      {
-        key: "Rate",
-        title: "Đánh giá",
-        dataKey: "Rate",
-        width: 150,
-        sortable: false,
-        mobileOptions: {
-          visible: true,
-        },
-        cellRenderer: ({ rowData }) => {
-          return getServices(rowData).Rate;
-        },
-      },
-      {
-        key: "RateNote",
-        title: "Nội dung",
-        dataKey: "RateNote",
-        cellRenderer: ({ rowData }) => {
-          return getServices(rowData).RateNote;
-        },
-        width: 350,
         sortable: false,
         mobileOptions: {
           visible: true,
@@ -1877,12 +1820,9 @@ function PickerReportKaraoke({ children }) {
                 "TT CHUYỂN KHOẢN",
                 "TT QUẸT THẺ",
                 "TT VÍ",
-                "TT THẺ TIỀN",
                 "CÒN NỢ",
                 "CHI TIẾT ĐƠN HÀNG",
-                "DỊCH VỤ / NHÂN VIÊN",
                 "GHI CHÚ",
-                "ĐÁNH GIÁ",
                 "NỘI DUNG",
               ];
               Head = filterColumns(Head);
@@ -1938,13 +1878,10 @@ function PickerReportKaraoke({ children }) {
                     rowData.DaThToan_CK,
                     rowData.DaThToan_QT,
                     Math.abs(rowData.DaThToan_Vi),
-                    rowData.DaThToan_ThTien,
                     rowData.ConNo,
                     newOi.map((x) => `${x.name} (x${x.qty})`).join("; "),
                     getServices(rowData).Staffs,
                     rowData?.Desc || "",
-                    getServices(rowData).Rate,
-                    getServices(rowData).RateNote,
                   ]),
                 );
               }
@@ -2474,16 +2411,6 @@ function PickerReportKaraoke({ children }) {
                               )}
                             </div>
                           </div>
-                          {!GlobalConfig?.Admin?.MasExportExcel && (
-                            <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0 text-[13px] text-gray-800">
-                              <div className="pl-5">Tiền thẻ tiền</div>
-                              <div className="leading-5 text-[15px] font-semibold font-title">
-                                {PriceHelper.formatVND(
-                                  SumTotal(data?.Today?.THE_TIEN, "SumTopay"),
-                                )}
-                              </div>
-                            </div>
-                          )}
 
                           <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0">
                             <div>Tiền phí quẹt thẻ</div>
@@ -2572,41 +2499,6 @@ function PickerReportKaraoke({ children }) {
                           )}
                         </div>
                       </div>
-                      {!GlobalConfig?.Admin?.MasExportExcel && (
-                        <div className="bg-white rounded">
-                          <div className="px-5 py-4 border-b">
-                            <div className="leading-5 text-[16px] font-medium uppercase">
-                              Thẻ tiền
-                            </div>
-                          </div>
-
-                          <div
-                            className="overflow-auto"
-                            style={{ height: `${height2Col}px` }}
-                          >
-                            {data?.Today?.THE_TIEN &&
-                              data?.Today?.THE_TIEN.map((item, index) => (
-                                <div
-                                  className="flex border-b border-dashed last:!border-0 px-6 py-3"
-                                  key={index}
-                                >
-                                  <div className="flex-1 font-light">
-                                    {item?.ProdTitle} (x{item?.SumQTy})
-                                  </div>
-                                  <div className="w-[150px] text-right font-semibold font-title">
-                                    {PriceHelper.formatVND(item?.SumTopay)}
-                                  </div>
-                                </div>
-                              ))}
-                            {(!data?.Today?.THE_TIEN ||
-                              data?.Today?.THE_TIEN.length === 0) && (
-                              <div className="flex border-b border-dashed last:!border-0 px-6 py-3 font-light">
-                                Không có dữ liệu.
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      )}
                     </div>
 
                     <div className="bg-white rounded">
