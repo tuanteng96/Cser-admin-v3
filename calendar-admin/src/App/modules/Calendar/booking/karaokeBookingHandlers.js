@@ -369,6 +369,7 @@ export function createKaraokeBookingHandlers(context) {
       ...v,
       MultipleMembers: v?.MultipleMembers || [],
     };
+    
     if (!values.ID) {
       try {
         values = await resolveWalkIn(values);
@@ -520,7 +521,7 @@ export function createKaraokeBookingHandlers(context) {
         );
 
         if (RootsBuy && RootsBuy.length > 0) {
-          const session = await window.top.appPOS.orders(
+          const session = await window.top?.appPOS?.orders(
             objBooking.MemberID,
             RootsBuy.map((x) => ({
               id: x?.ID,
@@ -648,7 +649,7 @@ export function createKaraokeBookingHandlers(context) {
       }
 
       objBooking.History = History;
-
+      
       const dataPost = {
         booking: [objBooking],
       };
@@ -714,7 +715,17 @@ export function createKaraokeBookingHandlers(context) {
         }));
       }
     } catch (error) {
-      toast.error(`Lưu lịch không thành công! (${JSON.stringify(error)})`, {
+      console.error("Lưu lịch thất bại:", error);
+      const response = error?.response?.data;
+      const detail = response?.error || error?.error;
+      const message =
+        (typeof detail === "string" ? detail : detail?.message) ||
+        response?.message ||
+        error?.message ||
+        (typeof error === "string" && error) ||
+        "Lỗi không xác định";
+
+      toast.error(`Lưu lịch không thành công! (${message})`, {
         position: toast.POSITION.TOP_RIGHT,
         autoClose: 3500,
       });

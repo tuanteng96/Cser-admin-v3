@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import DatePicker from "react-datepicker";
 import { useSelector } from "react-redux";
@@ -15,6 +15,12 @@ import { v4 as uuidv4 } from "uuid";
 var loading = (text, callback) => {
   callback && callback();
 };
+
+const getOrderRoomTitles = (services) => [
+  ...new Set(
+    (services || []).map((service) => service?.RoomTitle?.trim()).filter(Boolean),
+  ),
+];
 
 let formatArray = {
   useInfiniteQuery: (page, key = "data") => {
@@ -291,8 +297,6 @@ function PickerReportKaraoke({ children }) {
     DateStart: null,
     DateEnd: null,
   });
-
-  let elRef = useRef(null);
 
   useEffect(() => {
     if (visible) {
@@ -595,6 +599,23 @@ function PickerReportKaraoke({ children }) {
         sortable: false,
       },
       {
+        key: "Services",
+        title: "Danh sách phòng",
+        dataKey: "Services",
+        width: 300,
+        cellRenderer: ({ rowData }) => (
+          <div>
+            {getOrderRoomTitles(rowData?.Services).map((title) => (
+              <div key={title}>{title}</div>
+            ))}
+          </div>
+        ),
+        sortable: false,
+        mobileOptions: {
+          visible: true,
+        },
+      },
+      {
         key: "Desc",
         title: "Ghi chú",
         dataKey: "Desc",
@@ -852,7 +873,7 @@ function PickerReportKaraoke({ children }) {
           ? JSON.parse(rsRooms[0].Value)
           : null;
       let Rooms = [];
-      for (let st of RoomsList) {
+      for (let st of RoomsList || []) {
         if (st?.ListRooms && st?.ListRooms.length > 0) {
           for (let room of st?.ListRooms) {
             if (room.Children && room.Children.length > 0) {
@@ -872,8 +893,12 @@ function PickerReportKaraoke({ children }) {
                   ? obj.Services.map((k) => {
                       let sv = { ...k };
                       if (sv.RoomID) {
-                        let index = Rooms.findIndex((o) => o.ID === sv.RoomID);
-                        if (index > -1) sv.RoomTitle = Rooms[index].label;
+                        let index = Rooms.findIndex(
+                          (o) => o.ID === sv.RoomID || o.label === sv.RoomID,
+                        );
+                        if (index > -1) {
+                          sv.RoomTitle = Rooms[index].label;
+                        }
                       }
                       return sv;
                     })
@@ -1749,7 +1774,7 @@ function PickerReportKaraoke({ children }) {
               ? JSON.parse(rsRooms[0].Value)
               : null;
           let Rooms = [];
-          for (let st of RoomsList) {
+          for (let st of RoomsList || []) {
             if (st?.ListRooms && st?.ListRooms.length > 0) {
               for (let room of st?.ListRooms) {
                 if (room.Children && room.Children.length > 0) {
@@ -1770,7 +1795,7 @@ function PickerReportKaraoke({ children }) {
                           let sv = { ...k };
                           if (sv.RoomID) {
                             let index = Rooms.findIndex(
-                              (o) => o.ID === sv.RoomID,
+                              (o) => o.ID === sv.RoomID || o.label === sv.RoomID,
                             );
                             if (index > -1) sv.RoomTitle = Rooms[index].label;
                           }
@@ -1822,6 +1847,7 @@ function PickerReportKaraoke({ children }) {
                 "TT VÍ",
                 "CÒN NỢ",
                 "CHI TIẾT ĐƠN HÀNG",
+                "DANH SÁCH PHÒNG",
                 "GHI CHÚ",
                 "NỘI DUNG",
               ];
@@ -1880,6 +1906,7 @@ function PickerReportKaraoke({ children }) {
                     Math.abs(rowData.DaThToan_Vi),
                     rowData.ConNo,
                     newOi.map((x) => `${x.name} (x${x.qty})`).join("; "),
+                    getOrderRoomTitles(rowData.Services).join(", "),
                     getServices(rowData).Staffs,
                     rowData?.Desc || "",
                   ]),
@@ -1966,14 +1993,6 @@ function PickerReportKaraoke({ children }) {
     if (!arr || arr.length === 0) return 0;
     return arr.reduce((n, item) => n + item[key], 0);
   };
-
-  let height = elRef?.current?.offsetHeight - 53;
-
-  let height2Col = elRef?.current?.offsetHeight / 2 - 53 - 8;
-
-  if (GlobalConfig?.Admin?.MasExportExcel) {
-    height2Col = height;
-  }
 
   return (
     <>
@@ -2331,9 +2350,9 @@ function PickerReportKaraoke({ children }) {
               )}
               {!isLoading && (
                 <div>
-                  <div className="grid grid-cols-1 gap-4 mb-4 xl:grid-cols-4 md:grid-cols-2 lg:flex-row">
+                  <div className="grid auto-rows-fr grid-cols-1 gap-4 mb-4 xl:grid-cols-4 md:grid-cols-2">
                     <div>
-                      <div className="grid grid-cols-1 gap-4" ref={elRef}>
+                      <div className="grid grid-cols-1 gap-4">
                         <div className="bg-white rounded">
                           <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0">
                             <div>Tổng đơn hàng</div>
@@ -2465,18 +2484,15 @@ function PickerReportKaraoke({ children }) {
                         </div>
                       </div>
                     </div>
-                    <div className="flex flex-col gap-4">
-                      <div className="bg-white rounded">
+                    <div className="grid">
+                      <div className="flex flex-col bg-white rounded">
                         <div className="px-5 py-4 border-b">
                           <div className="leading-5 text-[16px] font-medium uppercase">
                             Sản phẩm
                           </div>
                         </div>
 
-                        <div
-                          className="overflow-auto"
-                          style={{ height: `${height2Col}px` }}
-                        >
+                        <div className="h-0 grow overflow-auto">
                           {data?.Today?.SP_BAN_RA &&
                           data?.Today?.SP_BAN_RA.length > 0 ? (
                             data?.Today?.SP_BAN_RA.map((item, index) => (
@@ -2501,17 +2517,15 @@ function PickerReportKaraoke({ children }) {
                       </div>
                     </div>
 
-                    <div className="bg-white rounded">
+                    <div className="flex flex-col bg-white rounded">
                       <div className="px-5 py-4 border-b">
                         <div className="leading-5 text-[16px] font-medium uppercase">
                           Giờ hát
                         </div>
                       </div>
-                      <div
-                        className="overflow-auto"
-                        style={{ height: `${height}px` }}
-                      >
+                      <div className="h-0 grow overflow-auto">
                         <div>
+                          {console.log(data?.Today?.DV_BAN_RA)}
                           {data?.Today?.DV_BAN_RA &&
                           data?.Today?.DV_BAN_RA.length > 0 ? (
                             data?.Today?.DV_BAN_RA.map((item, index) => (
@@ -2520,7 +2534,8 @@ function PickerReportKaraoke({ children }) {
                                 key={index}
                               >
                                 <div className="flex-1 font-light">
-                                  {item?.ProdTitle} (x{item?.SumQTy})
+                                  {item?.ProdTitle} ({item?.SumCount} phòng -{" "}
+                                  {item?.SumQTy} tiếng)
                                 </div>
                                 <div className="w-[150px] text-right font-semibold font-title">
                                   {PriceHelper.formatVND(item?.SumTopay)}
@@ -2535,16 +2550,13 @@ function PickerReportKaraoke({ children }) {
                         </div>
                       </div>
                     </div>
-                    <div className="bg-white rounded">
+                    <div className="flex flex-col bg-white rounded">
                       <div className="px-5 py-4 border-b">
                         <div className="leading-5 text-[16px] font-medium uppercase">
                           Combo
                         </div>
                       </div>
-                      <div
-                        className="overflow-auto"
-                        style={{ height: `${height}px` }}
-                      >
+                      <div className="h-0 grow overflow-auto">
                         {data?.Today?.COMBOS &&
                         data?.Today?.COMBOS.length > 0 ? (
                           data?.Today?.COMBOS.map((item, index) => (
