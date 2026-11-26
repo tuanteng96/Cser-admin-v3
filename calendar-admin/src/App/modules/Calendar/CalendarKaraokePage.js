@@ -31,6 +31,8 @@ const floorHeaderClass =
 const roomGridClass =
   "!grid !auto-rows-fr !grid-cols-1 sm:!grid-cols-2 md:!grid-cols-3 xl:!grid-cols-5 !items-stretch !gap-4 !pt-3";
 const roomCardClass = "!min-h-[143px] !min-w-0 !rounded-xl";
+const roomGradientClass = "!bg-gradient-to-br !from-white/20 !via-transparent !to-black/15";
+const bookedRoomClass = "!bg-primary !border-primary !text-white";
 const skeletonCardVisibility = [
   "",
   "",
@@ -132,7 +134,7 @@ const getClassWrap = (item) => {
       return "!bg-success !border-success !text-white";
     }
     if (item?.Book?.Status === "XAC_NHAN") {
-      return "!bg-primary !border-primary !text-white";
+      return bookedRoomClass;
     }
   } else {
     return "!bg-[#fffde0]";
@@ -318,7 +320,14 @@ function CalendarKaraokePage() {
             })
           : [];
 
-      const currentBooks = [...dataBooks, ...dataBooksAuto].filter(
+      const allBookings = [...dataBooks, ...dataBooksAuto];
+      const unassignedBookings = allBookings
+        .filter(({ RoomID }) =>
+          ["", "0"].includes(String(RoomID || "").trim()),
+        )
+        .sort((a, b) => new Date(a.BookDate) - new Date(b.BookDate));
+
+      const currentBooks = allBookings.filter(
         (book) =>
           (!book.os || book.Status !== "done") &&
           moment(CrDate).isAfter(book.start),
@@ -414,11 +423,28 @@ function CalendarKaraokePage() {
 
       return {
         Rooms,
+        unassignedBookings,
       };
     },
   });
 
   const { data, isFetching, isLoading, isError, refetch } = roomBookings;
+  const unassignedBookings = data?.unassignedBookings || [];
+  const roomGroups = data?.Rooms || [];
+  const groups = unassignedBookings.length
+    ? [
+        {
+          groupid: "unassigned",
+          label: "Chưa chọn phòng",
+          isUnassigned: true,
+          options: unassignedBookings.map((booking) => ({
+            ID: `${booking.os ? "os" : "book"}-${booking.ID}`,
+            Book: booking,
+          })),
+        },
+        ...roomGroups,
+      ]
+    : roomGroups;
 
   useEffect(() => {
     const root = document.documentElement;
@@ -501,39 +527,42 @@ function CalendarKaraokePage() {
               aria-hidden="true"
             />
           </button>
-          {!isTelesales && (
-            <div className="!flex !items-center !gap-2">
-              <button
-                onClick={() => onOpenModal()}
-                type="button"
-                className="!h-11 !rounded-[4px] !bg-primary !px-4 !text-white text-[14px]"
-              >
-                Tạo đặt lịch
-              </button>
-              <PickerReportKaraoke>
-                {({ open }) => (
-                  <button
-                    type="button"
-                    className="text-[14px] !h-11 !whitespace-nowrap !rounded-[4px] !bg-primary-light !px-4 !text-primary hover:!bg-primary hover:!text-white focus-visible:!ring-2 focus-visible:!ring-primary focus-visible:!ring-offset-2"
-                    onClick={open}
-                  >
-                    Thống kê
-                  </button>
-                )}
-              </PickerReportKaraoke>
 
-              <button
-                type="button"
-                aria-label="Cài đặt phòng"
-                aria-haspopup="dialog"
-                title="Cài đặt phòng"
-                className="!flex !h-11 !w-11 !items-center !justify-center !rounded-[4px] !bg-primary-light !text-primary"
-                onClick={() => setIsRoomSettingsOpen(true)}
-              >
-                <Settings size={20} aria-hidden="true" />
-              </button>
-            </div>
-          )}
+          <div className="!flex !items-center !gap-2">
+            <button
+              onClick={() => onOpenModal()}
+              type="button"
+              className="!h-11 !rounded-[4px] !bg-primary !px-4 !text-white text-[14px]"
+            >
+              Tạo đặt lịch
+            </button>
+            {!isTelesales && (
+              <>
+                <PickerReportKaraoke>
+                  {({ open }) => (
+                    <button
+                      type="button"
+                      className="text-[14px] !h-11 !whitespace-nowrap !rounded-[4px] !bg-primary-light !px-4 !text-primary hover:!bg-primary hover:!text-white focus-visible:!ring-2 focus-visible:!ring-primary focus-visible:!ring-offset-2"
+                      onClick={open}
+                    >
+                      Thống kê
+                    </button>
+                  )}
+                </PickerReportKaraoke>
+
+                <button
+                  type="button"
+                  aria-label="Cài đặt phòng"
+                  aria-haspopup="dialog"
+                  title="Cài đặt phòng"
+                  className="!flex !h-11 !w-11 !items-center !justify-center !rounded-[4px] !bg-primary-light !text-primary"
+                  onClick={() => setIsRoomSettingsOpen(true)}
+                >
+                  <Settings size={20} aria-hidden="true" />
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </header>
 
@@ -549,25 +578,28 @@ function CalendarKaraokePage() {
             Không tải được sơ đồ phòng. Vui lòng thử làm mới.
           </p>
         )}
-        {!isLoading && !isError && !data?.Rooms?.length && (
-          <p className="!m-0 !text-gray-600">Cơ sở này chưa có phòng.</p>
-        )}
         {isLoading && <RoomMapSkeleton />}
         {!isLoading && (
           <>
-            {data?.Rooms &&
-              data?.Rooms.map((gr, index) => (
-                <section className={floorPanelClass} key={gr.groupid || index}>
+            {groups.map(
+              (gr, index) => (
+                <section
+                  aria-label={gr.isUnassigned ? gr.label : undefined}
+                  className={floorPanelClass}
+                  key={gr.groupid || index}
+                >
                   <div className={floorHeaderClass}>
                     <div className="!flex !h-8 !w-8 !shrink-0 !items-center !justify-center !rounded-lg !bg-primary-light !text-primary">
                       <Building2 size={16} aria-hidden="true" />
                     </div>
-                    <h3 className="!m-0 !min-w-0 !flex-1 !break-words !text-[15px] !font-semibold !leading-5 !text-gray-800">
+                    <h2 className="!m-0 !min-w-0 !flex-1 !break-words !text-[15px] !font-semibold !leading-5 !text-gray-800">
                       {gr.label}
-                    </h3>
-                    <span className="!shrink-0 !rounded-full !bg-gray-100 !px-3 !py-1 !text-[12px] !font-medium !text-gray-600">
-                      {gr.options?.length || 0} phòng
-                    </span>
+                    </h2>
+                    {!gr.isUnassigned && (
+                      <span className="!shrink-0 !rounded-full !bg-gray-100 !px-3 !py-1 !text-[12px] !font-medium !text-gray-600">
+                        {gr.options?.length || 0} phòng
+                      </span>
+                    )}
                   </div>
                   <div className={roomGridClass}>
                     {gr.options &&
@@ -575,20 +607,24 @@ function CalendarKaraokePage() {
                         <div
                           className={clsx(
                             roomCardClass,
-                            "!relative !isolate !flex !flex-col !overflow-hidden !border-0 !bg-gradient-to-br !from-white/20 !via-transparent !to-black/15 !shadow-sm !transition-shadow hover:!shadow-md focus-within:!ring-2 focus-within:!ring-primary/30",
+                            roomGradientClass,
+                            "!relative !isolate !flex !flex-col !overflow-hidden !border-0 !shadow-sm !transition-shadow hover:!shadow-md focus-within:!ring-2 focus-within:!ring-primary/30",
                             room.label?.toLowerCase().includes("bảo trì")
                               ? "!bg-danger !text-white"
-                              : room.Book
-                              ? getClassWrap({ Book: room.Book })
-                              : "!bg-secondary !text-[#3F4254]",
+                              : (room.Book && getClassWrap({ Book: room.Book })) ||
+                                "!bg-secondary !text-[#3F4254]",
                           )}
-                          key={i}
+                          key={room.ID || i}
                         >
                           <button
                             type="button"
+                            disabled={Boolean(
+                              gr.isUnassigned &&
+                                room.Book?.os &&
+                                (isTelesales || !room.Book.os.MemberID),
+                            )}
                             className="!relative !z-10 !flex !min-h-[90px] !w-full !flex-1 !flex-col !items-stretch !justify-between !gap-3 !border-0 !bg-transparent !p-3 !text-left !text-inherit !transition-colors hover:!bg-white/5 focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-primary"
                             onClick={() => {
-                              if (isTelesales) return;
                               if (!room?.Book) {
                                 onOpenModal({
                                   TreatmentJson: {
@@ -598,6 +634,7 @@ function CalendarKaraokePage() {
                                 });
                               } else {
                                 if (room?.Book?.os) {
+                                  if (isTelesales) return;
                                   if (isTelesales) {
                                     setTelesalesService(room.Book);
                                   } else {
@@ -635,9 +672,16 @@ function CalendarKaraokePage() {
                             </div>
                             <div className="!flex !flex-wrap !items-end !justify-between !gap-2">
                               <div className="!min-w-0 !flex-1">
-                                <div className="!break-words !text-[15px] !font-semibold !leading-5 !tracking-wide">
-                                  {room.label}
-                                </div>
+                                {room.label && (
+                                  <div className="!break-words !text-[15px] !font-semibold !leading-5 !tracking-wide">
+                                    {room.label}
+                                  </div>
+                                )}
+                                {gr.isUnassigned && (
+                                  <span className="!sr-only">
+                                    {room.Book.MemberCurrent?.FullName || room.Book.FullName}
+                                  </span>
+                                )}
                                 <div className="!mt-0.5 !text-[10px] !font-medium !leading-4 !opacity-80">
                                   {room.Book
                                     ? room.Book.Status === "doing"
@@ -661,22 +705,24 @@ function CalendarKaraokePage() {
                           {room.NextBooks?.length > 0 && (
                             <div className="!relative !z-10 !mx-3 !border-t !border-white/20 !py-2">
                               <div className="!flex !flex-wrap !items-center !gap-1.5">
-                                {room.NextBooks.map((o, k) => (
+                                {room.NextBooks.map((booking) => (
                                   <button
                                     type="button"
-                                    className="!inline-flex !items-center !gap-1 !rounded-md !border-0 !bg-white/20 !px-2 !py-0.5 !text-[11px] !font-semibold !leading-5 !text-inherit !tabular-nums !ring-1 !ring-inset !ring-white/20 !transition-colors hover:!bg-white/30 focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-primary"
-                                    key={k}
-                                    onClick={() => {
-                                      if (isTelesales) return;
-                                      onOpenModal(o);
-                                    }}
+                                    className={clsx(
+                                      "!inline-flex !items-center !gap-1 !rounded-md !border-0 !px-2 !py-0.5 !text-[11px] !font-semibold !leading-5 !tabular-nums !ring-1 !ring-inset !ring-white/20 focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-primary",
+                                      room.Book
+                                        ? "!bg-white/20 !text-inherit !transition-colors hover:!bg-white/30"
+                                        : [bookedRoomClass, roomGradientClass, "hover:!brightness-110"],
+                                    )}
+                                    key={booking.ID}
+                                    onClick={() => onOpenModal(booking)}
                                   >
                                     <ArrowRight
                                       size={11}
                                       className="!opacity-70"
                                       aria-hidden="true"
                                     />
-                                    {moment(o.start).format("HH:mm")}
+                                    {moment(booking.start).format("HH:mm")}
                                   </button>
                                 ))}
                               </div>
@@ -686,7 +732,11 @@ function CalendarKaraokePage() {
                       ))}
                   </div>
                 </section>
-              ))}
+              ),
+            )}
+            {!isError && !roomGroups.length && (
+              <p className="!m-0 !text-gray-600">Cơ sở này chưa có phòng.</p>
+            )}
           </>
         )}
       </div>

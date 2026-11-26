@@ -957,7 +957,7 @@ function ModalCalendarKaraoke({
                             >
                               Đặt lịch ngay
                             </button>
-                            {pos_mng_pos_mng?.hasRight && onFinish && (
+                            {!isTelesales && pos_mng_pos_mng?.hasRight && onFinish && (
                               <button
                                 type="button"
                                 className={`btn btn-sm btn-primary ml-2 flex-1 ${
@@ -1110,7 +1110,7 @@ function ModalCalendarKaraoke({
                                       </Dropdown.Menu>
                                     </Dropdown>
 
-                                    {pos_mng_pos_mng?.hasRight && (
+                                    {!isTelesales && pos_mng_pos_mng?.hasRight && (
                                       <button
                                         type="button"
                                         className={`btn btn-sm btn-primary ml-2 flex-1 text-truncate ${
