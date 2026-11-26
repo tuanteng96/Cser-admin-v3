@@ -11,7 +11,13 @@ SelectStocks.defaultProps = {
   allStock: true,
 };
 
-function SelectStocks({ value, allStock, StockRoles = null, ...props }) {
+function SelectStocks({
+  value,
+  allStock,
+  StockRoles = null,
+  ...props
+}) {
+
   const [StocksList, setStocksList] = useState([]);
   const {
     posHasRight,
@@ -42,7 +48,7 @@ function SelectStocks({ value, allStock, StockRoles = null, ...props }) {
         newStocks = newStocks.filter(
           (o) =>
             posPermissionStocks &&
-            posPermissionStocks.some((x) => o.ID === x.ID)
+            posPermissionStocks.some((x) => o.ID === x.ID),
         );
       }
     }
@@ -53,11 +59,11 @@ function SelectStocks({ value, allStock, StockRoles = null, ...props }) {
           ...item,
           label: item.Title || item.label,
           value: item.ID || item.value,
-        }))
+        })),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [posHasRight, posIsAllStocks, posPermissionStocks]);
-  
+
   return (
     <Select
       placeholder="Chọn cơ cở"
@@ -65,7 +71,7 @@ function SelectStocks({ value, allStock, StockRoles = null, ...props }) {
       options={StockRoles || StocksList}
       className="select-control"
       value={(StockRoles || StocksList).filter(
-        (item) => Number(value) === Number(item.value)
+        (item) => Number(value) === Number(item.value),
       )}
       {...props}
     />

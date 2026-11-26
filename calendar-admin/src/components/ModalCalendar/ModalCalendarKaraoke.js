@@ -160,9 +160,16 @@ function ModalCalendarKaraoke({
   const memberSelectRef = useRef(null);
   const finishOnSubmit = useRef(false);
 
-  const { adminTools_byStock, pos_mng_pos_mng } = useRoles([
+  const {
+    adminTools_byStock,
+    pos_mng_pos_mng,
+    co_ban_tele,
+    nang_cao_tele,
+  } = useRoles([
     "adminTools_byStock",
     "pos_mng_pos_mng",
+    "co_ban_tele",
+    "nang_cao_tele",
   ]);
 
   const {
@@ -830,6 +837,13 @@ function ModalCalendarKaraoke({
                       )}
                     </div>
                     <SelectStocks
+                      StockRoles={
+                        isTelesales
+                          ? co_ban_tele?.StockRoles ||
+                            nang_cao_tele?.StockRoles ||
+                            []
+                          : null
+                      }
                       className={`select-control mt-2 ${
                         errors.StockID && touched.StockID
                           ? "is-invalid solid-invalid"
@@ -957,35 +971,37 @@ function ModalCalendarKaraoke({
                             >
                               Đặt lịch ngay
                             </button>
-                            {!isTelesales && pos_mng_pos_mng?.hasRight && onFinish && (
-                              <button
-                                type="button"
-                                className={`btn btn-sm btn-primary ml-2 flex-1 ${
-                                  btnLoading.isBtnGuestsArrive
-                                    ? "spinner spinner-white spinner-right"
-                                    : ""
-                                } w-auto my-0 mr-0 h-auto`}
-                                disabled={
-                                  isLoading ||
-                                  isSubmitting ||
-                                  loadingNow ||
-                                  btnLoading.isBtnBooking ||
-                                  btnLoading.isBtnGuestsArrive ||
-                                  WALK_IN.isLoading
-                                }
-                                onClick={async () => {
-                                  if (finishOnSubmit.current) return;
-                                  finishOnSubmit.current = true;
-                                  try {
-                                    await formikProps.submitForm();
-                                  } finally {
-                                    finishOnSubmit.current = false;
+                            {!isTelesales &&
+                              pos_mng_pos_mng?.hasRight &&
+                              onFinish && (
+                                <button
+                                  type="button"
+                                  className={`btn btn-sm btn-primary ml-2 flex-1 ${
+                                    btnLoading.isBtnGuestsArrive
+                                      ? "spinner spinner-white spinner-right"
+                                      : ""
+                                  } w-auto my-0 mr-0 h-auto`}
+                                  disabled={
+                                    isLoading ||
+                                    isSubmitting ||
+                                    loadingNow ||
+                                    btnLoading.isBtnBooking ||
+                                    btnLoading.isBtnGuestsArrive ||
+                                    WALK_IN.isLoading
                                   }
-                                }}
-                              >
-                                Khách đến
-                              </button>
-                            )}
+                                  onClick={async () => {
+                                    if (finishOnSubmit.current) return;
+                                    finishOnSubmit.current = true;
+                                    try {
+                                      await formikProps.submitForm();
+                                    } finally {
+                                      finishOnSubmit.current = false;
+                                    }
+                                  }}
+                                >
+                                  Khách đến
+                                </button>
+                              )}
                           </div>
                         )}
                         {values?.ID && (
