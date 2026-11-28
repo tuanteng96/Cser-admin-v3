@@ -9,6 +9,10 @@ import * as Yup from "yup";
 import { useSelector } from "react-redux";
 import moment from "moment";
 import CalendarCrud from "../../App/modules/Calendar/_redux/CalendarCrud";
+import {
+  getBookingTitleColor,
+  isTentativeCalendarBooking,
+} from "../../helpers/calendarStatusColors";
 import { toUrlServer } from "../../helpers/AssetsHelpers";
 import ModalCreateMember from "../ModalCreateMember/ModalCreateMember";
 import SelectStaffsService2 from "../Select/SelectStaffsService2/SelectStaffsService2";
@@ -151,6 +155,7 @@ function ModalCalendarNola({
   onDelete,
   TagsList,
   isTelesales,
+  statusColors,
 }) {
   let isMultipleMembers =
     window?.top?.GlobalConfig?.Admin?.isMultipleMembersBook;
@@ -445,29 +450,34 @@ function ModalCalendarNola({
 
   const getTitleModal = (Status, formikProps) => {
     const { setFieldValue } = formikProps;
-    let isAuto =
-      initialValue?.Desc &&
-      initialValue?.Desc?.toUpperCase().indexOf("TỰ ĐỘNG ĐẶT LỊCH") > -1;
+    const description = loadedBooking ? loadedBooking.Desc : initialValue?.Desc;
+    const isAuto = isTentativeCalendarBooking(description);
     if (!Status) {
       return "Đặt lịch dịch vụ";
     }
+
+    const color = getBookingTitleColor(statusColors, Status, description);
+    const style = color ? { color } : undefined;
     if (Status === "CHUA_XAC_NHAN") {
-      return <span className="text-warning">Chưa xác nhận</span>;
+      return (
+        <span className={color ? undefined : "text-warning"} style={style}>
+          Chưa xác nhận
+        </span>
+      );
     }
     return (
       <Dropdown>
         <Dropdown.Toggle
-          className={`bg-transparent p-0 border-0 modal-dropdown-title ${
-            Status === "XAC_NHAN"
-              ? isAuto
-                ? "text-primary1"
-                : "text-primary"
-              : ""
-          } ${
-            Status === "KHACH_KHONG_DEN" || Status === "TU_CHOI"
-              ? "text-danger"
-              : ""
-          } ${Status === "KHACH_DEN" ? "text-success" : ""}`}
+          className={clsx(
+            "bg-transparent p-0 border-0 modal-dropdown-title",
+            !color && {
+              "text-primary1": Status === "XAC_NHAN" && isAuto,
+              "text-primary": Status === "XAC_NHAN" && !isAuto,
+              "text-danger": Status === "KHACH_KHONG_DEN" || Status === "TU_CHOI",
+              "text-success": Status === "KHACH_DEN",
+            },
+          )}
+          style={style}
           id="dropdown-custom-1"
         >
           <span>

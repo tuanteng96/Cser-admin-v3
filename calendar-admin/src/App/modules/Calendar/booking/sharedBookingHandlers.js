@@ -685,13 +685,13 @@ export function createSharedBookingHandlers({
   };
 
   const onFinish = async (v) => {
-    // if (isMultipleMembers) {
-    //   pickerConfirmRef?.current?.open({
-    //     ...v,
-    //     MultipleMembers: v?.MultipleMembers || [],
-    //   });
-    //   return;
-    // }
+    if (isMultipleMembers) {
+      pickerConfirmRef?.current?.open({
+        ...v,
+        MultipleMembers: v?.MultipleMembers || [],
+      });
+      return;
+    }
 
     setBtnLoading((prevState) => ({
       ...prevState,

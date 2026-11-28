@@ -315,6 +315,13 @@ const getReportService = (data) => {
   );
 };
 
+const getListStaffRose = (data) => {
+  return axiosClient.post(
+    "/api/v3/r23/nhan-vien/hoa-hong",
+    JSON.stringify(data),
+  );
+};
+
 const getOsTimeisUp = () => {
   return axiosClient.get("/api/v3/OrderService25@TimeisUp");
 };
@@ -410,6 +417,7 @@ const CalendarCrud = {
   getReportOverallSales,
   getReportSellOut,
   getReportService,
+  getListStaffRose,
   getOsTimeisUp,
   urlAction,
   getAllWorkSheet,

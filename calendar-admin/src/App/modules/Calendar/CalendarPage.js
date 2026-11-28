@@ -11,6 +11,10 @@ import SidebarCalendar from "../../../components/SidebarCalendar/SidebarCalendar
 import { toast } from "react-toastify";
 import { getCalendarRoomOption } from "../../../helpers/getCalendarRoomOption";
 import {
+  applyCalendarEventColors,
+  isTentativeCalendarBooking,
+} from "../../../helpers/calendarStatusColors";
+import {
   defaultCalendarSettings,
   getCalendarSettings,
 } from "../../../helpers/getCalendarSettings";
@@ -116,11 +120,8 @@ const formatTimeOpenClose = ({ Text, InitialTime, Date }) => {
 };
 
 const getStatusClss = (Status, item) => {
-  const isAuto =
-    item?.Desc && item.Desc.toUpperCase().indexOf("TỰ ĐỘNG ĐẶT LỊCH");
   if (Status === "XAC_NHAN") {
-    if (isAuto !== "" && isAuto > -1) return "primary1";
-    return "primary";
+    return isTentativeCalendarBooking(item?.Desc) ? "primary1" : "primary";
   }
   if (Status === "CHUA_XAC_NHAN") {
     return "warning";
@@ -624,6 +625,7 @@ function CalendarPage(props) {
 
   const bufferAfterMinutes =
     Number(SettingCalendar?.data?.bufferAfterMinutes) || 0;
+  const statusColors = SettingCalendar.data?.StatusColors;
 
   const BanTimeCalendar = useQuery({
     queryKey: ["BanTimeCalendar", AuthCrStockID],
@@ -1321,6 +1323,7 @@ function CalendarPage(props) {
         <div className="d-flex flex-column flex-xl-row h-100">
           <SidebarCalendar
             filters={filters}
+            statusColors={statusColors}
             onOpenModal={onOpenModal}
             onSubmit={getFiltersBooking}
             //initialView={initialView}
@@ -1544,7 +1547,7 @@ function CalendarPage(props) {
                       ref={CalendarClassRef}
                     >
                       {(CalendarClass) => (
-                        <PickerControlBookOnline>
+                        <PickerControlBookOnline statusColors={statusColors}>
                           {(ControlBookOnline) => (
                             <PickerCalendarRooms
                               onOpenModal={onOpenModal}
@@ -1552,6 +1555,7 @@ function CalendarPage(props) {
                               ref={CalendarRoomsRef}
                               isTelesales={isTelesales}
                               setTelesalesService={setTelesalesService}
+                              statusColors={statusColors}
                             >
                               {(CalendarRooms) => (
                                 <Select
@@ -1680,6 +1684,7 @@ function CalendarPage(props) {
                       {pos_mng_pos_mng?.hasRight && (
                         <PickerSettingCalendar
                           SettingCalendar={SettingCalendar}
+                          editStatusColors
                         >
                           {({ open }) => (
                             <Dropdown.Item href="#" onClick={open}>
@@ -2107,7 +2112,9 @@ function CalendarPage(props) {
                 }
                 // Ghép khoảng nghỉ thành background event để dùng nền gạch chéo có sẵn.
                 events={[
-                  ...(ListCalendars?.data || []),
+                  ...(ListCalendars.data || []).map((event) =>
+                    applyCalendarEventColors(event, statusColors),
+                  ),
                   ...(["dayGridMonth", "listWeek"].includes(
                     topCalendar?.type?.value,
                   )
@@ -2438,6 +2445,7 @@ function CalendarPage(props) {
       />
       <BookingModal
         show={isModal}
+        statusColors={statusColors}
         onHide={onHideModal}
         onSubmit={onSubmitBooking}
         onFinish={onFinish}

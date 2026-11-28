@@ -166,7 +166,7 @@ function AuthInit({ isConfig, children }) {
             },
           },
           token:
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMzM1MDI0NzI2MDAwMjQiLCJuYmYiOjE3OTUxNDcxMDYsImV4cCI6MTg4MTU0NzEwNiwiaWF0IjoxNzk1MTQ3MTA2fQ.5hRr9SuU9LTXUerP8Z8FNNQ2doedmA5cuHab38Vho24",
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMzM1MDI0NzI2MDAwMjQiLCJuYmYiOjE3OTU1OTE5OTgsImV4cCI6MTg4MTk5MTk5OCwiaWF0IjoxNzk1NTkxOTk4fQ.TYY2hvmO3xhlPktUlyErasRMIad3lcLUjQzgqvsIWuI",
           rightTree: {
             groups: [
               {

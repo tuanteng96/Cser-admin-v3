@@ -6,6 +6,12 @@ import CalendarCrud from "../_redux/CalendarCrud";
 
 import moment from "moment";
 import { getCalendarRootMinutes } from "../../../../helpers/getCalendarRootMinutes";
+import {
+  getCalendarColorChannels,
+  getCalendarContrastingColor,
+  getCalendarStatusColor,
+  isTentativeCalendarBooking,
+} from "../../../../helpers/calendarStatusColors";
 import { Form, Formik } from "formik";
 import clsx from "clsx";
 import {
@@ -25,6 +31,7 @@ const PickerCalendarRooms = forwardRef(
       setInitialValue,
       isTelesales,
       setTelesalesService,
+      statusColors,
     },
     ref,
   ) => {
@@ -625,11 +632,8 @@ const PickerCalendarRooms = forwardRef(
     };
 
     const getStatusClss = (Status, item) => {
-      const isAuto =
-        item?.Desc && item.Desc.toUpperCase().indexOf("TỰ ĐỘNG ĐẶT LỊCH");
       if (Status === "XAC_NHAN") {
-        if (isAuto !== "" && isAuto > -1) return "primary1";
-        return "primary";
+        return isTentativeCalendarBooking(item?.Desc) ? "primary1" : "primary";
       }
       if (Status === "CHUA_XAC_NHAN") {
         return "warning";
@@ -646,6 +650,28 @@ const PickerCalendarRooms = forwardRef(
       if (Status === "done") {
         return "secondary";
       }
+    };
+
+    const getBookingAppearance = (item, className) => {
+      const { Book, Offlines } = item;
+      const color =
+        !Offlines?.length &&
+        getCalendarStatusColor(
+          statusColors,
+          Book?.os?.Status ?? Book?.Status,
+          Book?.os ? Book.os.Desc : Book?.Desc,
+        );
+
+      if (!color) return { className: clsx(className, getClassWrap(item)) };
+
+      return {
+        className,
+        style: {
+          backgroundColor: color,
+          borderColor: color,
+          color: getCalendarContrastingColor(getCalendarColorChannels(color)),
+        },
+      };
     };
 
     const onHide = () => setVisible(false);
@@ -891,9 +917,9 @@ const PickerCalendarRooms = forwardRef(
                       {data?.Books &&
                         data?.Books.map((item, index) => (
                           <div
-                            className={clsx(
+                            {...getBookingAppearance(
+                              item,
                               "border relative rounded min-h-[140px] cursor-pointer",
-                              getClassWrap(item),
                             )}
                             key={index}
                             onClick={() => {
@@ -1195,9 +1221,9 @@ const PickerCalendarRooms = forwardRef(
                                     >
                                       {room.Book ? (
                                         <div
-                                          className={clsx(
+                                          {...getBookingAppearance(
+                                            { Book: room.Book },
                                             "w-3.5 h-3.5 rounded-full",
-                                            getClassWrap({ Book: room.Book }),
                                           )}
                                         ></div>
                                       ) : (

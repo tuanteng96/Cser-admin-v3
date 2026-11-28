@@ -9,6 +9,10 @@ import * as Yup from "yup";
 import { useSelector } from "react-redux";
 import moment from "moment";
 import CalendarCrud from "../../App/modules/Calendar/_redux/CalendarCrud";
+import {
+  getBookingTitleColor,
+  isTentativeCalendarBooking,
+} from "../../helpers/calendarStatusColors";
 import { toUrlServer } from "../../helpers/AssetsHelpers";
 import ModalCreateMember from "../ModalCreateMember/ModalCreateMember";
 import SelectStaffsService from "../Select/SelectStaffsService/SelectStaffsService";
@@ -18,9 +22,9 @@ import { NumericFormat } from "react-number-format";
 import clsx from "clsx";
 import SelectServiceBed from "../Select/SelectServiceBed/SelectServiceBed";
 import { useMutation, useQuery } from "react-query";
-import { withAsyncPaginate, AsyncPaginate } from "react-select-async-paginate";
+import { withAsyncPaginate } from "react-select-async-paginate";
 import { useRoles } from "../../hooks/useRoles";
-import { ServiceOptionColor } from "./ServiceOptionColor";
+import SelectBookingService from "../Select/SelectBookingService/SelectBookingService";
 import { useRef } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import "./ModalCalendar.css";
@@ -150,6 +154,7 @@ function ModalCalendar({
   onDelete,
   TagsList,
   isTelesales,
+  statusColors,
 }) {
   let isMultipleMembers =
     window?.top?.GlobalConfig?.Admin?.isMultipleMembersBook;
@@ -440,49 +445,36 @@ function ModalCalendar({
     }
   };
 
-  const loadOptionsServices = async (inputValue, stockID, MemberID) => {
-    const filters = {
-      Key: inputValue,
-      StockID: stockID,
-      MemberID: MemberID?.value || "",
-    };
-    const { lst } = await CalendarCrud.getRootServices(filters);
-    const dataResult = lst.map((item) => ({
-      ...item,
-      value: item.ID,
-      label: item?.IsRootPublic ? item.Title : `${item.Title} (Ẩn)`,
-    }));
-    return {
-      options: dataResult,
-      hasMore: false,
-    };
-  };
-
   const getTitleModal = (Status, formikProps) => {
     const { setFieldValue } = formikProps;
-    let isAuto =
-      initialValue?.Desc &&
-      initialValue?.Desc?.toUpperCase().indexOf("TỰ ĐỘNG ĐẶT LỊCH") > -1;
+    const description = loadedBooking ? loadedBooking.Desc : initialValue?.Desc;
+    const isAuto = isTentativeCalendarBooking(description);
     if (!Status) {
       return "Đặt lịch dịch vụ";
     }
+
+    const color = getBookingTitleColor(statusColors, Status, description);
+    const style = color ? { color } : undefined;
     if (Status === "CHUA_XAC_NHAN") {
-      return <span className="text-warning">Chưa xác nhận</span>;
+      return (
+        <span className={color ? undefined : "text-warning"} style={style}>
+          Chưa xác nhận
+        </span>
+      );
     }
     return (
       <Dropdown>
         <Dropdown.Toggle
-          className={`bg-transparent p-0 border-0 modal-dropdown-title ${
-            Status === "XAC_NHAN"
-              ? isAuto
-                ? "text-primary1"
-                : "text-primary"
-              : ""
-          } ${
-            Status === "KHACH_KHONG_DEN" || Status === "TU_CHOI"
-              ? "text-danger"
-              : ""
-          } ${Status === "KHACH_DEN" ? "text-success" : ""}`}
+          className={clsx(
+            "bg-transparent p-0 border-0 modal-dropdown-title",
+            !color && {
+              "text-primary1": Status === "XAC_NHAN" && isAuto,
+              "text-primary": Status === "XAC_NHAN" && !isAuto,
+              "text-danger": Status === "KHACH_KHONG_DEN" || Status === "TU_CHOI",
+              "text-success": Status === "KHACH_DEN",
+            },
+          )}
+          style={style}
           id="dropdown-custom-1"
         >
           <span>
@@ -968,43 +960,20 @@ function ModalCalendar({
                   {!isMultipleMembers && (
                     <div className="px-6 pt-3 mb-3 form-group form-group-ezs border-top">
                       <label className="mb-1 d-none d-md-block">Dịch vụ</label>
-                      <AsyncPaginate
-                        key={`${
-                          values.MemberID && values.MemberID.value
-                            ? values.MemberID.value
-                            : "No-Member"
-                        }-${values.StockID}`}
-                        menuPosition="fixed"
+                      <SelectBookingService
+                        StockID={values.StockID}
+                        MemberID={values.MemberID?.value || ""}
+                        aria-label="Dịch vụ"
+                        paginate={false}
                         isMulti
                         className={`select-control ${
                           errors.RootIdS && touched.RootIdS
                             ? "is-invalid solid-invalid"
                             : ""
                         }`}
-                        classNamePrefix="select"
-                        isLoading={false}
-                        isDisabled={false}
-                        isClearable
-                        isSearchable
-                        debounceTimeout={500}
                         value={values.RootIdS}
                         onChange={(option) => setFieldValue("RootIdS", option)}
                         name="RootIdS"
-                        placeholder="Chọn dịch vụ"
-                        cacheOptions
-                        loadOptions={(v) =>
-                          loadOptionsServices(
-                            v,
-                            values.StockID,
-                            values.MemberID,
-                          )
-                        }
-                        noOptionsMessage={({ inputValue }) =>
-                          !inputValue
-                            ? "Không có dịch vụ"
-                            : "Không tìm thấy dịch vụ"
-                        }
-                        components={{ Option: ServiceOptionColor }}
                       />
                       {window?.top?.GlobalConfig?.APP?.Booking?.AtHome && (
                         <div className="mt-3 d-flex align-items-center justify-content-between">
@@ -1135,24 +1104,13 @@ function ModalCalendar({
                                               )}
                                               <div className="booking-field">
 
-                                                <AsyncPaginate
+                                                <SelectBookingService
+                                                  StockID={values.StockID}
+                                                  MemberID={values.MemberID?.value || ""}
+                                                  paginate={false}
                                                   inputId={`booking-service-${index}`}
                                                   aria-label="Dịch vụ"
-                                                  key={`${
-                                                    values.MemberID &&
-                                                    values.MemberID.value
-                                                      ? values.MemberID.value
-                                                      : "No-Member"
-                                                  }-${values.StockID}`}
-                                                  menuPosition="fixed"
-                                                  //isMulti
                                                   className={`select-control`}
-                                                  classNamePrefix="select"
-                                                  isLoading={false}
-                                                  isDisabled={false}
-                                                  isClearable
-                                                  isSearchable
-                                                  debounceTimeout={500}
                                                   value={item.RootIdS}
                                                   onChange={(option) =>
                                                     setFieldValue(
@@ -1161,25 +1119,6 @@ function ModalCalendar({
                                                     )
                                                   }
                                                   name="MultipleMembers.RootIdS"
-                                                  placeholder="Chọn dịch vụ"
-                                                  cacheOptions
-                                                  loadOptions={(v) =>
-                                                    loadOptionsServices(
-                                                      v,
-                                                      values.StockID,
-                                                      values.MemberID,
-                                                    )
-                                                  }
-                                                  noOptionsMessage={({
-                                                    inputValue,
-                                                  }) =>
-                                                    !inputValue
-                                                      ? "Không có dịch vụ"
-                                                      : "Không tìm thấy dịch vụ"
-                                                  }
-                                                  components={{
-                                                    Option: ServiceOptionColor,
-                                                  }}
                                                 />
                                               </div>
                                               <div className="booking-assignment">

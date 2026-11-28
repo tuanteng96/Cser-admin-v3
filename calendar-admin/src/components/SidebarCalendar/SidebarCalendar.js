@@ -78,6 +78,7 @@ function SidebarCalendar({
   onOpenModalRoom,
   isRooms,
   TagsList,
+  statusColors,
 }) {
   const [initialValues, setInitialValues] = useState(initialDefault);
   const { width } = useWindowSize();
@@ -179,7 +180,7 @@ function SidebarCalendar({
                   )}
 
                   <AdvancedList formikProps={formikProps} TagsList={TagsList} />
-                  <StatusList />
+                  <StatusList statusColors={statusColors} />
                 </div>
               </PerfectScrollbar>
 

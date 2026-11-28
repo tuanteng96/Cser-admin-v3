@@ -15,7 +15,7 @@ import "../../../_assets/sass/pages/_booking.scss";
 import SelectServiceBed from "../../../components/Select/SelectServiceBed/SelectServiceBed";
 import clsx from "clsx";
 import { useRoles } from "../../../hooks/useRoles";
-import { ServiceOptionColor } from "../../../components/ModalCalendar/ServiceOptionColor";
+import SelectBookingService from "../../../components/Select/SelectBookingService/SelectBookingService";
 import ArrayHelpers from "../../../helpers/ArrayHelpers";
 import { getCalendarSettings } from "../../../helpers/getCalendarSettings";
 import { isEqual, omit } from "lodash";
@@ -218,24 +218,6 @@ function BookingPage() {
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [Book, BookMember, AuthCrStockID]);
-
-  const loadOptionsServices = async (inputValue, stockID, MemberID) => {
-    const filters = {
-      Key: inputValue,
-      StockID: stockID,
-      MemberID: MemberID?.value || "",
-    };
-    const { lst } = await CalendarCrud.getRootServices(filters);
-    const dataResult = lst.map((item) => ({
-      ...item,
-      value: item.ID,
-      label: item?.IsRootPublic ? item.Title : `${item.Title} (Ẩn)`,
-    }));
-    return {
-      options: dataResult,
-      hasMore: false,
-    };
-  };
 
   const onSubmitBooking = async (v) => {
     setBtnLoading((prevState) => ({
@@ -1036,39 +1018,21 @@ function BookingPage() {
                 {!isMultipleMembers && (
                   <div className="px-6 pt-3 form-group form-group-ezs border-top">
                     <label className="mb-1">Dịch vụ</label>
-                    <AsyncPaginate
-                      key={`${
-                        values.MemberID && values.MemberID.value
-                          ? values.MemberID.value
-                          : "No-Member"
-                      }-${values.StockID}`}
-                      menuPosition="fixed"
+                    <SelectBookingService
+                      StockID={values.StockID}
+                      MemberID={values.MemberID?.value || ""}
+                      aria-label="Dịch vụ"
+                      paginate={false}
+                      debounceTimeout={0}
                       isMulti
                       className={`select-control ${
                         errors.RootIdS && touched.RootIdS
                           ? "is-invalid solid-invalid"
                           : ""
                       }`}
-                      classNamePrefix="select"
-                      isLoading={false}
-                      isDisabled={false}
-                      isClearable
-                      isSearchable
                       value={values.RootIdS}
                       onChange={(option) => setFieldValue("RootIdS", option)}
                       name="RootIdS"
-                      placeholder="Chọn dịch vụ"
-                      cacheOptions
-                      loadOptions={(v) =>
-                        loadOptionsServices(v, values.StockID, values.MemberID)
-                      }
-                      //defaultOptions
-                      noOptionsMessage={({ inputValue }) =>
-                        !inputValue
-                          ? "Không có dịch vụ"
-                          : "Không tìm thấy dịch vụ"
-                      }
-                      components={{ Option: ServiceOptionColor }}
                     />
                     {window?.top?.GlobalConfig?.APP?.Booking?.AtHome && (
                       <div className="mt-3 d-flex align-items-center justify-content-between">
@@ -1175,21 +1139,12 @@ function BookingPage() {
                                         </svg>
                                       </div>
                                     </div>
-                                    <AsyncPaginate
-                                      key={`${
-                                        values.MemberID && values.MemberID.value
-                                          ? values.MemberID.value
-                                          : "No-Member"
-                                      }-${values.StockID}`}
-                                      menuPosition="fixed"
-                                      //isMulti
+                                    <SelectBookingService
+                                      StockID={values.StockID}
+                                      MemberID={values.MemberID?.value || ""}
+                                      aria-label="Dịch vụ"
+                                      paginate={false}
                                       className={`select-control`}
-                                      classNamePrefix="select"
-                                      isLoading={false}
-                                      isDisabled={false}
-                                      isClearable
-                                      isSearchable
-                                      debounceTimeout={500}
                                       value={item.RootIdS}
                                       onChange={(option) =>
                                         setFieldValue(
@@ -1198,23 +1153,6 @@ function BookingPage() {
                                         )
                                       }
                                       name="MultipleMembers.RootIdS"
-                                      placeholder="Chọn dịch vụ"
-                                      cacheOptions
-                                      loadOptions={(v) =>
-                                        loadOptionsServices(
-                                          v,
-                                          values.StockID,
-                                          values.MemberID,
-                                        )
-                                      }
-                                      noOptionsMessage={({ inputValue }) =>
-                                        !inputValue
-                                          ? "Không có dịch vụ"
-                                          : "Không tìm thấy dịch vụ"
-                                      }
-                                      components={{
-                                        Option: ServiceOptionColor,
-                                      }}
                                     />
                                     <SelectStaffsService
                                       MemberID={values.MemberID?.value || ""}

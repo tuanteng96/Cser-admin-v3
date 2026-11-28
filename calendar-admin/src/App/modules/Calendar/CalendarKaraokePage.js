@@ -2,6 +2,7 @@ import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useQuery, useQueryClient } from "react-query";
 import Select from "react-select";
+import Text from "react-texty";
 import moment from "moment";
 import clsx from "clsx";
 import {
@@ -40,6 +41,53 @@ const skeletonCardVisibility = [
   "!hidden xl:!flex",
   "!hidden xl:!flex",
 ];
+
+function UnassignedBookingDetails({ booking, showPhone }) {
+  const name =
+    booking.MemberCurrent?.FullName || booking.FullName || "Chưa xác định khách";
+  const phone = [booking.MemberCurrent?.MobilePhone, booking.Phone]
+    .map((value) => String(value ?? "").trim())
+    .find((value) => value && value !== "0000000000");
+  const description = booking.os?.Desc ?? booking.Desc;
+  const note =
+    typeof description === "string"
+      ? (description.match(/^\s*Ghi chú:[ \t]*([^\r\n]*)/im)?.[1] ??
+          description
+            .split(/\r?\n/)
+            .filter(
+              (line) =>
+                !/^\s*(?:Số lượng khách:|Tags:|TỰ ĐỘNG ĐẶT LỊCH)/i.test(line),
+            )
+            .join("\n"))
+          .replace(/<\/?br\s*\/?\s*>/gi, "\n")
+          .trim()
+      : "";
+
+  return (
+    <div className="!mt-1 !w-full !min-w-0 !space-y-0.5 !break-words">
+      <div className="!flex !min-w-0 !items-baseline !gap-1.5 !leading-4">
+        <Text
+          tagName="span"
+          className="!min-w-0 !truncate !text-[13px] !font-semibold"
+          tooltipClassName="break-words text-[13px]"
+          tooltipMaxWidth={280}
+        >
+          {name}
+        </Text>
+        {showPhone && phone && (
+          <span className="!shrink-0 !whitespace-nowrap !text-[11px] !font-medium !tabular-nums">
+            {phone}
+          </span>
+        )}
+      </div>
+      {note && (
+        <div className="!whitespace-pre-line !text-[11px] !leading-[14px]">
+          <span className="!font-medium">Ghi chú</span> {note}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function RoomMapSkeleton() {
   return [0, 1].map((floor) => (
@@ -606,7 +654,9 @@ function CalendarKaraokePage() {
                       gr.options.map((room, i) => (
                         <div
                           className={clsx(
-                            roomCardClass,
+                            gr.isUnassigned
+                              ? "!min-w-0 !rounded-xl"
+                              : roomCardClass,
                             roomGradientClass,
                             "!relative !isolate !flex !flex-col !overflow-hidden !border-0 !shadow-sm !transition-shadow hover:!shadow-md focus-within:!ring-2 focus-within:!ring-primary/30",
                             room.label?.toLowerCase().includes("bảo trì")
@@ -623,7 +673,12 @@ function CalendarKaraokePage() {
                                 room.Book?.os &&
                                 (isTelesales || !room.Book.os.MemberID),
                             )}
-                            className="!relative !z-10 !flex !min-h-[90px] !w-full !flex-1 !flex-col !items-stretch !justify-between !gap-3 !border-0 !bg-transparent !p-3 !text-left !text-inherit !transition-colors hover:!bg-white/5 focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-primary"
+                            className={clsx(
+                              "!relative !z-10 !flex !w-full !flex-1 !flex-col !items-stretch !border-0 !bg-transparent !text-left !text-inherit !transition-colors hover:!bg-white/5 focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-primary",
+                              gr.isUnassigned
+                                ? "!min-h-[145px] !gap-2 !p-2.5"
+                                : "!min-h-[90px] !justify-between !gap-3 !p-3",
+                            )}
                             onClick={() => {
                               if (!room?.Book) {
                                 onOpenModal({
@@ -670,17 +725,25 @@ function CalendarKaraokePage() {
                                   <RoomUsageTimer start={room.Book.start} />
                                 )}
                             </div>
-                            <div className="!flex !flex-wrap !items-end !justify-between !gap-2">
+                            {gr.isUnassigned && room.Book && (
+                              <UnassignedBookingDetails
+                                booking={room.Book}
+                                showPhone={
+                                  !GlobalConfig?.Admin?.PosHidePhoneCalendar
+                                }
+                              />
+                            )}
+                            <div
+                              className={clsx(
+                                "!flex !flex-wrap !items-end !justify-between !gap-2",
+                                gr.isUnassigned && "!mt-auto",
+                              )}
+                            >
                               <div className="!min-w-0 !flex-1">
                                 {room.label && (
                                   <div className="!break-words !text-[15px] !font-semibold !leading-5 !tracking-wide">
                                     {room.label}
                                   </div>
-                                )}
-                                {gr.isUnassigned && (
-                                  <span className="!sr-only">
-                                    {room.Book.MemberCurrent?.FullName || room.Book.FullName}
-                                  </span>
                                 )}
                                 <div className="!mt-0.5 !text-[10px] !font-medium !leading-4 !opacity-80">
                                   {room.Book
@@ -695,7 +758,14 @@ function CalendarKaraokePage() {
                                   <div className="!text-[9px] !font-medium !uppercase !leading-4 !tracking-wider !opacity-70">
                                     Giờ vào
                                   </div>
-                                  <div className="!text-[16px] !font-semibold !leading-5 !tracking-wide !tabular-nums">
+                                  <div
+                                    className={clsx(
+                                      "!font-semibold !tracking-wide !tabular-nums",
+                                      gr.isUnassigned
+                                        ? "!text-[13px] !leading-4"
+                                        : "!text-[16px] !leading-5",
+                                    )}
+                                  >
                                     {moment(room.Book.start).format("HH:mm")}
                                   </div>
                                 </div>

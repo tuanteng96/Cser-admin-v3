@@ -1,4 +1,15 @@
 @import "../init";
+.fc .calendar-status-event {
+    &.fc-h-event .fc-title,
+    &.fc-v-event .fc-title {
+        color: inherit;
+
+        i.text-white {
+            color: inherit !important;
+        }
+    }
+}
+
 .ezs-calendar {
     height: calc(100vh);
     .calendar-sidebar-toggle {
@@ -37,6 +48,9 @@
     &__sidebar {
         width: 248px;
         height: 100%;
+        .calendar-status-custom > input:checked ~ span::after {
+            border-color: var(--calendar-status-tick);
+        }
         .header-sidebar {
             height: 72px;
             position: relative;

@@ -18,8 +18,7 @@ import { NumericFormat } from "react-number-format";
 import clsx from "clsx";
 import SelectServiceBed from "../Select/SelectServiceBed/SelectServiceBed";
 import { useRoles } from "../../hooks/useRoles";
-import { ServiceOptionColor } from "./ServiceOptionColor";
-import { AsyncPaginate } from "react-select-async-paginate";
+import SelectBookingService from "../Select/SelectBookingService/SelectBookingService";
 moment.locale("vi");
 
 ModalMassageCalendar.propTypes = {
@@ -265,24 +264,6 @@ function ModalMassageCalendar({
 
       callback(dataResult);
     }, 300);
-  };
-
-  const loadOptionsServices = async (inputValue, stockID, MemberID) => {
-    const filters = {
-      Key: inputValue,
-      StockID: stockID,
-      MemberID: MemberID?.value || "",
-    };
-    const { lst } = await CalendarCrud.getRootServices(filters);
-    const dataResult = lst.map((item) => ({
-      ...item,
-      value: item.ID,
-      label: item?.IsRootPublic ? item.Title : `${item.Title} (Ẩn)`,
-    }));
-    return {
-      options: dataResult,
-      hasMore: false,
-    };
   };
 
   const getTitleModal = (Status, formikProps) => {
@@ -617,40 +598,22 @@ function ModalMassageCalendar({
                   </div>
                   <div className="px-6 pt-3 mb-3 form-group form-group-ezs border-top">
                     <label className="mb-1 d-none d-md-block">Dịch vụ</label>
-                    <AsyncPaginate
-                      key={`${
-                        values.MemberID && values.MemberID.value
-                          ? values.MemberID.value
-                          : "No-Member"
-                      }-${values.StockID}`}
-                      menuPosition="fixed"
+                    <SelectBookingService
+                      StockID={values.StockID}
+                      MemberID={values.MemberID?.value || ""}
+                      aria-label="Dịch vụ"
+                      paginate={false}
+                      debounceTimeout={0}
                       isMulti
                       className={`select-control ${
                         errors.RootIdS && touched.RootIdS
                           ? "is-invalid solid-invalid"
                           : ""
                       }`}
-                      classNamePrefix="select"
-                      isLoading={false}
-                      isDisabled={false}
-                      isClearable
-                      isSearchable
-                      //menuIsOpen={true}
                       value={values.RootIdS}
                       onChange={(option) => setFieldValue("RootIdS", option)}
                       name="RootIdS"
-                      placeholder="Chọn dịch vụ"
-                      cacheOptions
-                      loadOptions={(v) =>
-                        loadOptionsServices(v, values.StockID, values.MemberID)
-                      }
                       defaultOptions
-                      noOptionsMessage={({ inputValue }) =>
-                        !inputValue
-                          ? "Không có dịch vụ"
-                          : "Không tìm thấy dịch vụ"
-                      }
-                      components={{ Option: ServiceOptionColor }}
                     />
                     {window?.top?.GlobalConfig?.APP?.Booking?.AtHome && (
                       <div className="mt-3 d-flex align-items-center justify-content-between">

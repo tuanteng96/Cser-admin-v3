@@ -12,14 +12,15 @@ import interactionPlugin from "@fullcalendar/interaction";
 
 import moment from "moment";
 import { getCalendarRootMinutes } from "../../../../helpers/getCalendarRootMinutes";
+import {
+  applyCalendarEventColors,
+  isTentativeCalendarBooking,
+} from "../../../../helpers/calendarStatusColors";
 import vi from "date-fns/locale/vi";
 
 const getStatusClass = (Status, item) => {
-  const isAuto =
-    item?.Desc && item.Desc.toUpperCase().indexOf("TỰ ĐỘNG ĐẶT LỊCH");
   if (Status === "XAC_NHAN") {
-    if (isAuto !== "" && isAuto > -1) return "primary1";
-    return "primary";
+    return isTentativeCalendarBooking(item?.Desc) ? "primary1" : "primary";
   }
   if (Status === "CHUA_XAC_NHAN") {
     return "warning";
@@ -52,7 +53,7 @@ function missingItems(arr, n) {
   return missingItems;
 }
 
-function PickerSettingBookOnline({ children, TimeOpen, TimeClose }) {
+function PickerSettingBookOnline({ children, statusColors, TimeOpen, TimeClose }) {
   const { AuthCrStockID, SettingBookOnlineMinutes } = useSelector(
     ({ Auth, JsonConfig }) => ({
       AuthCrStockID: Auth.CrStockID,
@@ -538,7 +539,9 @@ function PickerSettingBookOnline({ children, TimeOpen, TimeClose }) {
                       interactionPlugin,
                     ]}
                     //resourceGroupField="RoomTitle"
-                    events={data?.Lists || []}
+                    events={(data?.Lists || []).map((event) =>
+                      applyCalendarEventColors(event, statusColors),
+                    )}
                     headerToolbar={false}
                     //selectable={true}
                     selectMirror={true}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import DatePicker from "react-datepicker";
 import { useSelector } from "react-redux";
@@ -10,7 +10,32 @@ import { PriceHelper } from "../../../../helpers/PriceHelper";
 import Table, { AutoResizer } from "react-base-table";
 import ExcelHepers from "../../../../helpers/ExcelHepers";
 import { Form, Formik } from "formik";
+import { Clock3, Phone, UserRound } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
+import Skeleton from "react-loading-skeleton";
+import "react-loading-skeleton/dist/skeleton.css";
+
+const orderRowHeight = 96;
+const orderSkeletonLineCounts = { Id: 3, MemberName: 2 };
+const orderSkeletonRows = Array.from({ length: 8 }, (_, index) => ({
+  id: index,
+}));
+
+function ReportDetailsSkeleton() {
+  return (
+    <div aria-hidden="true">
+      {["55%", "45%", "50%"].map((width) => (
+        <div
+          key={width}
+          className="flex items-center justify-between gap-3 border-b border-dashed last:!border-0 px-6 py-3"
+        >
+          <Skeleton width={width} height={14} containerClassName="flex-1" />
+          <Skeleton width={64} height={14} />
+        </div>
+      ))}
+    </div>
+  );
+}
 
 var loading = (text, callback) => {
   callback && callback();
@@ -18,9 +43,116 @@ var loading = (text, callback) => {
 
 const getOrderRoomTitles = (services) => [
   ...new Set(
-    (services || []).map((service) => service?.RoomTitle?.trim()).filter(Boolean),
+    (services || [])
+      .map((service) => service?.RoomTitle?.trim())
+      .filter(Boolean),
   ),
 ];
+
+const isSoldProduct = ({ Format, ProdTitle }) =>
+  Format === 1 &&
+  ProdTitle !== "TIP" &&
+  ProdTitle !== "Phí quẹt thẻ" &&
+  ProdTitle !== "Phí dịch vụ";
+
+const sumStaffCommission = (items) => {
+  const staffById = new Map();
+
+  for (const item of items) {
+    const staffKey = item.nv_id ?? item;
+    const amount = item.tra_lai_don_hang ? item.khau_tru : item.gia_tri;
+    const staff = staffById.get(staffKey) ?? { ...item, gia_tri_hoa_hong: 0 };
+    staff.gia_tri_hoa_hong += Number(amount) || 0;
+    staffById.set(staffKey, staff);
+  }
+
+  return [...staffById.values()];
+};
+
+const loadOrderCommissions = async ({ stockId, dateStart, dateEnd }) => {
+  const commissionsByOrder = new Map();
+  const pageSize = 1500;
+  let pageCount;
+
+  for (let page = 1; page <= (pageCount ?? 1); page++) {
+    const { result } = await CalendarCrud.getListStaffRose({
+      StockID: stockId,
+      DateStart: moment(dateStart).format("DD/MM/YYYY"),
+      DateEnd: moment(dateEnd).format("DD/MM/YYYY"),
+      Pi: page,
+      Ps: pageSize,
+      MemberID: "",
+      StaffID: "",
+      OrderID: "",
+      CategoriesId: "",
+      BrandId: "",
+      ProductId: "",
+      ProdOrService: "",
+      ShowsX: "3",
+    });
+    pageCount ??= result?.PCount ?? Math.ceil((result?.Total || 0) / pageSize);
+
+    for (const item of result?.List || result?.Items || []) {
+      const orderKey = String(item.don_hang);
+      if (!commissionsByOrder.has(orderKey)) {
+        commissionsByOrder.set(orderKey, []);
+      }
+      commissionsByOrder.get(orderKey).push(item);
+    }
+  }
+
+  return commissionsByOrder;
+};
+
+const loadOrderReportItems = async (items, options) => {
+  if (!items?.length) return [];
+
+  const [commissionsByOrder, { data: roomConfig }] = await Promise.all([
+    loadOrderCommissions(options),
+    CalendarCrud.getConfigName("room"),
+  ]);
+  const stockRooms = roomConfig?.[0]?.Value
+    ? JSON.parse(roomConfig[0].Value)
+    : [];
+  const rooms = (stockRooms || []).flatMap((stock) =>
+    (stock?.ListRooms || []).flatMap((group) => group.Children || []),
+  );
+
+  return items.map((order) => ({
+    ...order,
+    id: uuidv4(),
+    Services: order.Services?.map((service) => {
+      const room =
+        service.RoomID &&
+        rooms.find(
+          (room) => room.ID === service.RoomID || room.label === service.RoomID,
+        );
+      return room ? { ...service, RoomTitle: room.label } : service;
+    }),
+    StaffUse: sumStaffCommission(commissionsByOrder.get(String(order.Id)) || []),
+  }));
+};
+
+const formatOrderTime = (date) => moment(date).format("HH:mm DD/MM/YYYY");
+
+const getOrderProducts = ({ MetaJSON }) =>
+  (MetaJSON ? JSON.parse(MetaJSON)?.oi || [] : []).filter(
+    (item) => !["TIP", "Phí dịch vụ", "Phí quẹt thẻ"].includes(item.name),
+  );
+
+const getOrderDiscount = (products) =>
+  Math.max(
+    0,
+    products.reduce(
+      (total, item) => (item.p > 0 ? total + (item.p * item.qty - item.tp) : total),
+      0,
+    ),
+  );
+
+const getCommissionName = (staff) => staff.nhan_vien || "Không có tên";
+
+const formatCommissionAmount = (staff) =>
+  `(${PriceHelper.formatVND(staff.gia_tri_hoa_hong)})`;
 
 let formatArray = {
   useInfiniteQuery: (page, key = "data") => {
@@ -34,105 +166,6 @@ let formatArray = {
     return newPages;
   },
 };
-
-// const getDateToFrom = ({ checkout_time, CrDate }) => {
-//   let isSkips = false;
-
-//   let DateStart = null;
-//   let DateEnd = null;
-
-//   if (checkout_time) {
-//     if (moment(CrDate).diff(moment(), "days") < 0) {
-//       DateStart = moment(CrDate)
-//         .set({
-//           hours: checkout_time.split(";")[1].split(":")[0],
-//           minute: checkout_time.split(";")[1].split(":")[1],
-//           second: "00",
-//         })
-//         .format("DD/MM/YYYY HH:mm:ss");
-//       DateEnd = moment(CrDate)
-//         .add(1, "days")
-//         .set({
-//           hours: checkout_time.split(";")[1].split(":")[0],
-//           minute: checkout_time.split(";")[1].split(":")[1],
-//           second: "00",
-//         })
-//         .format("DD/MM/YYYY HH:mm:ss");
-//     } else {
-//       let CrIn = moment()
-//         .subtract(1, "days")
-//         .set({
-//           hours: checkout_time.split(";")[0].split(":")[0],
-//           minute: checkout_time.split(";")[0].split(":")[1],
-//         });
-//       let CrInEnd = moment()
-//         .subtract(1, "days")
-//         .set({
-//           hours: "23",
-//           minute: "59",
-//         });
-//       let CrOut = moment().set({
-//         hours: "00",
-//         minute: "00",
-//       });
-//       let CrOutEnd = moment().set({
-//         hours: checkout_time.split(";")[1].split(":")[0],
-//         minute: checkout_time.split(";")[1].split(":")[1],
-//       });
-
-//       let now = moment();
-
-//       if (now.isBetween(CrIn, CrInEnd, null, "[]")) {
-//         DateEnd = moment(CrDate)
-//           .add(1, "days")
-//           .set({
-//             hours: checkout_time.split(";")[1].split(":")[0],
-//             minute: checkout_time.split(";")[1].split(":")[1],
-//             second: "00",
-//           })
-//           .format("DD/MM/YYYY HH:mm:ss");
-//       } else if (now.isBetween(CrOut, CrOutEnd, null, "[]")) {
-//         isSkips = true;
-//         DateStart = moment(CrDate)
-//           .subtract(1, "days")
-//           .set({
-//             hours: checkout_time.split(";")[1].split(":")[0],
-//             minute: checkout_time.split(";")[1].split(":")[1],
-//             second: "00",
-//           })
-//           .format("DD/MM/YYYY HH:mm:ss");
-//         DateEnd = moment(CrDate)
-//           .set({
-//             hours: checkout_time.split(";")[1].split(":")[0],
-//             minute: checkout_time.split(";")[1].split(":")[1],
-//             second: "00",
-//           })
-//           .format("DD/MM/YYYY HH:mm:ss");
-//       } else {
-//         DateStart = moment(CrDate)
-//           .set({
-//             hours: checkout_time.split(";")[1].split(":")[0],
-//             minute: checkout_time.split(";")[1].split(":")[1],
-//             second: "00",
-//           })
-//           .format("DD/MM/YYYY HH:mm:ss");
-//         DateEnd = moment(CrDate)
-//           .add(1, "days")
-//           .set({
-//             hours: checkout_time.split(";")[1].split(":")[0],
-//             minute: checkout_time.split(";")[1].split(":")[1],
-//             second: "00",
-//           })
-//           .format("DD/MM/YYYY HH:mm:ss");
-//       }
-//     }
-//   }
-//   return {
-//     isSkips,
-//     DateStart,
-//     DateEnd,
-//   };
-// };
 
 const getDateToFromV2 = ({ checkout_time, DateStart, DateEnd }) => {
   let isSkips = false;
@@ -298,27 +331,37 @@ function PickerReportKaraoke({ children }) {
     DateEnd: null,
   });
 
-  useEffect(() => {
-    if (visible) {
-      setFilters({
-        DateStart: new Date(),
-        DateEnd: new Date(),
-      });
-    } else {
-      setFilters({
-        DateStart: null,
-        DateEnd: null,
-      });
-    }
-  }, [visible]);
-
   const columns = useMemo(
     () => [
       {
         key: "Id",
-        title: "ID Đơn hàng",
+        title: "Đơn hàng",
         dataKey: "Id",
-        cellRenderer: ({ rowData }) => <div>#{rowData.Id}</div>,
+        cellRenderer: ({ rowData }) => (
+          <div className="flex w-full min-w-0 flex-col gap-1 whitespace-normal break-words leading-[18px]">
+            <div className="self-start rounded-md bg-primary px-2 py-0.5 text-[13px] font-semibold text-white tabular-nums">
+              #{rowData.Id}
+            </div>
+            <div className="flex items-start gap-1.5 text-[13px] text-gray-800 dark:text-gray-200">
+              <UserRound
+                className="mt-0.5 shrink-0 text-gray-600"
+                size={13}
+                aria-hidden="true"
+              />
+              <span className="min-w-0">{rowData.UserFullName || "—"}</span>
+            </div>
+            <div className="flex items-start gap-1.5 text-[12px] text-gray-700 tabular-nums dark:text-gray-300">
+              <Clock3
+                className="mt-0.5 shrink-0 text-gray-600"
+                size={13}
+                aria-hidden="true"
+              />
+              <span className="min-w-0">
+                {formatOrderTime(rowData.CreateDate)}
+              </span>
+            </div>
+          </div>
+        ),
         width: 150,
         sortable: false,
         mobileOptions: {
@@ -326,10 +369,44 @@ function PickerReportKaraoke({ children }) {
         },
       },
       {
-        key: "UserFullName",
-        title: "Nhân viên bán",
-        dataKey: "UserFullName",
+        key: "MemberName",
+        title: "Khách hàng",
+        dataKey: "MemberName",
+        cellRenderer: ({ rowData }) => (
+          <div className="flex w-full min-w-0 items-start gap-2 whitespace-normal break-words leading-[18px]">
+            <div className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200">
+              <UserRound size={15} aria-hidden="true" />
+            </div>
+            <div className="flex min-w-0 flex-col gap-1">
+              <div className="font-semibold text-gray-800 dark:text-gray-200">
+                {rowData.MemberName || "Không có tên"}
+              </div>
+              <div className="flex items-start gap-1.5 text-[13px] text-gray-700 tabular-nums dark:text-gray-300">
+                <Phone
+                  className="mt-0.5 shrink-0 text-gray-600"
+                  size={13}
+                  aria-hidden="true"
+                />
+                <span className="min-w-0">{rowData.MemberPhone || "Không có"}</span>
+              </div>
+            </div>
+          </div>
+        ),
+        width: 280,
+        sortable: false,
+      },
+      {
+        key: "Services",
+        title: "Danh sách phòng",
+        dataKey: "Services",
         width: 200,
+        cellRenderer: ({ rowData }) => (
+          <div>
+            {getOrderRoomTitles(rowData?.Services).map((title) => (
+              <div key={title}>{title}</div>
+            ))}
+          </div>
+        ),
         sortable: false,
         mobileOptions: {
           visible: true,
@@ -345,34 +422,6 @@ function PickerReportKaraoke({ children }) {
           visible: true,
         },
         hidden: !window?.top?.GlobalConfig?.Admin?.TU_DONG_TIP,
-      },
-      {
-        key: "CreateDate",
-        title: "Thời gian",
-        dataKey: "CreateDate",
-        cellRenderer: ({ rowData }) =>
-          moment(rowData.CreateDate).format("HH:mm DD/MM/YYYY"),
-        width: 160,
-        sortable: false,
-        mobileOptions: {
-          visible: true,
-        },
-      },
-      {
-        key: "MemberName",
-        title: "Tên khách hàng",
-        dataKey: "MemberName",
-        cellRenderer: ({ rowData }) => rowData.MemberName || "Không có tên",
-        width: 250,
-        sortable: false,
-      },
-      {
-        key: "MemberPhone",
-        title: "Số điện thoại",
-        dataKey: "MemberPhone",
-        cellRenderer: ({ rowData }) => rowData.MemberPhone || "Không có",
-        width: 160,
-        sortable: false,
       },
       {
         key: "IsNewMember",
@@ -494,30 +543,8 @@ function PickerReportKaraoke({ children }) {
         key: "gg",
         title: "Giảm giá (ĐH)",
         dataKey: "gg",
-        cellRenderer: ({ rowData }) => {
-          let Total = 0;
-          let newOi = rowData.MetaJSON ? JSON.parse(rowData.MetaJSON) : [];
-
-          newOi = newOi?.oi || [];
-
-          newOi = newOi.filter(
-            (x) =>
-              x.name !== "TIP" &&
-              x.name !== "Phí quẹt thẻ" &&
-              x.name !== "Phí dịch vụ",
-          );
-
-          if (newOi && newOi.length > 0) {
-            Total = newOi
-              .filter((x) => x.p > 0)
-              .map((x) => x.p * x.qty - x.tp)
-              .reduce(
-                (accumulator, currentValue) => accumulator + currentValue,
-                0,
-              );
-          }
-          return PriceHelper.formatVND(Total > 0 ? Math.abs(Total) : 0);
-        },
+        cellRenderer: ({ rowData }) =>
+          PriceHelper.formatVND(getOrderDiscount(getOrderProducts(rowData))),
         width: 180,
         sortable: false,
       },
@@ -573,43 +600,37 @@ function PickerReportKaraoke({ children }) {
         key: "Prod",
         title: "Chi tiết đơn hàng",
         dataKey: "Prod",
-        cellRenderer: ({ rowData }) => {
-          let newOi = rowData.MetaJSON ? JSON.parse(rowData.MetaJSON) : [];
-
-          newOi = newOi?.oi || [];
-
-          newOi = newOi.filter(
-            (x) =>
-              x.name !== "TIP" &&
-              x.name !== "Phí dịch vụ" &&
-              x.name !== "Phí quẹt thẻ",
-          );
-
-          return (
-            <div>
-              {newOi.map((x) => (
-                <div>
-                  {x.name} (x{x.qty})
-                </div>
-              ))}
-            </div>
-          );
-        },
+        cellRenderer: ({ rowData }) => (
+          <div>
+            {getOrderProducts(rowData).map((item, index) => (
+              <div key={index}>{item.name} (x{item.qty})</div>
+            ))}
+          </div>
+        ),
         width: 300,
         sortable: false,
       },
       {
-        key: "Services",
-        title: "Danh sách phòng",
-        dataKey: "Services",
-        width: 300,
+        key: "StaffUse",
+        title: "Hoa hồng nhân viên",
+        dataKey: "StaffUse",
         cellRenderer: ({ rowData }) => (
-          <div>
-            {getOrderRoomTitles(rowData?.Services).map((title) => (
-              <div key={title}>{title}</div>
-            ))}
+          <div className="w-full min-w-0 whitespace-normal break-words">
+            {rowData.StaffUse?.length ? (
+              rowData.StaffUse.map((staff, index) => (
+                <div key={staff.nv_id ?? `missing-${index}`}>
+                  {getCommissionName(staff)}{" "}
+                  <span className="whitespace-nowrap tabular-nums">
+                    {formatCommissionAmount(staff)}
+                  </span>
+                </div>
+              ))
+            ) : (
+              "—"
+            )}
           </div>
         ),
+        width: 300,
         sortable: false,
         mobileOptions: {
           visible: true,
@@ -691,7 +712,7 @@ function PickerReportKaraoke({ children }) {
 
       if (rs2 && rs2.length > 0) {
         let index = rs2.findIndex(
-          (x) => x.Format === 1 && x.ProdTitle.toUpperCase() === "TIP",
+          (x) => x.Format === 1 && x.ProdTitle === "TIP",
         );
         if (index > -1) {
           TIP = rs2[index];
@@ -798,15 +819,7 @@ function PickerReportKaraoke({ children }) {
                     x.ProdTitle !== "Phí quẹt thẻ",
                 )
               : [],
-          SP_BAN_RA:
-            rs2 && rs2.length > 0
-              ? rs2.filter(
-                  (x) =>
-                    x.Format === 1 &&
-                    x.ProdTitle.indexOf("TIP") === -1 &&
-                    !x.IsCourse,
-                )
-              : [],
+          SP_BAN_RA: (rs2 || []).filter(isSoldProduct),
           DV_BAN_RA:
             rs2 && rs2.length > 0
               ? rs2.filter(
@@ -867,46 +880,13 @@ function PickerReportKaraoke({ children }) {
         DebtTo: null,
         no: "",
       });
-      let { data: rsRooms } = await CalendarCrud.getConfigName(`room`);
-      let RoomsList =
-        rsRooms && rsRooms.length > 0 && rsRooms[0].Value
-          ? JSON.parse(rsRooms[0].Value)
-          : null;
-      let Rooms = [];
-      for (let st of RoomsList || []) {
-        if (st?.ListRooms && st?.ListRooms.length > 0) {
-          for (let room of st?.ListRooms) {
-            if (room.Children && room.Children.length > 0) {
-              for (let r of room.Children) {
-                Rooms.push(r);
-              }
-            }
-          }
-        }
-      }
-      let newItems =
-        rs.Items && rs.Items.length > 0
-          ? rs.Items.map((x) => {
-              let obj = { ...x, id: uuidv4() };
-              if (x.Services && x.Services.length > 0) {
-                obj.Services = obj.Services
-                  ? obj.Services.map((k) => {
-                      let sv = { ...k };
-                      if (sv.RoomID) {
-                        let index = Rooms.findIndex(
-                          (o) => o.ID === sv.RoomID || o.label === sv.RoomID,
-                        );
-                        if (index > -1) {
-                          sv.RoomTitle = Rooms[index].label;
-                        }
-                      }
-                      return sv;
-                    })
-                  : [];
-              }
-              return obj;
-            })
-          : [];
+
+      const newItems = await loadOrderReportItems(rs?.Items, {
+        stockId: AuthCrStockID,
+        dateStart: filters.DateStart,
+        dateEnd: filters.DateEnd,
+      });
+
       return rs ? { ...rs, Items: newItems, Pi: pageParam } : null;
     },
     getNextPageParam: (lastPage, pages) =>
@@ -918,7 +898,26 @@ function PickerReportKaraoke({ children }) {
 
   const Lists = formatArray.useInfiniteQuery(Orders?.data?.pages, "Items");
 
-  const onHide = () => setVisible(false);
+  const orderSkeletonColumns = useMemo(
+    () =>
+      columns.map((column) => ({
+        ...column,
+        cellRenderer: () => (
+          <span aria-hidden="true" className="w-3/5 leading-[18px]">
+            <Skeleton
+              height={12}
+              count={orderSkeletonLineCounts[column.key] || 1}
+            />
+          </span>
+        ),
+      })),
+    [columns],
+  );
+
+  const onHide = () => {
+    setVisible(false);
+    setFilters({ DateStart: null, DateEnd: null });
+  };
 
   const getTIP = (rowData) => {
     let TIP = 0;
@@ -1308,6 +1307,7 @@ function PickerReportKaraoke({ children }) {
           ValueOf: x.CheckIn ? moment(x.CheckIn).valueOf() : -1,
         })).sort((a, b) => a.ValueOf - b.ValueOf);
 
+        const soldProducts = (rs2 || []).filter(isSoldProduct);
         let result1 = {
           Today: {
             ...rs1,
@@ -1320,36 +1320,18 @@ function PickerReportKaraoke({ children }) {
                     (x) => x.Format === 1 && x.ProdTitle.indexOf("TIP") > -1,
                   )
                 : [],
-            DV_CONG_THEM:
-              rs2 && rs2.length > 0
-                ? rs2
-                    .filter(
-                      (x) =>
-                        x.Format === 1 &&
-                        x.IsCourse &&
-                        x.ProdTitle.indexOf("TIP") === -1 &&
-                        x.ProdTitle !== "Phí dịch vụ" &&
-                        x.ProdTitle !== "Phí quẹt thẻ",
-                    )
-                    .map((x) => ({
-                      ...x,
-                      ProdType: "Dịch vụ cộng thêm",
-                    }))
-                : [],
-            SP_BAN_RA:
-              rs2 && rs2.length > 0
-                ? rs2
-                    .filter(
-                      (x) =>
-                        x.Format === 1 &&
-                        x.ProdTitle.indexOf("TIP") === -1 &&
-                        !x.IsCourse,
-                    )
-                    .map((x) => ({
-                      ...x,
-                      ProdType: "Sản phẩm",
-                    }))
-                : [],
+            DV_CONG_THEM: soldProducts
+              .filter((x) => x.IsCourse)
+              .map((x) => ({
+                ...x,
+                ProdType: "Dịch vụ cộng thêm",
+              })),
+            SP_BAN_RA: soldProducts
+              .filter((x) => !x.IsCourse)
+              .map((x) => ({
+                ...x,
+                ProdType: "Sản phẩm",
+              })),
             DV_BAN_RA:
               rs2 && rs2.length > 0
                 ? rs2
@@ -1767,163 +1749,86 @@ function PickerReportKaraoke({ children }) {
           DebtTo: null,
           no: "",
         }).then(async (rs) => {
-          let { Total, Items } = rs;
-          let { data: rsRooms } = await CalendarCrud.getConfigName(`room`);
-          let RoomsList =
-            rsRooms && rsRooms.length > 0 && rsRooms[0].Value
-              ? JSON.parse(rsRooms[0].Value)
-              : null;
-          let Rooms = [];
-          for (let st of RoomsList || []) {
-            if (st?.ListRooms && st?.ListRooms.length > 0) {
-              for (let room of st?.ListRooms) {
-                if (room.Children && room.Children.length > 0) {
-                  for (let r of room.Children) {
-                    Rooms.push(r);
-                  }
-                }
-              }
-            }
-          }
-          let newItems =
-            Items && Items.length > 0
-              ? Items.map((x) => {
-                  let obj = { ...x, id: uuidv4() };
-                  if (x.Services && x.Services.length > 0) {
-                    obj.Services = obj.Services
-                      ? obj.Services.map((k) => {
-                          let sv = { ...k };
-                          if (sv.RoomID) {
-                            let index = Rooms.findIndex(
-                              (o) => o.ID === sv.RoomID || o.label === sv.RoomID,
-                            );
-                            if (index > -1) sv.RoomTitle = Rooms[index].label;
-                          }
-                          return sv;
-                        })
-                      : [];
-                  }
-                  return obj;
-                })
-              : [];
-
+          const newItems = await loadOrderReportItems(rs.Items, {
+            stockId: AuthCrStockID,
+            dateStart: filters.DateStart,
+            dateEnd: filters.DateEnd,
+          });
+          const title = `Danh sách đơn hàng (${rs.Total}) - Từ ${moment(DateStart).format(
+            "DD/MM/YYYY",
+          )} đến ${moment(DateEnd).format("DD/MM/YYYY")}`;
           ExcelHepers.dataToExcel(
-            `Danh sách đơn hàng (${Total}) - Từ ${moment(DateStart).format(
-              "DD/MM/YYYY",
-            )} đến ${moment(DateEnd).format("DD/MM/YYYY")}`,
+            title,
             (sheet, workbook) => {
               workbook.suspendPaint();
               workbook.suspendEvent();
-              const hideTipColumns = !window?.top?.GlobalConfig?.Admin
-                ?.TU_DONG_TIP;
-              const hiddenColumnIndexes = hideTipColumns
-                ? new Set([2, 6, 7, 8, 9, 10])
-                : null;
-              const filterColumns = (row) =>
-                hiddenColumnIndexes
-                  ? row.filter((_, index) => !hiddenColumnIndexes.has(index))
-                  : row;
-              let Head = [
-                "ID ĐƠN HÀNG",
-                "NHÂN VIÊN BÁN",
-                "NGƯỜI GIỚI THIỆU",
-                "THỜI GIAN",
-                "TÊN KHÁCH HÀNG",
-                "SỐ ĐIỆN THOẠI",
-                "LOẠI CŨ / MỚI (ĐG)",
-                "LOẠI CŨ / MỚI (KH)",
-                "NGUỒN KH (ĐG)",
-                "NGUỒN KH (NV)",
-                "QUỐC GIA",
-                "GIÁ TRỊ TỔNG (ĐH)",
-                "GIÁ TRỊ TIP (ĐH)",
-                "PHÍ DỊCH VỤ",
-                "PHÍ QUẸT THẺ",
-                "GIÁ TRỊ SP/DV (ĐH)",
-                "GIẢM GIÁ (ĐH)",
-                "TT TIỀN MẶT",
-                "TT CHUYỂN KHOẢN",
-                "TT QUẸT THẺ",
-                "TT VÍ",
-                "CÒN NỢ",
-                "CHI TIẾT ĐƠN HÀNG",
-                "DANH SÁCH PHÒNG",
-                "GHI CHÚ",
+              const leadingKeys = ["Id", "Services", "AffName", "MemberName"];
+              const exportColumns = [
+                { title: "ID đơn hàng", dataKey: "Id" },
+                { title: "Nhân viên bán", dataKey: "UserFullName" },
+                columns.find((column) => column.key === "Services"),
+                columns.find((column) => column.key === "AffName"),
+                { key: "CreateDate", title: "Thời gian", dataKey: "CreateDate" },
+                { title: "Tên khách hàng", dataKey: "MemberName" },
+                { title: "Số điện thoại", dataKey: "MemberPhone" },
+                ...columns.filter((column) => !leadingKeys.includes(column.key)),
+              ].filter((column) => !column.hidden);
+              const head = [
+                ...exportColumns.map((column) => column.title.toUpperCase()),
                 "NỘI DUNG",
               ];
-              Head = filterColumns(Head);
-              let Response = [Head];
-              for (let rowData of newItems) {
-                let TotalGG = 0;
-                let newOi = rowData.MetaJSON
-                  ? JSON.parse(rowData.MetaJSON)
-                  : [];
-                newOi = newOi?.oi || [];
-                newOi = newOi.filter(
-                  (x) =>
-                    x.name !== "TIP" &&
-                    x.name !== "Phí dịch vụ" &&
-                    x.name !== "Phí quẹt thẻ",
-                );
-                if (newOi && newOi.length > 0) {
-                  TotalGG = newOi
-                    .filter((x) => x.p > 0)
-                    .map((x) => x.p * x.qty - x.tp)
-                    .reduce(
-                      (accumulator, currentValue) => accumulator + currentValue,
-                      0,
-                    );
-                }
-                let loai = "";
-                if (rowData.Gioitinh) {
-                  loai = rowData.Gioitinh === 1 ? "Khách mới" : "Khách cũ";
-                }
-                Response.push(
-                  filterColumns([
-                    rowData.Id,
-                    rowData?.UserFullName || "",
-                    rowData?.AffName,
-                    moment(rowData.CreateDate).format("HH:mm DD-MM-YYYY"),
-                    rowData.MemberName,
-                    rowData.MemberPhone,
-                    getInfoSource(rowData).IsMember,
-                    loai,
-                    getInfoSource(rowData).Source,
-                    rowData.Source,
-                    rowData.Jobs,
-                    rowData.ToPay,
-                    getTIP(rowData),
-                    getPHI_DICH_VU(rowData),
-                    getPHI_QUET_THE(rowData),
-                    rowData.ToPay -
-                      getTIP(rowData) -
-                      getPHI_DICH_VU(rowData) -
-                      getPHI_QUET_THE(rowData),
-                    TotalGG > 0 ? Math.abs(TotalGG) : 0,
-                    rowData.DaThToan_TM,
-                    rowData.DaThToan_CK,
-                    rowData.DaThToan_QT,
-                    Math.abs(rowData.DaThToan_Vi),
-                    rowData.ConNo,
-                    newOi.map((x) => `${x.name} (x${x.qty})`).join("; "),
-                    getOrderRoomTitles(rowData.Services).join(", "),
-                    getServices(rowData).Staffs,
-                    rowData?.Desc || "",
-                  ]),
-                );
+              const response = [head];
+
+              for (const rowData of newItems) {
+                const products = getOrderProducts(rowData);
+                const tip = getTIP(rowData);
+                const serviceFee = getPHI_DICH_VU(rowData);
+                const cardFee = getPHI_QUET_THE(rowData);
+                const source = getInfoSource(rowData);
+                const values = {
+                  CreateDate: moment(rowData.CreateDate).format(
+                    "HH:mm DD-MM-YYYY",
+                  ),
+                  Services: getOrderRoomTitles(rowData.Services).join(", "),
+                  IsNewMember: source.IsMember,
+                  Gioitinh: rowData.Gioitinh
+                    ? rowData.Gioitinh === 1
+                      ? "Khách mới"
+                      : "Khách cũ"
+                    : "",
+                  GetSource: source.Source,
+                  TIP: tip,
+                  PHI_DICH_VU: serviceFee,
+                  PHI_QUET_THE: cardFee,
+                  "TOTAL/SP/DV": rowData.ToPay - tip - serviceFee - cardFee,
+                  gg: getOrderDiscount(products),
+                  DaThToan_Vi: Math.abs(rowData.DaThToan_Vi),
+                  Prod: products
+                    .map((item) => `${item.name} (x${item.qty})`)
+                    .join("; "),
+                  StaffUse:
+                    rowData.StaffUse
+                      .map(
+                        (staff) =>
+                          `${getCommissionName(staff)} ${formatCommissionAmount(staff)}`,
+                      )
+                      .join("\n") || "—",
+                  Desc: getServices(rowData).Staffs,
+                };
+                response.push([
+                  ...exportColumns.map(
+                    (column) =>
+                      values[column.key] ?? rowData[column.dataKey] ?? "",
+                  ),
+                  rowData.Desc || "",
+                ]);
               }
-              let TotalRow = Response.length;
-              let TotalColumn = Head.length;
-              sheet.setArray(2, 0, Response);
-              //title
-              workbook
-                .getActiveSheet()
-                .getCell(0, 0)
-                .value(
-                  data?.FullName +
-                    ", T" +
-                    moment(filters.Month).format("MM-YYYY"),
-                );
+              const TotalRow = response.length;
+              const TotalColumn = head.length;
+              sheet.setArray(2, 0, response);
+              sheet.getCell(0, 0).value(
+                data?.FullName + ", T" + moment(filters.Month).format("MM-YYYY"),
+              );
               workbook
                 .getActiveSheet()
                 .getCell(0, 0)
@@ -1960,7 +1865,7 @@ function PickerReportKaraoke({ children }) {
               var cellrange = new window.GC.Spread.Sheets.Range(
                 3,
                 0,
-                1,
+                newItems.length || 1,
                 TotalColumn,
               );
               var hideRowFilter = new window.GC.Spread.Sheets.Filter.HideRowFilter(
@@ -1972,20 +1877,36 @@ function PickerReportKaraoke({ children }) {
                 .getActiveSheet()
                 .getCell(2, 0)
                 .hAlign(window.GC.Spread.Sheets.HorizontalAlign.center);
-              //auto fit width and height
-              //workbook.getActiveSheet().autoFitRow(TotalRow + 2);
-              workbook.getActiveSheet().autoFitRow(0);
-              for (let i = 1; i < TotalColumn; i++) {
-                workbook.getActiveSheet().autoFitColumn(i);
+              exportColumns.forEach((column, index) => {
+                if (column.key === "StaffUse") {
+                  sheet.setColumnWidth(index, column.width);
+                } else {
+                  sheet.autoFitColumn(index);
+                }
+              });
+              sheet.autoFitColumn(TotalColumn - 1);
+              if (newItems.length > 0) {
+                const commissionColumn = exportColumns.findIndex(
+                  (column) => column.key === "StaffUse",
+                );
+                sheet
+                  .getRange(3, commissionColumn, newItems.length, 1)
+                  .wordWrap(true);
+              }
+              sheet.autoFitRow(0);
+              for (let row = 3; row < 2 + TotalRow; row++) {
+                sheet.autoFitRow(row);
               }
               window.top?.toastr?.remove();
               //Finish
               workbook.resumePaint();
               workbook.resumeEvent();
-              setIsExport(false);
             },
           );
-        });
+        }).catch((error) => {
+          console.error("Không thể xuất danh sách đơn hàng", error);
+          window.top?.toastr?.error("Không thể xuất danh sách đơn hàng.");
+        }).finally(() => setIsExport(false));
       });
   };
 
@@ -1994,10 +1915,23 @@ function PickerReportKaraoke({ children }) {
     return arr.reduce((n, item) => n + item[key], 0);
   };
 
+  const renderReportValue = (value) =>
+    isLoading ? (
+      <span aria-hidden="true">
+        <Skeleton width={72} height={14} />
+      </span>
+    ) : (
+      PriceHelper.formatVND(value)
+    );
+
   return (
     <>
       {children({
-        open: () => setVisible(true),
+        open: () => {
+          const today = new Date();
+          setFilters({ DateStart: today, DateEnd: today });
+          setVisible(true);
+        },
       })}
       {visible &&
         createPortal(
@@ -2084,6 +2018,7 @@ function PickerReportKaraoke({ children }) {
                       </div>
                       <button
                         type="submit"
+                        aria-label="Lọc báo cáo"
                         className="rounded-[4px] w-11 bg-primary text-white disabled:opacity-50"
                         disabled={
                           isLoading ||
@@ -2118,7 +2053,7 @@ function PickerReportKaraoke({ children }) {
                           isFetching ||
                           Orders?.isLoading ||
                           Orders?.isFetching) && (
-                          <div role="status">
+                          <div aria-hidden="true">
                             <svg
                               aria-hidden="true"
                               className="w-6 text-gray-200 animate-spin dark:text-gray-600 fill-blue-600"
@@ -2135,7 +2070,6 @@ function PickerReportKaraoke({ children }) {
                                 fill="currentFill"
                               />
                             </svg>
-                            <span className="sr-only">Loading...</span>
                           </div>
                         )}
                       </button>
@@ -2143,6 +2077,7 @@ function PickerReportKaraoke({ children }) {
                         <button
                           type="button"
                           className="rounded-[4px] w-11 text-primary hidden md:block"
+                          aria-label="Xuất báo cáo Excel"
                           onClick={async () => {
                             exportExcel();
                           }}
@@ -2196,6 +2131,7 @@ function PickerReportKaraoke({ children }) {
                       <button
                         type="button"
                         className="rounded-[4px] w-11 text-primary hidden md:block"
+                        aria-label="Làm mới báo cáo"
                         onClick={async () => {
                           await refetch();
                           await Orders?.refetch();
@@ -2225,7 +2161,7 @@ function PickerReportKaraoke({ children }) {
                           isFetching ||
                           Orders?.isLoading ||
                           Orders?.isFetching) && (
-                          <div role="status">
+                          <div aria-hidden="true">
                             <svg
                               aria-hidden="true"
                               className="w-6 text-gray-200 animate-spin dark:text-gray-600 fill-blue-600"
@@ -2242,7 +2178,6 @@ function PickerReportKaraoke({ children }) {
                                 fill="currentFill"
                               />
                             </svg>
-                            <span className="sr-only">Loading...</span>
                           </div>
                         )}
                       </button>
@@ -2272,439 +2207,318 @@ function PickerReportKaraoke({ children }) {
               </Formik>
             </div>
             <div className="relative p-4 overflow-auto grow bg-[#ededf1]">
-              {isLoading && (
-                <>
-                  <div className="grid lg:grid-cols-3 grid-cols-1 lg:gap-[20px] gap-4">
+              <span className="sr-only" role="status">
+                {isFetching || Orders.isFetching ? "Đang tải báo cáo…" : ""}
+              </span>
+              <div
+                className="grid auto-rows-fr grid-cols-1 gap-4 mb-4 xl:grid-cols-4 md:grid-cols-2"
+                aria-busy={isFetching}
+              >
+                <div>
+                  <div className="grid grid-cols-1 gap-4">
                     <div className="bg-white rounded">
                       <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0">
                         <div>Tổng đơn hàng</div>
-                        <div className="h-4 bg-gray-200 rounded-full w-[100px] animate-pulse"></div>
+                        <div className="leading-5 text-[16px] font-semibold text-primary font-title">
+                          {renderReportValue(data?.Today?.DSo_Ngay || 0)}
+                        </div>
                       </div>
                       <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0">
                         <div>Đã thanh toán</div>
-                        <div className="h-4 bg-gray-200 rounded-full w-[100px] animate-pulse"></div>
+                        <div className="leading-5 text-[16px] font-semibold text-success font-title">
+                          {renderReportValue(
+                            (data?.Today?.DSo_TToan || 0) +
+                              Math.abs(data?.Today?.DSo_TToan_ThTien || 0) +
+                              Math.abs(data?.Today?.DSo_TToan_Vi || 0),
+                          )}
+                        </div>
                       </div>
                       <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0">
                         <div>Chờ thanh toán</div>
-                        <div className="h-4 bg-gray-200 rounded-full w-[100px] animate-pulse"></div>
+                        <div className="leading-5 text-[16px] font-semibold text-warning font-title">
+                          {renderReportValue(
+                            (data?.Today?.DSo_Ngay || 0) -
+                              ((data?.Today?.DSo_TToan || 0) +
+                                Math.abs(data?.Today?.DSo_TToan_ThTien || 0) +
+                                Math.abs(data?.Today?.DSo_TToan_Vi || 0)),
+                          )}
+                        </div>
                       </div>
                     </div>
                     <div className="bg-white rounded">
                       <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0">
                         <div>Tiền SP/DV/Combos</div>
-                        <div className="h-4 bg-gray-200 rounded-full w-[100px] animate-pulse"></div>
-                      </div>
-                      <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0">
-                        <div className="pl-2">- Tiền sản phẩm</div>
-                        <div className="font-semibold leading-5 font-title">
-                          <div className="h-4 bg-gray-200 rounded-full w-[100px] animate-pulse"></div>
+                        <div className="leading-5 text-[16px] font-semibold font-title">
+                          {renderReportValue(
+                            (data?.Today?.DSo_Ngay || 0) -
+                              (data?.Today?.TIP?.SumTopay || 0) -
+                              (data?.Today?.PHI_QUET_THE?.SumTopay || 0) -
+                              (data?.Today?.PHI_DICH_VU?.SumTopay || 0),
+                          )}
                         </div>
                       </div>
-                      <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0">
-                        <div className="pl-1">- Tiền dịch vụ</div>
-                        <div className="leading-5 text-[16px] font-semibold font-title">
-                          <div className="h-4 bg-gray-200 rounded-full w-[100px] animate-pulse"></div>
+                      <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0 text-[13px] text-gray-800">
+                        <div className="pl-5">Tiền sản phẩm</div>
+                        <div className="leading-5 text-[15px] font-semibold font-title">
+                          {renderReportValue(
+                            SumTotal(data?.Today?.SP_BAN_RA, "SumTopay"),
+                          )}
                         </div>
                       </div>
-                      {/* <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0">
-                        <div className="pl-1">- Tiền DV cộng thêm</div>
-                        <div className="leading-5 text-[16px] font-semibold font-title">
-                          <div className="h-4 bg-gray-200 rounded-full w-[100px] animate-pulse"></div>
+                      <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0 text-[13px] text-gray-800">
+                        <div className="pl-5">Tiền dịch vụ</div>
+                        <div className="leading-5 text-[15px] font-semibold font-title">
+                          {renderReportValue(
+                            SumTotal(data?.Today?.DV_BAN_RA, "SumTopay"),
+                          )}
+                        </div>
+                      </div>
+                      {/* <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0 text-[13px] text-gray-800">
+                        <div className="pl-5">Tiền DV cộng thêm</div>
+                        <div className="leading-5 text-[15px] font-semibold font-title">
+                          {PriceHelper.formatVND(
+                            SumTotal(data?.Today?.DV_CONG_THEM, "SumTopay")
+                          )}
                         </div>
                       </div> */}
-                      <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0">
-                        <div className="pl-1">- Tiền combo</div>
-                        <div className="leading-5 text-[16px] font-semibold font-title">
-                          <div className="h-4 bg-gray-200 rounded-full w-[100px] animate-pulse"></div>
+                      <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0 text-[13px] text-gray-800">
+                        <div className="pl-5">Tiền combo</div>
+                        <div className="leading-5 text-[15px] font-semibold font-title">
+                          {renderReportValue(
+                            SumTotal(data?.Today?.COMBOS, "SumTopay"),
+                          )}
                         </div>
                       </div>
+
                       <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0">
                         <div>Tiền phí quẹt thẻ</div>
-                        <div className="h-4 bg-gray-200 rounded-full w-[100px] animate-pulse"></div>
+                        <div className="leading-5 text-[16px] font-semibold font-title">
+                          {renderReportValue(
+                            data?.Today?.PHI_QUET_THE?.SumTopay || 0,
+                          )}
+                        </div>
                       </div>
                       <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0">
                         <div>Tiền phí dịch vụ</div>
-                        <div className="h-4 bg-gray-200 rounded-full w-[100px] animate-pulse"></div>
+                        <div className="leading-5 text-[16px] font-semibold font-title">
+                          {renderReportValue(
+                            data?.Today?.PHI_DICH_VU?.SumTopay || 0,
+                          )}
+                        </div>
                       </div>
                       <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0">
                         <div>Tiền TIP</div>
-                        <div className="h-4 bg-gray-200 rounded-full w-[100px] animate-pulse"></div>
+                        <div className="leading-5 text-[16px] font-semibold font-title">
+                          {renderReportValue(data?.Today?.TIP?.SumTopay || 0)}
+                        </div>
                       </div>
                     </div>
                     <div className="bg-white rounded">
                       <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0">
                         <div>Chuyển khoản</div>
-                        <div className="h-4 bg-gray-200 rounded-full w-[100px] animate-pulse"></div>
+                        <div className="leading-5 text-[16px] font-semibold font-title">
+                          {renderReportValue(
+                            data?.Today?.DSo_TToan_CKhoan || 0,
+                          )}
+                        </div>
                       </div>
                       <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0">
                         <div>Quẹt thẻ</div>
-                        <div className="h-4 bg-gray-200 rounded-full w-[100px] animate-pulse"></div>
+                        <div className="leading-5 text-[16px] font-semibold font-title">
+                          {renderReportValue(data?.Today?.DSo_TToan_QThe || 0)}
+                        </div>
                       </div>
                       <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0">
                         <div>Tiền mặt</div>
-                        <div className="h-4 bg-gray-200 rounded-full w-[100px] animate-pulse"></div>
-                      </div>
-                    </div>
-                  </div>
-                </>
-              )}
-              {!isLoading && (
-                <div>
-                  <div className="grid auto-rows-fr grid-cols-1 gap-4 mb-4 xl:grid-cols-4 md:grid-cols-2">
-                    <div>
-                      <div className="grid grid-cols-1 gap-4">
-                        <div className="bg-white rounded">
-                          <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0">
-                            <div>Tổng đơn hàng</div>
-                            <div className="leading-5 text-[16px] font-semibold text-primary font-title">
-                              {PriceHelper.formatVND(
-                                data?.Today?.DSo_Ngay || 0,
-                              )}
-                            </div>
-                          </div>
-                          <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0">
-                            <div>Đã thanh toán</div>
-                            <div className="leading-5 text-[16px] font-semibold text-success font-title">
-                              {PriceHelper.formatVND(
-                                (data?.Today?.DSo_TToan || 0) +
-                                  Math.abs(data?.Today?.DSo_TToan_ThTien || 0) +
-                                  Math.abs(data?.Today?.DSo_TToan_Vi || 0),
-                              )}
-                            </div>
-                          </div>
-                          <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0">
-                            <div>Chờ thanh toán</div>
-                            <div className="leading-5 text-[16px] font-semibold text-warning font-title">
-                              {PriceHelper.formatVND(
-                                (data?.Today?.DSo_Ngay || 0) -
-                                  ((data?.Today?.DSo_TToan || 0) +
-                                    Math.abs(
-                                      data?.Today?.DSo_TToan_ThTien || 0,
-                                    ) +
-                                    Math.abs(data?.Today?.DSo_TToan_Vi || 0)),
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                        <div className="bg-white rounded">
-                          <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0">
-                            <div>Tiền SP/DV/Combos</div>
-                            <div className="leading-5 text-[16px] font-semibold font-title">
-                              {PriceHelper.formatVND(
-                                (data?.Today?.DSo_Ngay || 0) -
-                                  (data?.Today?.TIP?.SumTopay || 0) -
-                                  (data?.Today?.PHI_QUET_THE?.SumTopay || 0) -
-                                  (data?.Today?.PHI_DICH_VU?.SumTopay || 0),
-                              )}
-                            </div>
-                          </div>
-                          <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0 text-[13px] text-gray-800">
-                            <div className="pl-5">Tiền sản phẩm</div>
-                            <div className="leading-5 text-[15px] font-semibold font-title">
-                              {PriceHelper.formatVND(
-                                SumTotal(data?.Today?.SP_BAN_RA, "SumTopay"),
-                              )}
-                            </div>
-                          </div>
-                          <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0 text-[13px] text-gray-800">
-                            <div className="pl-5">Tiền dịch vụ</div>
-                            <div className="leading-5 text-[15px] font-semibold font-title">
-                              {PriceHelper.formatVND(
-                                SumTotal(data?.Today?.DV_BAN_RA, "SumTopay"),
-                              )}
-                            </div>
-                          </div>
-                          {/* <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0 text-[13px] text-gray-800">
-                            <div className="pl-5">Tiền DV cộng thêm</div>
-                            <div className="leading-5 text-[15px] font-semibold font-title">
-                              {PriceHelper.formatVND(
-                                SumTotal(data?.Today?.DV_CONG_THEM, "SumTopay")
-                              )}
-                            </div>
-                          </div> */}
-                          <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0 text-[13px] text-gray-800">
-                            <div className="pl-5">Tiền combo</div>
-                            <div className="leading-5 text-[15px] font-semibold font-title">
-                              {PriceHelper.formatVND(
-                                SumTotal(data?.Today?.COMBOS, "SumTopay"),
-                              )}
-                            </div>
-                          </div>
-
-                          <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0">
-                            <div>Tiền phí quẹt thẻ</div>
-                            <div className="leading-5 text-[16px] font-semibold font-title">
-                              {PriceHelper.formatVND(
-                                data?.Today?.PHI_QUET_THE?.SumTopay || 0,
-                              )}
-                            </div>
-                          </div>
-                          <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0">
-                            <div>Tiền phí dịch vụ</div>
-                            <div className="leading-5 text-[16px] font-semibold font-title">
-                              {PriceHelper.formatVND(
-                                data?.Today?.PHI_DICH_VU?.SumTopay || 0,
-                              )}
-                            </div>
-                          </div>
-                          <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0">
-                            <div>Tiền TIP</div>
-                            <div className="leading-5 text-[16px] font-semibold font-title">
-                              {PriceHelper.formatVND(
-                                data?.Today?.TIP?.SumTopay || 0,
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                        <div className="bg-white rounded">
-                          <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0">
-                            <div>Chuyển khoản</div>
-                            <div className="leading-5 text-[16px] font-semibold font-title">
-                              {PriceHelper.formatVND(
-                                data?.Today?.DSo_TToan_CKhoan || 0,
-                              )}
-                            </div>
-                          </div>
-                          <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0">
-                            <div>Quẹt thẻ</div>
-                            <div className="leading-5 text-[16px] font-semibold font-title">
-                              {PriceHelper.formatVND(
-                                data?.Today?.DSo_TToan_QThe || 0,
-                              )}
-                            </div>
-                          </div>
-                          <div className="flex items-end justify-between px-6 py-4 border-b border-dashed last:!border-0">
-                            <div>Tiền mặt</div>
-                            <div className="leading-5 text-[16px] font-semibold font-title">
-                              {PriceHelper.formatVND(
-                                data?.Today?.DSo_TToan_TMat || 0,
-                              )}
-                            </div>
-                          </div>
+                        <div className="leading-5 text-[16px] font-semibold font-title">
+                          {renderReportValue(data?.Today?.DSo_TToan_TMat || 0)}
                         </div>
                       </div>
-                    </div>
-                    <div className="grid">
-                      <div className="flex flex-col bg-white rounded">
-                        <div className="px-5 py-4 border-b">
-                          <div className="leading-5 text-[16px] font-medium uppercase">
-                            Sản phẩm
-                          </div>
-                        </div>
-
-                        <div className="h-0 grow overflow-auto">
-                          {data?.Today?.SP_BAN_RA &&
-                          data?.Today?.SP_BAN_RA.length > 0 ? (
-                            data?.Today?.SP_BAN_RA.map((item, index) => (
-                              <div
-                                className="flex border-b border-dashed last:!border-0 px-6 py-3"
-                                key={index}
-                              >
-                                <div className="flex-1 font-light">
-                                  {item?.ProdTitle} (x{item?.SumQTy})
-                                </div>
-                                <div className="w-[150px] text-right font-semibold font-title">
-                                  {PriceHelper.formatVND(item?.SumTopay)}
-                                </div>
-                              </div>
-                            ))
-                          ) : (
-                            <div className="flex border-b border-dashed last:!border-0 px-6 py-3 font-light">
-                              Không có dữ liệu.
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col bg-white rounded">
-                      <div className="px-5 py-4 border-b">
-                        <div className="leading-5 text-[16px] font-medium uppercase">
-                          Giờ hát
-                        </div>
-                      </div>
-                      <div className="h-0 grow overflow-auto">
-                        <div>
-                          {console.log(data?.Today?.DV_BAN_RA)}
-                          {data?.Today?.DV_BAN_RA &&
-                          data?.Today?.DV_BAN_RA.length > 0 ? (
-                            data?.Today?.DV_BAN_RA.map((item, index) => (
-                              <div
-                                className="flex justify-between border-b border-dashed last:!border-0 px-6 py-3"
-                                key={index}
-                              >
-                                <div className="flex-1 font-light">
-                                  {item?.ProdTitle} ({item?.SumCount} phòng -{" "}
-                                  {item?.SumQTy} tiếng)
-                                </div>
-                                <div className="w-[150px] text-right font-semibold font-title">
-                                  {PriceHelper.formatVND(item?.SumTopay)}
-                                </div>
-                              </div>
-                            ))
-                          ) : (
-                            <div className="flex border-b border-dashed last:!border-0 px-6 py-3 font-light">
-                              Không có dữ liệu.
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex flex-col bg-white rounded">
-                      <div className="px-5 py-4 border-b">
-                        <div className="leading-5 text-[16px] font-medium uppercase">
-                          Combo
-                        </div>
-                      </div>
-                      <div className="h-0 grow overflow-auto">
-                        {data?.Today?.COMBOS &&
-                        data?.Today?.COMBOS.length > 0 ? (
-                          data?.Today?.COMBOS.map((item, index) => (
-                            <div
-                              className="flex justify-between border-b border-dashed last:!border-0 px-6 py-3"
-                              key={index}
-                            >
-                              <div className="flex-1 font-light">
-                                {item?.ProdTitle} (x{item?.SumQTy})
-                              </div>
-                              <div className="w-[150px] text-right font-semibold font-title">
-                                {PriceHelper.formatVND(item?.SumTopay)}
-                              </div>
-                            </div>
-                          ))
-                        ) : (
-                          <div className="flex border-b border-dashed last:!border-0 px-6 py-3 font-light">
-                            Không có dữ liệu.
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="bg-white rounded">
-                    <div className="flex items-center justify-between px-5 py-3 border-b">
-                      <div className="leading-5 text-[16px] font-medium uppercase">
-                        <span className="hidden lg:block">
-                          Danh sách đơn hàng
-                        </span>
-                        <span className="lg:hidden">Đơn hàng</span>
-                      </div>
-                      <button
-                        disabled={isExport}
-                        className="text-white bg-primary rounded-[3px] py-2.5 px-4 flex"
-                        type="button"
-                        onClick={onExport}
-                      >
-                        <span className="text-[14px]">Xuất Excel</span>
-                        {isExport && (
-                          <div className="ml-3" role="status">
-                            <svg
-                              aria-hidden="true"
-                              className="w-6 text-gray-200 animate-spin dark:text-gray-600 fill-blue-600"
-                              viewBox="0 0 100 101"
-                              fill="none"
-                              xmlns="http://www.w3.org/2000/svg"
-                            >
-                              <path
-                                d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591C22.3858 100.591 0 78.2051 0 50.5908C0 22.9766 22.3858 0.59082 50 0.59082C77.6142 0.59082 100 22.9766 100 50.5908ZM9.08144 50.5908C9.08144 73.1895 27.4013 91.5094 50 91.5094C72.5987 91.5094 90.9186 73.1895 90.9186 50.5908C90.9186 27.9921 72.5987 9.67226 50 9.67226C27.4013 9.67226 9.08144 27.9921 9.08144 50.5908Z"
-                                fill="currentColor"
-                              />
-                              <path
-                                d="M93.9676 39.0409C96.393 38.4038 97.8624 35.9116 97.0079 33.5539C95.2932 28.8227 92.871 24.3692 89.8167 20.348C85.8452 15.1192 80.8826 10.7238 75.2124 7.41289C69.5422 4.10194 63.2754 1.94025 56.7698 1.05124C51.7666 0.367541 46.6976 0.446843 41.7345 1.27873C39.2613 1.69328 37.813 4.19778 38.4501 6.62326C39.0873 9.04874 41.5694 10.4717 44.0505 10.1071C47.8511 9.54855 51.7191 9.52689 55.5402 10.0491C60.8642 10.7766 65.9928 12.5457 70.6331 15.2552C75.2735 17.9648 79.3347 21.5619 82.5849 25.841C84.9175 28.9121 86.7997 32.2913 88.1811 35.8758C89.083 38.2158 91.5421 39.6781 93.9676 39.0409Z"
-                                fill="currentFill"
-                              />
-                            </svg>
-                            <span className="sr-only">Loading...</span>
-                          </div>
-                        )}
-                      </button>
-                    </div>
-                    <div className="relative h-[500px] p-4">
-                      <AutoResizer>
-                        {({ width, height }) => (
-                          <Table
-                            fixed
-                            key="id"
-                            rowKey="id"
-                            width={width}
-                            height={height}
-                            columns={columns}
-                            data={Lists}
-                            disabled={Orders?.isLoading}
-                            loadingMore={Orders?.hasNextPage}
-                            onEndReachedThreshold={300}
-                            onEndReached={() => {
-                              if (!Orders.isFetchingNextPage) {
-                                Orders?.fetchNextPage();
-                              }
-                            }}
-                            //overlayRenderer={this.renderOverlay}
-                            //emptyRenderer={this.renderEmpty}
-                            ignoreFunctionInColumnCompare={false}
-                            estimatedRowHeight={60}
-                            emptyRenderer={() =>
-                              !Orders?.isLoading && !Orders?.isFetching ? (
-                                <div className="flex items-center justify-center w-full h-full">
-                                  Không có dữ liệu
-                                </div>
-                              ) : (
-                                <>
-                                  <div className="left-0 z-50 flex items-center justify-center w-full h-full">
-                                    <div role="status">
-                                      <svg
-                                        aria-hidden="true"
-                                        className="w-8 h-8 text-gray-500 animate-spin fill-blue-600"
-                                        viewBox="0 0 100 101"
-                                        fill="none"
-                                        xmlns="http://www.w3.org/2000/svg"
-                                      >
-                                        <path
-                                          d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591C22.3858 100.591 0 78.2051 0 50.5908C0 22.9766 22.3858 0.59082 50 0.59082C77.6142 0.59082 100 22.9766 100 50.5908ZM9.08144 50.5908C9.08144 73.1895 27.4013 91.5094 50 91.5094C72.5987 91.5094 90.9186 73.1895 90.9186 50.5908C90.9186 27.9921 72.5987 9.67226 50 9.67226C27.4013 9.67226 9.08144 27.9921 9.08144 50.5908Z"
-                                          fill="currentColor"
-                                        />
-                                        <path
-                                          d="M93.9676 39.0409C96.393 38.4038 97.8624 35.9116 97.0079 33.5539C95.2932 28.8227 92.871 24.3692 89.8167 20.348C85.8452 15.1192 80.8826 10.7238 75.2124 7.41289C69.5422 4.10194 63.2754 1.94025 56.7698 1.05124C51.7666 0.367541 46.6976 0.446843 41.7345 1.27873C39.2613 1.69328 37.813 4.19778 38.4501 6.62326C39.0873 9.04874 41.5694 10.4717 44.0505 10.1071C47.8511 9.54855 51.7191 9.52689 55.5402 10.0491C60.8642 10.7766 65.9928 12.5457 70.6331 15.2552C75.2735 17.9648 79.3347 21.5619 82.5849 25.841C84.9175 28.9121 86.7997 32.2913 88.1811 35.8758C89.083 38.2158 91.5421 39.6781 93.9676 39.0409Z"
-                                          fill="currentFill"
-                                        />
-                                      </svg>
-                                      <span className="sr-only">
-                                        Loading...
-                                      </span>
-                                    </div>
-                                  </div>
-                                </>
-                              )
-                            }
-                          />
-                        )}
-                      </AutoResizer>
                     </div>
                   </div>
                 </div>
-              )}
-            </div>
-            {isFetching && (
-              <div className="absolute bottom-0 left-0 z-50 flex items-center justify-center w-full h-[calc(100vh-73px)] bg-white/50">
-                <div role="status">
-                  <svg
-                    aria-hidden="true"
-                    className="w-8 h-8 text-gray-500 animate-spin fill-blue-600"
-                    viewBox="0 0 100 101"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <path
-                      d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591C22.3858 100.591 0 78.2051 0 50.5908C0 22.9766 22.3858 0.59082 50 0.59082C77.6142 0.59082 100 22.9766 100 50.5908ZM9.08144 50.5908C9.08144 73.1895 27.4013 91.5094 50 91.5094C72.5987 91.5094 90.9186 73.1895 90.9186 50.5908C90.9186 27.9921 72.5987 9.67226 50 9.67226C27.4013 9.67226 9.08144 27.9921 9.08144 50.5908Z"
-                      fill="currentColor"
-                    />
-                    <path
-                      d="M93.9676 39.0409C96.393 38.4038 97.8624 35.9116 97.0079 33.5539C95.2932 28.8227 92.871 24.3692 89.8167 20.348C85.8452 15.1192 80.8826 10.7238 75.2124 7.41289C69.5422 4.10194 63.2754 1.94025 56.7698 1.05124C51.7666 0.367541 46.6976 0.446843 41.7345 1.27873C39.2613 1.69328 37.813 4.19778 38.4501 6.62326C39.0873 9.04874 41.5694 10.4717 44.0505 10.1071C47.8511 9.54855 51.7191 9.52689 55.5402 10.0491C60.8642 10.7766 65.9928 12.5457 70.6331 15.2552C75.2735 17.9648 79.3347 21.5619 82.5849 25.841C84.9175 28.9121 86.7997 32.2913 88.1811 35.8758C89.083 38.2158 91.5421 39.6781 93.9676 39.0409Z"
-                      fill="currentFill"
-                    />
-                  </svg>
-                  <span className="sr-only">Loading...</span>
+                <div className="grid">
+                  <div className="flex flex-col bg-white rounded">
+                    <div className="px-5 py-4 border-b">
+                      <div className="leading-5 text-[16px] font-medium uppercase">
+                        Sản phẩm
+                      </div>
+                    </div>
+
+                    <div className="h-0 grow overflow-auto">
+                      {isLoading ? (
+                        <ReportDetailsSkeleton />
+                      ) : data?.Today?.SP_BAN_RA &&
+                        data?.Today?.SP_BAN_RA.length > 0 ? (
+                        data?.Today?.SP_BAN_RA.map((item, index) => (
+                          <div
+                            className="flex border-b border-dashed last:!border-0 px-6 py-3"
+                            key={index}
+                          >
+                            <div className="flex-1 font-light">
+                              {item?.ProdTitle} (x{item?.SumQTy})
+                            </div>
+                            <div className="w-[150px] text-right font-semibold font-title">
+                              {PriceHelper.formatVND(item?.SumTopay)}
+                            </div>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="flex border-b border-dashed last:!border-0 px-6 py-3 font-light">
+                          Không có dữ liệu.
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-col bg-white rounded">
+                  <div className="px-5 py-4 border-b">
+                    <div className="leading-5 text-[16px] font-medium uppercase">
+                      Giờ hát
+                    </div>
+                  </div>
+                  <div className="h-0 grow overflow-auto">
+                    <div>
+                      {isLoading ? (
+                        <ReportDetailsSkeleton />
+                      ) : data?.Today?.DV_BAN_RA &&
+                        data?.Today?.DV_BAN_RA.length > 0 ? (
+                        data?.Today?.DV_BAN_RA.map((item, index) => (
+                          <div
+                            className="flex justify-between border-b border-dashed last:!border-0 px-6 py-3"
+                            key={index}
+                          >
+                            <div className="flex-1 font-light">
+                              {item?.ProdTitle} ({item?.SumCount} phòng -{" "}
+                              {item?.SumQTy} tiếng)
+                            </div>
+                            <div className="w-[150px] text-right font-semibold font-title">
+                              {PriceHelper.formatVND(item?.SumTopay)}
+                            </div>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="flex border-b border-dashed last:!border-0 px-6 py-3 font-light">
+                          Không có dữ liệu.
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex flex-col bg-white rounded">
+                  <div className="px-5 py-4 border-b">
+                    <div className="leading-5 text-[16px] font-medium uppercase">
+                      Combo
+                    </div>
+                  </div>
+                  <div className="h-0 grow overflow-auto">
+                    {isLoading ? (
+                      <ReportDetailsSkeleton />
+                    ) : data?.Today?.COMBOS &&
+                      data?.Today?.COMBOS.length > 0 ? (
+                      data?.Today?.COMBOS.map((item, index) => (
+                        <div
+                          className="flex justify-between border-b border-dashed last:!border-0 px-6 py-3"
+                          key={index}
+                        >
+                          <div className="flex-1 font-light">
+                            {item?.ProdTitle} (x{item?.SumQTy})
+                          </div>
+                          <div className="w-[150px] text-right font-semibold font-title">
+                            {PriceHelper.formatVND(item?.SumTopay)}
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="flex border-b border-dashed last:!border-0 px-6 py-3 font-light">
+                        Không có dữ liệu.
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
-            )}
+              <div className="bg-white rounded">
+                <div className="flex items-center justify-between px-5 py-3 border-b">
+                  <div className="leading-5 text-[16px] font-medium uppercase">
+                    <span className="hidden lg:block">Danh sách đơn hàng</span>
+                    <span className="lg:hidden">Đơn hàng</span>
+                  </div>
+                  <button
+                    disabled={isExport}
+                    className="text-white bg-primary rounded-[3px] py-2.5 px-4 flex"
+                    type="button"
+                    onClick={onExport}
+                  >
+                    <span className="text-[14px]">Xuất Excel</span>
+                    {isExport && (
+                      <div className="ml-3" role="status">
+                        <svg
+                          aria-hidden="true"
+                          className="w-6 text-gray-200 animate-spin dark:text-gray-600 fill-blue-600"
+                          viewBox="0 0 100 101"
+                          fill="none"
+                          xmlns="http://www.w3.org/2000/svg"
+                        >
+                          <path
+                            d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591C22.3858 100.591 0 78.2051 0 50.5908C0 22.9766 22.3858 0.59082 50 0.59082C77.6142 0.59082 100 22.9766 100 50.5908ZM9.08144 50.5908C9.08144 73.1895 27.4013 91.5094 50 91.5094C72.5987 91.5094 90.9186 73.1895 90.9186 50.5908C90.9186 27.9921 72.5987 9.67226 50 9.67226C27.4013 9.67226 9.08144 27.9921 9.08144 50.5908Z"
+                            fill="currentColor"
+                          />
+                          <path
+                            d="M93.9676 39.0409C96.393 38.4038 97.8624 35.9116 97.0079 33.5539C95.2932 28.8227 92.871 24.3692 89.8167 20.348C85.8452 15.1192 80.8826 10.7238 75.2124 7.41289C69.5422 4.10194 63.2754 1.94025 56.7698 1.05124C51.7666 0.367541 46.6976 0.446843 41.7345 1.27873C39.2613 1.69328 37.813 4.19778 38.4501 6.62326C39.0873 9.04874 41.5694 10.4717 44.0505 10.1071C47.8511 9.54855 51.7191 9.52689 55.5402 10.0491C60.8642 10.7766 65.9928 12.5457 70.6331 15.2552C75.2735 17.9648 79.3347 21.5619 82.5849 25.841C84.9175 28.9121 86.7997 32.2913 88.1811 35.8758C89.083 38.2158 91.5421 39.6781 93.9676 39.0409Z"
+                            fill="currentFill"
+                          />
+                        </svg>
+                        <span className="sr-only">Loading...</span>
+                      </div>
+                    )}
+                  </button>
+                </div>
+                <div
+                  className="relative h-[500px] p-4"
+                  aria-busy={Orders.isFetching}
+                >
+                  <AutoResizer>
+                    {({ width, height }) => (
+                      <Table
+                        fixed
+                        key={Orders.isLoading ? "loading" : "orders"}
+                        rowKey="id"
+                        width={width}
+                        height={height}
+                        columns={
+                          Orders.isLoading ? orderSkeletonColumns : columns
+                        }
+                        data={Orders.isLoading ? orderSkeletonRows : Lists}
+                        loadingMore={Orders.hasNextPage}
+                        onEndReachedThreshold={300}
+                        onEndReached={
+                          Orders.isLoading
+                            ? undefined
+                            : () => {
+                                if (!Orders.isFetchingNextPage) {
+                                  Orders.fetchNextPage();
+                                }
+                              }
+                        }
+                        ignoreFunctionInColumnCompare={false}
+                        rowHeight={
+                          Orders.isLoading ? orderRowHeight : undefined
+                        }
+                        estimatedRowHeight={
+                          Orders.isLoading ? undefined : orderRowHeight
+                        }
+                        emptyRenderer={() => (
+                          <div className="flex items-center justify-center w-full h-full">
+                            Không có dữ liệu
+                          </div>
+                        )}
+                      />
+                    )}
+                  </AutoResizer>
+                </div>
+              </div>
+            </div>
           </div>,
           document.body,
         )}
