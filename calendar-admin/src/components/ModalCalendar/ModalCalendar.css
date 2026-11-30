@@ -253,3 +253,70 @@
 .booking-calendar .is-invalid .select__control {
   border-color: #f64e60;
 }
+
+.booking-calendar .booking-extra-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  color: var(--booking-ink);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  cursor: pointer;
+  user-select: none;
+}
+.booking-calendar .booking-extra-toggle input {
+  appearance: none;
+  display: grid;
+  place-content: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 5px;
+  background: #fff;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+/* Dấu tích: hai cạnh của một khung xoay 45 độ. */
+.booking-calendar .booking-extra-toggle input::after {
+  content: "";
+  width: 5px;
+  height: 9px;
+  margin-top: -2px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) scale(0);
+  transition: transform 0.15s;
+}
+.booking-calendar .booking-extra-toggle input:checked {
+  border-color: var(--booking-accent);
+  background: var(--booking-accent);
+}
+.booking-calendar .booking-extra-toggle input:checked::after {
+  transform: rotate(45deg) scale(1);
+}
+.booking-calendar .booking-extra-toggle:hover input:enabled {
+  border-color: var(--booking-accent);
+}
+.booking-calendar .booking-extra-toggle input:focus-visible {
+  outline: 2px solid #3699ff;
+  outline-offset: 2px;
+}
+.booking-calendar .booking-extra-toggle input:disabled {
+  border-color: #e2e8f0;
+  background: #f1f5f9;
+  cursor: not-allowed;
+}
+.booking-calendar .booking-extra-toggle input:disabled + span {
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  .booking-calendar .booking-extra-toggle input,
+  .booking-calendar .booking-extra-toggle input::after {
+    transition: none;
+  }
+}

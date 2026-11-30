@@ -6,6 +6,7 @@ import Swal from "sweetalert2";
 import moment from "moment";
 import { isEqual, omit } from "lodash";
 import ArrayHelpers from "../../../../helpers/ArrayHelpers";
+import toBookingClient from "../../../../helpers/toBookingClient";
 import { getCalendarRootMinutes } from "../../../../helpers/getCalendarRootMinutes";
 import { validateBooking } from "../../../../helpers/validateBooking";
 import CalendarCrud from "../_redux/CalendarCrud";
@@ -308,22 +309,7 @@ export function createSharedBookingHandlers({
           Members,
           UserServices: values.UserServiceIDs,
           Clients: values.MultipleMembers
-            ? values.MultipleMembers.map((x) => ({
-                Index: x.Index,
-                RootIdS: x.RootIdS
-                  ? {
-                      label: x?.RootIdS?.label,
-                      value: x?.RootIdS?.value,
-                    }
-                  : null,
-                UserServiceIDs: x.UserServiceIDs
-                  ? x.UserServiceIDs.map((k) => ({
-                      label: k.label,
-                      value: k.value,
-                    }))
-                  : [],
-                Room: x.Room,
-              }))
+            ? values.MultipleMembers.map(toBookingClient)
             : null,
         },
       });
@@ -368,22 +354,7 @@ export function createSharedBookingHandlers({
 
       if (objBooking.MultipleMembers) {
         let Clients = objBooking.MultipleMembers
-          ? objBooking.MultipleMembers.map((x) => ({
-              Index: x.Index,
-              RootIdS: x.RootIdS
-                ? {
-                    label: x?.RootIdS?.label,
-                    value: x?.RootIdS?.value,
-                  }
-                : null,
-              UserServiceIDs: x.UserServiceIDs
-                ? x.UserServiceIDs.map((k) => ({
-                    label: k.label,
-                    value: k.value,
-                  }))
-                : [],
-              Room: x.Room,
-            }))
+          ? objBooking.MultipleMembers.map(toBookingClient)
           : null;
         objBooking["InfoMore"]["Clients"] = Clients;
 
@@ -837,22 +808,7 @@ export function createSharedBookingHandlers({
           Members,
           UserServices: values.UserServiceIDs,
           Clients: values.MultipleMembers
-            ? values.MultipleMembers.map((x) => ({
-                Index: x.Index,
-                RootIdS: x.RootIdS
-                  ? {
-                      label: x?.RootIdS?.label,
-                      value: x?.RootIdS?.value,
-                    }
-                  : null,
-                UserServiceIDs: x.UserServiceIDs
-                  ? x.UserServiceIDs.map((k) => ({
-                      label: k.label,
-                      value: k.value,
-                    }))
-                  : [],
-                Room: x.Room,
-              }))
+            ? values.MultipleMembers.map(toBookingClient)
             : null,
         },
       });
@@ -896,22 +852,7 @@ export function createSharedBookingHandlers({
 
       if (objBooking.MultipleMembers) {
         let Clients = objBooking.MultipleMembers
-          ? objBooking.MultipleMembers.map((x) => ({
-              Index: x.Index,
-              RootIdS: x.RootIdS
-                ? {
-                    label: x?.RootIdS?.label,
-                    value: x?.RootIdS?.value,
-                  }
-                : null,
-              UserServiceIDs: x.UserServiceIDs
-                ? x.UserServiceIDs.map((k) => ({
-                    label: k.label,
-                    value: k.value,
-                  }))
-                : [],
-              Room: x.Room,
-            }))
+          ? objBooking.MultipleMembers.map(toBookingClient)
           : null;
         objBooking["InfoMore"]["Clients"] = Clients;
 
@@ -1191,22 +1132,7 @@ export function createSharedBookingHandlers({
                     Booking: {
                       ...values,
                       Clients: values.MultipleMembers
-                        ? values.MultipleMembers.map((x) => ({
-                            Index: x.Index,
-                            RootIdS: x.RootIdS
-                              ? {
-                                  label: x?.RootIdS?.label,
-                                  value: x?.RootIdS?.value,
-                                }
-                              : null,
-                            UserServiceIDs: x.UserServiceIDs
-                              ? x.UserServiceIDs.map((k) => ({
-                                  label: k.label,
-                                  value: k.value,
-                                }))
-                              : [],
-                            Room: x.Room,
-                          }))
+                        ? values.MultipleMembers.map(toBookingClient)
                         : null,
                     },
                   }),
@@ -1221,22 +1147,7 @@ export function createSharedBookingHandlers({
                     Booking: {
                       ...values,
                       Clients: values.MultipleMembers
-                        ? values.MultipleMembers.map((x) => ({
-                            Index: x.Index,
-                            RootIdS: x.RootIdS
-                              ? {
-                                  label: x?.RootIdS?.label,
-                                  value: x?.RootIdS?.value,
-                                }
-                              : null,
-                            UserServiceIDs: x.UserServiceIDs
-                              ? x.UserServiceIDs.map((k) => ({
-                                  label: k.label,
-                                  value: k.value,
-                                }))
-                              : [],
-                            Room: x.Room,
-                          }))
+                        ? values.MultipleMembers.map(toBookingClient)
                         : null,
                     },
                   }),
@@ -1248,22 +1159,7 @@ export function createSharedBookingHandlers({
 
     if (dataPost.booking[0].MultipleMembers) {
       let Clients = dataPost.booking[0].MultipleMembers
-        ? dataPost.booking[0].MultipleMembers.map((x) => ({
-            Index: x.Index,
-            RootIdS: x.RootIdS
-              ? {
-                  label: x?.RootIdS?.label,
-                  value: x?.RootIdS?.value,
-                }
-              : null,
-            UserServiceIDs: x.UserServiceIDs
-              ? x.UserServiceIDs.map((k) => ({
-                  label: k.label,
-                  value: k.value,
-                }))
-              : [],
-            Room: x.Room,
-          }))
+        ? dataPost.booking[0].MultipleMembers.map(toBookingClient)
         : null;
       dataPost.booking[0]["InfoMore"]["Clients"] = Clients;
 

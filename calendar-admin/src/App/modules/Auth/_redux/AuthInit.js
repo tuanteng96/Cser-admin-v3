@@ -106,7 +106,7 @@ function AuthInit({ isConfig, children }) {
               Title: "Cơ sở B",
             },
           ],
-          CrStockID: 11340, //8975
+          CrStockID: 11342, //8975
           rightsSum: {
             pos: {
               hasRight: true,
@@ -166,7 +166,7 @@ function AuthInit({ isConfig, children }) {
             },
           },
           token:
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMzM1MDI0NzI2MDAwMjQiLCJuYmYiOjE3OTU1OTE5OTgsImV4cCI6MTg4MTk5MTk5OCwiaWF0IjoxNzk1NTkxOTk4fQ.TYY2hvmO3xhlPktUlyErasRMIad3lcLUjQzgqvsIWuI",
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMjQ5MDU1OTU4MDAwODAiLCJuYmYiOjE3OTIwMzQwNDUsImV4cCI6MTg3ODQzNDA0NSwiaWF0IjoxNzkyMDM0MDQ1fQ.F9nBzdlEW7_1fEL-Y86yAtZ3wDQM6x4qkMa1k3EAoGY",
           rightTree: {
             groups: [
               {
@@ -251,8 +251,8 @@ function AuthInit({ isConfig, children }) {
           Admin: {
             calendar_book_show_staff: true,
             calendar_staff_filter_bystock: "",
-            isCalendarKaraoke: true,
-            Nola_chinhsachluongchitiet: false,
+            isCalendarKaraoke: false,
+            Nola_chinhsachluongchitiet: true,
             isMultipleMembersBook: true,
             showEndBookCalendar: true,
             BookAddMore: true,

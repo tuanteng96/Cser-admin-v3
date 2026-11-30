@@ -1,4 +1,6 @@
 import moment from "moment";
+import toBedIntervals from "./toBedIntervals";
+import getOsExtraRooms from "./getOsExtraRooms";
 import { getCalendarBufferAfterMinutes } from "./getCalendarBufferAfterMinutes";
 import CalendarCrud from "../App/modules/Calendar/_redux/CalendarCrud";
 import {
@@ -415,6 +417,11 @@ const validateResources = ({
     bufferAfterMinutes,
   );
 
+  // Danh sách riêng cho giường (gồm cả ExtraRooms). Nhân viên vẫn tính theo
+  // existingIntervals/currentIntervals.
+  const existingBeds = toBedIntervals(existingIntervals, getRoomLabel);
+  const currentBeds = toBedIntervals(currentIntervals, getRoomLabel);
+
   const stockBedTypes = stock?.BedTypes || [];
 
   const userAvailable = Math.max(usersOnline.length - userTasks.length, 0);
@@ -487,14 +494,14 @@ const validateResources = ({
     (interval) => interval.Rels.length > 0 && !interval.Room,
   );
 
-  const invalidServiceRooms = currentIntervals.filter(
+  const invalidServiceRooms = currentBeds.filter(
     (interval) =>
       interval.Room &&
       interval.Rels.length > 0 &&
       !interval.Rels.some((title) => roomMatchesBedType(interval.Room, title)),
   );
 
-  const invalidBedTypes = currentIntervals.filter(
+  const invalidBedTypes = currentBeds.filter(
     (interval) =>
       interval.Room &&
       !stockBedTypes.some((bed) =>
@@ -530,11 +537,11 @@ const validateResources = ({
 
     const qty = Number(bedType.Qty || 0);
 
-    const existingBedIntervals = existingIntervals.filter((interval) =>
+    const existingBedIntervals = existingBeds.filter((interval) =>
       roomMatchesBedType(interval.Room, title),
     );
 
-    const currentBedIntervals = currentIntervals.filter((interval) =>
+    const currentBedIntervals = currentBeds.filter((interval) =>
       roomMatchesBedType(interval.Room, title),
     );
 
@@ -609,8 +616,8 @@ const validateResources = ({
         !stockBedTypes.some((bed) => String(bed.Title).trim() === first.Room)
       );
     };
-    const conflicts = currentIntervals.flatMap((interval, index) =>
-      [...existingIntervals, ...currentIntervals.slice(0, index)]
+    const conflicts = currentBeds.flatMap((interval, index) =>
+      [...existingBeds, ...currentBeds.slice(0, index)]
         .filter(
           (other) =>
             sameRoom(interval, other) &&
@@ -1191,6 +1198,8 @@ export async function loadBookingStaffResources(Booking) {
           UserServiceIDs: item.staffs || [],
 
           Room: item?.os?.Room || "",
+
+          ExtraRooms: getOsExtraRooms(item?.os),
 
           RootIdS: item?.os
             ? {

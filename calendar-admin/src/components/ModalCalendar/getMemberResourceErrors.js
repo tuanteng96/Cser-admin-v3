@@ -12,10 +12,19 @@ export default function getMemberResourceErrors(
     const turn = turns.get(customer) || 0;
     turns.set(customer, turn + 1);
 
-    const selections = [["UserServiceIDs", member.UserServiceIDs || []]];
-    if (checkRooms) selections.push(["Room", member.Room ? [member.Room] : []]);
+    // [ô hiển thị lỗi, loại tài nguyên, lựa chọn]. Giường chính và giường
+    // dùng thêm cùng một loại tài nguyên nên được so chéo với nhau.
+    const selections = [
+      ["UserServiceIDs", "UserServiceIDs", member.UserServiceIDs || []],
+    ];
+    if (checkRooms) {
+      selections.push(
+        ["Room", "Room", member.Room ? [member.Room] : []],
+        ["ExtraRooms", "Room", member.ExtraRooms || []],
+      );
+    }
 
-    selections.forEach(([field, options]) => {
+    selections.forEach(([field, type, options]) => {
       options.forEach((option) => {
         const id =
           option?.value ??
@@ -24,12 +33,12 @@ export default function getMemberResourceErrors(
           (typeof option === "object" ? option?.label : option);
         if (id === undefined || id === null || String(id).trim() === "") return;
 
-        const key = JSON.stringify([turn, field, String(id).trim()]);
+        const key = JSON.stringify([turn, type, String(id).trim()]);
         const owner = resources.get(key);
         if (owner && owner.customer !== customer) {
           const label =
             option?.label ||
-            (field === "Room" ? "Giường / Phòng" : "Nhân viên");
+            (type === "Room" ? "Giường / Phòng" : "Nhân viên");
           errors[index] = {
             ...errors[index],
             [field]: `${label} đã được chọn cho Khách hàng ${owner.customer +

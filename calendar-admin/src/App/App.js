@@ -7,6 +7,9 @@ import { createPortal } from "react-dom";
 import { Navigate, Route, Routes } from "react-router-dom";
 
 const BookingPage = lazy(() => import("./modules/Booking/BookingPage"));
+const BookingNolaPage = lazy(() =>
+  import("./modules/Booking/BookingNolaPage")
+);
 const CalendarMassagePage = lazy(() =>
   import("./modules/Calendar/CalendarMassagePage")
 );
@@ -40,6 +43,20 @@ const CalendarHome = () => {
   if (adminConfig?.isCalendarKaraoke) return <CalendarKaraokePage />;
   if (adminConfig?.TU_DONG_TIP) return <CalendarMassagePage />;
   return <CalendarPage />;
+};
+
+// Cùng thứ tự ưu tiên với bookingFlows (karaoke trước Nola). Không import
+// bookingFlows ở đây để các modal lịch không vào gói tải đầu.
+const BookingPopup = () => {
+  const adminConfig = useSelector(({ JsonConfig }) => JsonConfig?.Admin);
+  if (
+    adminConfig?.isMultipleMembersBook &&
+    adminConfig?.Nola_chinhsachluongchitiet &&
+    !adminConfig?.isCalendarKaraoke
+  ) {
+    return <BookingNolaPage />;
+  }
+  return <BookingPage />;
 };
 
 function App({ store, basename }) {
@@ -99,7 +116,7 @@ function App({ store, basename }) {
                   index
                   element={
                     <SuspensedView>
-                      <BookingPage />
+                      <BookingPopup />
                     </SuspensedView>
                   }
                 />

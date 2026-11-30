@@ -1,4 +1,6 @@
 import moment from "moment";
+import toBedIntervals from "./toBedIntervals";
+import getOsExtraRooms from "./getOsExtraRooms";
 import { getCalendarBufferAfterMinutes } from "./getCalendarBufferAfterMinutes";
 import CalendarCrud from "../App/modules/Calendar/_redux/CalendarCrud";
 
@@ -348,6 +350,8 @@ const loadBookingResources = async ({
 
           Room: item?.os?.Room || "",
 
+          ExtraRooms: getOsExtraRooms(item?.os),
+
           RootIdS: item?.os
             ? {
                 ...item?.os,
@@ -552,6 +556,8 @@ function summarizeBookingAvailability({
     "EXISTING",
     bufferAfterMinutes,
   ).filter((item) => item.start.isBefore(end) && start.isBefore(item.end));
+  // Chỉ dùng cho giường (gồm cả ExtraRooms); nhân viên tính theo intervals.
+  const bedIntervals = toBedIntervals(intervals, getRoomLabel);
   const beds = (
     bedTypesStocks.find((item) => Number(item.StockID) === Number(StockID))
       ?.BedTypes || []
@@ -618,8 +624,9 @@ function summarizeBookingAvailability({
 
     return {
       Beds: beds.map((bed) => {
-        const occupied = active.filter((item) =>
-          roomMatchesBedType(item.Room, bed.Title),
+        const occupied = bedIntervals.filter(
+          (item) =>
+            activeAt(item, time) && roomMatchesBedType(item.Room, bed.Title),
         );
         const named = new Set();
         let unnamed = 0;
@@ -674,7 +681,7 @@ function summarizeBookingAvailability({
         continue;
       // Giữ cùng giường suốt dịch vụ: hai giường bận luân phiên không thành một giường rảnh.
       const occupiedRooms = new Set(
-        intervals
+        bedIntervals
           .filter(
             (item) =>
               roomMatchesBedType(item.Room, bed.Title) &&
@@ -691,7 +698,7 @@ function summarizeBookingAvailability({
       const anonymousPeak = Math.max(
         ...times.map(
           (time) =>
-            intervals.filter(
+            bedIntervals.filter(
               (item) =>
                 item.Room === String(bed.Title).trim() &&
                 activeAt(item, moment(time)),
@@ -710,7 +717,7 @@ function summarizeBookingAvailability({
         ).values(),
       ].filter(
         (room) =>
-          !intervals.some((item) => {
+          !bedIntervals.some((item) => {
             if (
               !item.start.isBefore(request.end) ||
               !request.start.isBefore(item.end)

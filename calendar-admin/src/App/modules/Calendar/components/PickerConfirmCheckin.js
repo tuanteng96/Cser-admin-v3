@@ -5,6 +5,7 @@ import { FieldArray, Form, Formik } from "formik";
 import { useQuery, useQueryClient } from "react-query";
 import CalendarCrud from "../_redux/CalendarCrud";
 import ArrayHelpers from "../../../../helpers/ArrayHelpers";
+import toBookingClient from "../../../../helpers/toBookingClient";
 import { NumericFormat } from "react-number-format";
 import Select from "react-select";
 import moment from "moment";
@@ -391,22 +392,7 @@ const PickerConfirmCheckin = forwardRef(
             Members,
             UserServices: values.UserServiceIDs,
             Clients: values.MultipleMembers
-              ? values.MultipleMembers.map((x) => ({
-                  Index: x.Index,
-                  RootIdS: x.RootIdS
-                    ? {
-                        label: x?.RootIdS?.label,
-                        value: x?.RootIdS?.value,
-                      }
-                    : null,
-                  UserServiceIDs: x.UserServiceIDs
-                    ? x.UserServiceIDs.map((k) => ({
-                        label: k.label,
-                        value: k.value,
-                      }))
-                    : [],
-                  Room: x.Room,
-                }))
+              ? values.MultipleMembers.map(toBookingClient)
               : null,
           },
         });
@@ -450,22 +436,7 @@ const PickerConfirmCheckin = forwardRef(
 
         if (objBooking.MultipleMembers) {
           let Clients = objBooking.MultipleMembers
-            ? objBooking.MultipleMembers.map((x) => ({
-                Index: x.Index,
-                RootIdS: x.RootIdS
-                  ? {
-                      label: x?.RootIdS?.label,
-                      value: x?.RootIdS?.value,
-                    }
-                  : null,
-                UserServiceIDs: x.UserServiceIDs
-                  ? x.UserServiceIDs.map((k) => ({
-                      label: k.label,
-                      value: k.value,
-                    }))
-                  : [],
-                Room: x.Room,
-              }))
+            ? objBooking.MultipleMembers.map(toBookingClient)
             : null;
           objBooking["InfoMore"]["Clients"] = Clients;
 
@@ -534,6 +505,9 @@ const PickerConfirmCheckin = forwardRef(
               room: member.Room
                 ? { Title: member.Room.label, ID: member.Room.value }
                 : null,
+              ...(member.ExtraRooms?.length
+                ? { ContextJSON: { ExtraRooms: member.ExtraRooms } }
+                : {}),
             }));
             await order.setStatus(sessions);
           }
@@ -845,22 +819,7 @@ const PickerConfirmCheckin = forwardRef(
             Members,
             UserServices: values.UserServiceIDs,
             Clients: values.MultipleMembers
-              ? values.MultipleMembers.map((x) => ({
-                  Index: x.Index,
-                  RootIdS: x.RootIdS
-                    ? {
-                        label: x?.RootIdS?.label,
-                        value: x?.RootIdS?.value,
-                      }
-                    : null,
-                  UserServiceIDs: x.UserServiceIDs
-                    ? x.UserServiceIDs.map((k) => ({
-                        label: k.label,
-                        value: k.value,
-                      }))
-                    : [],
-                  Room: x.Room,
-                }))
+              ? values.MultipleMembers.map(toBookingClient)
               : null,
           },
         });
@@ -904,22 +863,7 @@ const PickerConfirmCheckin = forwardRef(
 
         if (objBooking.MultipleMembers) {
           let Clients = objBooking.MultipleMembers
-            ? objBooking.MultipleMembers.map((x) => ({
-                Index: x.Index,
-                RootIdS: x.RootIdS
-                  ? {
-                      label: x?.RootIdS?.label,
-                      value: x?.RootIdS?.value,
-                    }
-                  : null,
-                UserServiceIDs: x.UserServiceIDs
-                  ? x.UserServiceIDs.map((k) => ({
-                      label: k.label,
-                      value: k.value,
-                    }))
-                  : [],
-                Room: x.Room,
-              }))
+            ? objBooking.MultipleMembers.map(toBookingClient)
             : null;
           objBooking["InfoMore"]["Clients"] = Clients;
 
