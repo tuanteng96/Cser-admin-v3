@@ -3,6 +3,10 @@ import { useSelector } from "react-redux";
 import FullCalendar from "@fullcalendar/react";
 import { getDayCalendarMinWidth } from "../../../helpers/getDayCalendarMinWidth";
 import {
+  appendCalendarStatusIndicator,
+  applyCalendarEventColors,
+} from "../../../helpers/calendarStatusColors";
+import {
   defaultCalendarSettings,
   getCalendarSettings,
 } from "../../../helpers/getCalendarSettings";
@@ -487,6 +491,7 @@ function CalendarMassagePage(props) {
     queryFn: getCalendarSettings,
     initialData: defaultCalendarSettings,
   });
+  const tagColors = SettingCalendar.data?.TagColors;
 
   const BanTimeCalendar = useQuery({
     queryKey: ["BanTimeCalendar", AuthCrStockID],
@@ -2491,7 +2496,9 @@ function CalendarMassagePage(props) {
                   resourceGroupLabelContent={(arg) => {
                     return { html: `${arg.groupValue.slice(1)}` };
                   }}
-                  events={ListCalendars?.data || []}
+                  events={(ListCalendars.data || []).map((event) =>
+                    applyCalendarEventColors(event, undefined, tagColors),
+                  )}
                   // headerToolbar={{
                   //   left: "prev,next today",
                   //   center: "title",
@@ -2653,6 +2660,11 @@ function CalendarMassagePage(props) {
                     Không có lịch
                   </div>`;
                     }
+                    appendCalendarStatusIndicator(
+                      italicEl,
+                      extendedProps.statusIndicator,
+                      event.backgroundColor,
+                    );
                     let arrayOfDomNodes = [italicEl];
                     return {
                       domNodes: arrayOfDomNodes,

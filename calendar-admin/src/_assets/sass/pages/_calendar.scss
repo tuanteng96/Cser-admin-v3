@@ -10,6 +10,32 @@
     }
 }
 
+.fc .calendar-tag-status-event {
+    &.fc-h-event,
+    &.fc-v-event {
+        border-block-color: transparent !important;
+        border-inline-start-color: transparent !important;
+        border-inline-end-width: 4px;
+    }
+
+    .calendar-status-indicator {
+        display: none;
+    }
+
+    &.fc-list-event .fc-content {
+        position: relative;
+        padding-inline-end: 10px !important;
+    }
+
+    &.fc-list-event .calendar-status-indicator {
+        display: block;
+        position: absolute;
+        inset-block: 0;
+        inset-inline-end: 0;
+        width: 4px;
+    }
+}
+
 .ezs-calendar {
     height: calc(100vh);
     .calendar-sidebar-toggle {

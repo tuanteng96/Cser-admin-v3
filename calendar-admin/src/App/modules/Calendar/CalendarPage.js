@@ -11,6 +11,7 @@ import SidebarCalendar from "../../../components/SidebarCalendar/SidebarCalendar
 import { toast } from "react-toastify";
 import { getCalendarRoomOption } from "../../../helpers/getCalendarRoomOption";
 import {
+  appendCalendarStatusIndicator,
   applyCalendarEventColors,
   isTentativeCalendarBooking,
 } from "../../../helpers/calendarStatusColors";
@@ -626,6 +627,7 @@ function CalendarPage(props) {
   const bufferAfterMinutes =
     Number(SettingCalendar?.data?.bufferAfterMinutes) || 0;
   const statusColors = SettingCalendar.data?.StatusColors;
+  const tagColors = SettingCalendar.data?.TagColors;
 
   const BanTimeCalendar = useQuery({
     queryKey: ["BanTimeCalendar", AuthCrStockID],
@@ -2113,7 +2115,7 @@ function CalendarPage(props) {
                 // Ghép khoảng nghỉ thành background event để dùng nền gạch chéo có sẵn.
                 events={[
                   ...(ListCalendars.data || []).map((event) =>
-                    applyCalendarEventColors(event, statusColors),
+                    applyCalendarEventColors(event, statusColors, tagColors),
                   ),
                   ...(["dayGridMonth", "listWeek"].includes(
                     topCalendar?.type?.value,
@@ -2354,6 +2356,11 @@ function CalendarPage(props) {
                       staffElement.textContent = `(NV) ${staffNames}`;
                     }
                   }
+                  appendCalendarStatusIndicator(
+                    italicEl,
+                    extendedProps.statusIndicator,
+                    event.backgroundColor,
+                  );
                   let arrayOfDomNodes = [italicEl];
                   return {
                     domNodes: arrayOfDomNodes,

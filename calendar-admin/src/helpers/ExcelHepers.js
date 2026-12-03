@@ -34,15 +34,29 @@ const dataToExcel = (fileName, fn) => {
 
   //3. Xuất
   var json = JSON.stringify(workbook.toJSON())
-  excelIO.save(
-    json,
-    function (blob) {
-      window.saveAs && window.saveAs(blob, fileName || 'ezs.xlsx') //xlsx
-    },
-    function (e) {
-      console.log(e)
+  return new Promise((resolve) => {
+    const onError = (error) => {
+      console.log(error)
+      resolve(false)
     }
-  )
+
+    try {
+      excelIO.save(
+        json,
+        (blob) => {
+          try {
+            window.saveAs(blob, fileName || 'ezs.xlsx')
+            resolve(true)
+          } catch (error) {
+            onError(error)
+          }
+        },
+        onError
+      )
+    } catch (error) {
+      onError(error)
+    }
+  })
 }
 
 const ExcelHepers = {

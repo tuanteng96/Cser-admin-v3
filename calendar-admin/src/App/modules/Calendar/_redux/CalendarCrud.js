@@ -339,6 +339,12 @@ const getRevenueEndExpenditure = (body) =>
     JSON.stringify(body),
   );
 
+const getCashOverview = (body) =>
+  axiosClient.post(
+    "/api/v3/r23/bao-cao-thu-chi/tong-quan",
+    JSON.stringify(body),
+  );
+
 const getRootsMinutes = (body) => axiosClient.post(`/api/v5/Auth@Roots`);
 
 const sendMultiFiles = (data) => {
@@ -426,6 +432,7 @@ const CalendarCrud = {
   getReportOrdersSales,
   getStaffFull,
   getRevenueEndExpenditure,
+  getCashOverview,
   updateStaffs,
   getRootsMinutes,
   getCalendarRating,

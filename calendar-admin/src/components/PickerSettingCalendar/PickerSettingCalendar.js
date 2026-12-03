@@ -9,12 +9,14 @@ import { toast } from "react-toastify";
 import { ServiceOptionColor } from "../ModalCalendar/ServiceOptionColor";
 import { AsyncPaginate } from "react-select-async-paginate";
 import { NumericFormat } from "react-number-format";
-import { calendarStatuses } from "../SidebarCalendar/StatusList";
 import {
+  calendarStatuses,
   hexColorPattern,
   isCalendarStatusColor,
 } from "../../helpers/calendarStatusColors";
 import "./PickerSettingCalendar.css";
+
+const defaultTagColor = "#000000";
 
 function getStatusColors(colors) {
   return Object.fromEntries(
@@ -33,11 +35,13 @@ function PickerSettingCalendar({
   editStatusColors,
 }) {
   const queryClient = useQueryClient();
+  const hasDetailedSalaryPolicy =
+    window.top?.GlobalConfig?.Admin?.Nola_chinhsachluongchitiet;
 
   const [visible, setVisible] = useState(false);
   const [activeTab, setActiveTab] = useState("general");
   const [initialValues, setInitialValues] = useState({
-    Tags: "",
+    Tags: [],
     OriginalServices: [],
     MaxBookingRate: 100,
     bufferAfterMinutes: "",
@@ -52,10 +56,14 @@ function PickerSettingCalendar({
       MaxBookingRate: SettingCalendar?.data?.MaxBookingRate ?? 100,
       bufferAfterMinutes: SettingCalendar?.data?.bufferAfterMinutes ?? "",
       Tags: SettingCalendar?.data?.Tags
-        ? SettingCalendar?.data?.Tags.split(",").map((x) => ({
-            label: x,
-            value: x,
-          }))
+        ? SettingCalendar.data.Tags.split(",").map((tag) => {
+            const color = SettingCalendar.data.TagColors?.[tag];
+            return {
+              label: tag,
+              value: tag,
+              color: isCalendarStatusColor(color) ? color : "",
+            };
+          })
         : [],
     });
   }, [SettingCalendar.data, editStatusColors]);
@@ -109,7 +117,12 @@ function PickerSettingCalendar({
         bufferAfterMinutes: values?.bufferAfterMinutes
           ? Number(values?.bufferAfterMinutes)
           : "",
-        Tags: values.Tags ? values.Tags.map((x) => x.value).toString() : "",
+        Tags: values.Tags.map(({ value }) => value).join(","),
+        TagColors: Object.fromEntries(
+          values.Tags.flatMap(({ value, color }) =>
+            isCalendarStatusColor(color) ? [[value, color]] : [],
+          ),
+        ),
       },
       {
         onError: () => {
@@ -218,7 +231,7 @@ function PickerSettingCalendar({
                             classNamePrefix="select"
                             value={values.Tags}
                             onChange={(val) => {
-                              setFieldValue("Tags", val);
+                              setFieldValue("Tags", val || []);
                             }}
                             placeholder="Nhập tên tag"
                             menuPortalTarget={document.body}
@@ -243,11 +256,68 @@ function PickerSettingCalendar({
                                 {
                                   label: inputValue,
                                   value: inputValue,
+                                  color: "",
                                 },
                               ];
                               setFieldValue("Tags", newOptions);
                             }}
                           />
+                          {values.Tags.length > 0 && (
+                            <table className="calendar-settings-table mt-3">
+                              <caption className="sr-only">Màu theo tag</caption>
+                              <thead>
+                                <tr>
+                                  <th scope="col">Tag</th>
+                                  <th
+                                    scope="col"
+                                    className="text-center text-nowrap"
+                                  >
+                                    Dùng màu
+                                  </th>
+                                  <th scope="col" className="text-center">
+                                    Màu
+                                  </th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {values.Tags.map((tag, index) => (
+                                  <tr key={tag.value}>
+                                    <th scope="row">{tag.label}</th>
+                                    <td className="calendar-settings-swatch-cell">
+                                      <label className="calendar-settings-tag-toggle">
+                                        <input
+                                          type="checkbox"
+                                          name={`Tags[${index}].useColor`}
+                                          aria-label={`Dùng màu cho tag ${tag.label}`}
+                                          checked={Boolean(tag.color)}
+                                          onChange={(event) =>
+                                            setFieldValue(
+                                              `Tags[${index}].color`,
+                                              event.target.checked
+                                                ? defaultTagColor
+                                                : "",
+                                            )
+                                          }
+                                        />
+                                      </label>
+                                    </td>
+                                    <td className="calendar-settings-swatch-cell">
+                                      <input
+                                        type="color"
+                                        className="calendar-settings-swatch"
+                                        aria-label={`Chọn màu cho tag ${tag.label}`}
+                                        name={`Tags[${index}].color`}
+                                        value={tag.color || defaultTagColor}
+                                        onChange={handleChange}
+                                        onBlur={handleBlur}
+                                        disabled={!tag.color}
+                                      />
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          )}
                         </div>
                         <div className="mb-0 form-group">
                           <div>
@@ -363,8 +433,7 @@ function PickerSettingCalendar({
                               </div>
                             )}
                         </div>
-                        {window.top?.GlobalConfig?.Admin
-                          ?.Nola_chinhsachluongchitiet && (
+                        {hasDetailedSalaryPolicy && (
                           <>
                             <div className="mt-4 mb-0 form-group">
                               <label htmlFor="MaxBookingRate" className="mb-1">

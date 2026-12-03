@@ -206,6 +206,62 @@
   background: var(--calendar-settings-surface);
 }
 
+.calendar-settings-swatch:disabled {
+  opacity: .35;
+  cursor: default;
+}
+
+.calendar-settings-tag-toggle {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.calendar-settings-tag-toggle input {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 1px solid var(--calendar-settings-muted);
+  border-radius: 5px;
+  background: #fff;
+  cursor: inherit;
+}
+
+.calendar-settings-tag-toggle:hover input {
+  border-color: var(--calendar-settings-accent);
+}
+
+.calendar-settings-tag-toggle input:checked {
+  border-color: var(--calendar-settings-accent);
+  background: var(--calendar-settings-accent);
+}
+
+.calendar-settings-tag-toggle input:checked::before {
+  content: "";
+  width: 6px;
+  height: 10px;
+  margin-top: -2px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+@media (forced-colors: active) {
+  .calendar-settings-tag-toggle input {
+    appearance: auto;
+  }
+
+  .calendar-settings-tag-toggle input:checked::before {
+    content: none;
+  }
+}
+
 .calendar-settings-remove {
   color: var(--calendar-settings-danger);
 }
@@ -297,7 +353,8 @@
 }
 
 .calendar-settings-dialog .modal-header .close:focus-visible,
-.calendar-settings-dialog :is(.nav-link, .calendar-settings-remove, .modal-footer .btn):focus-visible {
+.calendar-settings-tag-toggle input:focus-visible,
+.calendar-settings-dialog :is(.nav-link, .calendar-settings-swatch, .calendar-settings-remove, .modal-footer .btn):focus-visible {
   outline: 2px solid var(--calendar-settings-accent) !important;
   outline-offset: 2px;
 }
