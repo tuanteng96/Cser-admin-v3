@@ -11,6 +11,7 @@ import { OverlayTrigger, Popover } from "react-bootstrap";
 import { v4 as uuidv4 } from "uuid";
 import { useRoles } from "../../../../hooks/useRoles";
 import PickerClassAddMember from "./PickerClassAddMember";
+import getClassSalaryByStartTime from "./getClassSalaryByStartTime";
 import SelectStaffs from "../../../../components/Select/SelectStaffs/SelectStaffs";
 
 const Control = ({ children, ...props }) => {
@@ -1003,75 +1004,15 @@ function PickerClassManage({ children }) {
                         "LUONG_THEO_CAP_BAC_THEO_GIO",
                       ].includes(SalaryJSON?.Type)
                     ) {
-                      const timeBegin = moment(
-                        data?.TimeBegin,
-                        "YYYY-MM-DD HH:mm:ss",
+                      Salary = Math.round(
+                        toAmount(
+                          getClassSalaryByStartTime(
+                            TimeBegin || data?.TimeBegin,
+                            SalaryJSON,
+                            data?.Teacher?.Level,
+                          ),
+                        ),
                       );
-                      const timeEnd = timeBegin
-                        .clone()
-                        .add(toAmount(data?.Class?.Minutes), "minutes");
-                      const timeRanges = Array.isArray(SalaryJSON.TimeRanges)
-                        ? SalaryJSON.TimeRanges
-                        : [];
-
-                      if (timeBegin.isValid()) {
-                        // Xét cả ngày trước để tính được khung giờ kéo dài qua nửa đêm.
-                        for (
-                          let day = timeBegin
-                            .clone()
-                            .startOf("day")
-                            .subtract(1, "day");
-                          day.isBefore(timeEnd);
-                          day.add(1, "day")
-                        ) {
-                          for (const range of timeRanges) {
-                            if (
-                              SalaryJSON.Type ===
-                                "LUONG_THEO_CAP_BAC_THEO_GIO" &&
-                              Array.isArray(range?.Days) &&
-                              !range.Days.some(
-                                (value) => Number(value) === day.day(),
-                              )
-                            )
-                              continue;
-                            const from = moment(range?.From, "HH:mm", true);
-                            const to = moment(range?.To, "HH:mm", true);
-                            if (!from.isValid() || !to.isValid()) continue;
-
-                            const rangeBegin = day.clone().set({
-                              hour: from.hour(),
-                              minute: from.minute(),
-                            });
-                            const rangeEnd = day.clone().set({
-                              hour: to.hour(),
-                              minute: to.minute(),
-                            });
-                            if (rangeEnd.isSameOrBefore(rangeBegin)) {
-                              rangeEnd.add(1, "day");
-                            }
-
-                            const overlapMinutes = Math.max(
-                              0,
-                              (Math.min(timeEnd.valueOf(), rangeEnd.valueOf()) -
-                                Math.max(
-                                  timeBegin.valueOf(),
-                                  rangeBegin.valueOf(),
-                                )) /
-                                60000,
-                            );
-                            const rate =
-                              SalaryJSON.Type === "LUONG_THEO_CAP_BAC_THEO_GIO"
-                                ? (range?.Levels || []).find(
-                                    (level) =>
-                                      data?.Teacher?.Level &&
-                                      level.Name === data.Teacher.Level,
-                                  )?.Value
-                                : range?.Value;
-                            Salary += (overlapMinutes / 60) * toAmount(rate);
-                          }
-                        }
-                      }
-                      Salary = Math.round(Salary);
                     } else if (SalaryJSON?.Type === "LUONG_THEO_CAP_BAC") {
                       const levelSalary = (SalaryJSON?.Levels || []).find(
                         (level) =>
