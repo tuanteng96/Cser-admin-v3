@@ -25,6 +25,15 @@ import PickerClassManage from "./PickerClassManage";
 import PickerCalendarMemberReport from "./PickerCalendarMemberReport";
 import PickerCalendarUserRequest from "./PickerCalendarUserRequest";
 import PickerCalendarStudentReport from "./PickerCalendarStudentReport";
+import PickerClassSalaryTool from "./PickerClassSalaryTool";
+
+const canShowSalaryTool = () => {
+  try {
+    return new URLSearchParams(window.top?.location.search).get("tool") === "1";
+  } catch {
+    return false;
+  }
+};
 
 const getResourceId = (classId, date) =>
   `${classId}|${moment(date).format("YYYY-MM-DD")}`;
@@ -410,12 +419,12 @@ const PickerCalendarClass = forwardRef(
             let { fieldValue, groupValue } = arg;
             return (
               <div className={groupValue}>
-                <div className="capitalize">
+                <div className="whitespace-normal break-words capitalize text-xs sm:[font-size:inherit]">
                   {moment(fieldValue || groupValue, "YYYY-MM-DD").format(
                     "dddd",
                   )}
                 </div>
-                <div>
+                <div className="whitespace-nowrap text-[11px] sm:[font-size:inherit]">
                   {moment(fieldValue || groupValue, "YYYY-MM-DD").format(
                     "DD-MM-YYYY",
                   )}
@@ -450,7 +459,7 @@ const PickerCalendarClass = forwardRef(
           nowIndicator: true,
           now: moment(new Date()).format("YYYY-MM-DD HH:mm"),
           scrollTime: moment(new Date()).format("HH:mm"),
-          resourceAreaWidth: "350px",
+          resourceAreaWidth: "min(350px, 50vw)",
           slotMinWidth: 100,
           stickyHeaderDates: true,
           slotMinTime: TimeOpen,
@@ -613,7 +622,7 @@ const PickerCalendarClass = forwardRef(
             }`}
             aria-hidden={!visible}
           >
-            <div className="flex items-center justify-between p-4 border-b">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4 border-b">
               <div className="text-xl font-medium">Bảng lịch lớp học</div>
               <Formik
                 initialValues={filters}
@@ -629,7 +638,7 @@ const PickerCalendarClass = forwardRef(
                   const { values, setFieldValue } = formikProps;
 
                   return (
-                    <Form className="flex gap-3">
+                    <Form className="flex flex-wrap gap-3">
                       <div className="w-[180px]">
                         <DatePicker
                           locale={vi}
@@ -761,6 +770,13 @@ const PickerCalendarClass = forwardRef(
                           </button>
                         )}
                       </PickerCalendarMemberReport>
+
+                      {canShowSalaryTool() && (
+                        <PickerClassSalaryTool
+                          calendarDate={filters.CrDate}
+                          stockId={AuthCrStockID}
+                        />
+                      )}
 
                       <div className="h-11 w-[1px] bg-gray-300"></div>
                       <div

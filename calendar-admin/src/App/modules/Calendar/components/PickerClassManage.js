@@ -11,7 +11,7 @@ import { OverlayTrigger, Popover } from "react-bootstrap";
 import { v4 as uuidv4 } from "uuid";
 import { useRoles } from "../../../../hooks/useRoles";
 import PickerClassAddMember from "./PickerClassAddMember";
-import getClassSalaryByStartTime from "./getClassSalaryByStartTime";
+import getClassSalary from "./getClassSalary";
 import SelectStaffs from "../../../../components/Select/SelectStaffs/SelectStaffs";
 
 const Control = ({ children, ...props }) => {
@@ -967,63 +967,8 @@ function PickerClassManage({ children }) {
                 let { TeacherID, Member, TimeBegin, StockID, ID } =
                   result?.Updated[0];
                 if (Member?.Status === "1" && data?.Class?.SalaryJSON) {
-                  let Salary = 0;
-                  let SalaryJSON =
-                    typeof data.Class.SalaryJSON === "string"
-                      ? JSON.parse(data.Class.SalaryJSON)
-                      : data.Class.SalaryJSON;
-                  if (SalaryJSON?.Type && TeacherID) {
-                    const toAmount = (value) => {
-                      const amount = Number(value);
-                      return Number.isFinite(amount) ? Math.max(0, amount) : 0;
-                    };
-
-                    if (SalaryJSON?.Type === "LUONG_CO_DINH") {
-                      Salary = toAmount(SalaryJSON.Value);
-                    } else if (SalaryJSON?.Type === "LUONG_THEO_SO_HOC_VIEN") {
-                      Salary =
-                        toAmount(SalaryJSON.Value) *
-                        (window?.top?.GlobalConfig?.Admin
-                          ?.lop_hoc_pt_luong_hv_diem_danh
-                          ? (data?.Member?.Lists || []).filter(
-                              (item) => item.Status === "DIEM_DANH_DEN",
-                            ).length
-                          : data?.Member?.Lists?.length || 0);
-                      if (
-                        SalaryJSON.MaxValue != null &&
-                        SalaryJSON.MaxValue !== ""
-                      ) {
-                        Salary = Math.min(
-                          Salary,
-                          toAmount(SalaryJSON.MaxValue),
-                        );
-                      }
-                    } else if (
-                      [
-                        "LUONG_THEO_GIO",
-                        "LUONG_THEO_CAP_BAC_THEO_GIO",
-                      ].includes(SalaryJSON?.Type)
-                    ) {
-                      Salary = Math.round(
-                        toAmount(
-                          getClassSalaryByStartTime(
-                            TimeBegin || data?.TimeBegin,
-                            SalaryJSON,
-                            data?.Teacher?.Level,
-                          ),
-                        ),
-                      );
-                    } else if (SalaryJSON?.Type === "LUONG_THEO_CAP_BAC") {
-                      const levelSalary = (SalaryJSON?.Levels || []).find(
-                        (level) =>
-                          data?.Teacher?.Level &&
-                          level?.Name === data?.Teacher?.Level,
-                      );
-                      if (levelSalary) {
-                        Salary = toAmount(levelSalary?.Value || 0);
-                      }
-                    }
-
+                  const Salary = getClassSalary(data, TimeBegin || data?.TimeBegin);
+                  if (Salary !== null && TeacherID) {
                     resultSalary = await CalendarCrud.salaryClassAddEdit({
                       lst: [
                         {
