@@ -1030,7 +1030,9 @@ function PickerClassManage({ children }) {
                           ID: 0,
                           Value: Salary,
                           UserID: TeacherID,
-                          CreateDate: moment().format("YYYY-MM-DD HH:mm:ss"),
+                          CreateDate: moment(
+                            TimeBegin || data?.TimeBegin,
+                          ).format("YYYY-MM-DD HH:mm:ss"),
                           ClassID: ID,
                           MethodTitle: `${data?.Class?.Title} (${moment(
                             TimeBegin,
