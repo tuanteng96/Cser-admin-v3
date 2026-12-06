@@ -1,6 +1,7 @@
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useQuery, useQueryClient } from "react-query";
+import { Modal } from "react-bootstrap";
 import Select from "react-select";
 import Text from "react-texty";
 import moment from "moment";
@@ -13,6 +14,7 @@ import {
   DoorOpen,
   RefreshCw,
   Settings,
+  X,
 } from "lucide-react";
 import { AppContext } from "../../App";
 import { getCalendarRootMinutes } from "../../../helpers/getCalendarRootMinutes";
@@ -24,6 +26,7 @@ import CalendarCrud from "./_redux/CalendarCrud";
 import { createKaraokeBookingHandlers } from "./booking/karaokeBookingHandlers";
 import ModalTelesalesService from "./components/ModalTelesalesService";
 import PickerConfirmCheckin from "./components/PickerConfirmCheckin";
+import PickerKaraokeDebt from "./components/PickerKaraokeDebt";
 import PickerReportKaraoke from "./components/PickerReportKaraoke";
 
 const floorPanelClass = "!rounded-xl !border !border-gray-200 !bg-white !p-4";
@@ -227,8 +230,10 @@ function CalendarKaraokePage() {
   );
   const { pos_mng_pos_mng } = useRoles("pos_mng_pos_mng", AuthCrStockID);
   const stockOptions = pos_mng_pos_mng.StockRoles;
+  const canViewDebt = !isTelesales && pos_mng_pos_mng.hasRight;
 
   const [isModal, setIsModal] = useState(false);
+  const [isDebtOpen, setIsDebtOpen] = useState(false);
   const [isRoomSettingsOpen, setIsRoomSettingsOpen] = useState(false);
   const [initialValue, setInitialValue] = useState({});
   const [btnLoading, setBtnLoading] = useState({});
@@ -576,7 +581,7 @@ function CalendarKaraokePage() {
             />
           </button>
 
-          <div className="!flex !items-center !gap-2">
+          <div className="!flex !flex-wrap !items-center !gap-2">
             <button
               onClick={() => onOpenModal()}
               type="button"
@@ -586,6 +591,16 @@ function CalendarKaraokePage() {
             </button>
             {!isTelesales && (
               <>
+                {canViewDebt && (
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    className="text-[14px] !h-11 !whitespace-nowrap !rounded-[4px] !bg-danger-light !px-4 !text-danger hover:!bg-danger hover:!text-white focus-visible:!ring-2 focus-visible:!ring-danger focus-visible:!ring-offset-2"
+                    onClick={() => setIsDebtOpen(true)}
+                  >
+                    Công nợ
+                  </button>
+                )}
                 <PickerReportKaraoke>
                   {({ open }) => (
                     <button
@@ -811,6 +826,33 @@ function CalendarKaraokePage() {
         )}
       </div>
 
+      <Modal
+        show={isDebtOpen && canViewDebt}
+        onHide={() => setIsDebtOpen(false)}
+        aria-labelledby="karaoke-debt-title"
+        dialogClassName="!m-0 !h-full !w-full !max-w-none"
+        contentClassName="!h-full !rounded-none !border-0"
+        animation={false}
+      >
+        <Modal.Header className="!items-center !justify-between !px-4 !py-2">
+          <Modal.Title id="karaoke-debt-title">Công nợ</Modal.Title>
+          <button
+            type="button"
+            aria-label="Đóng công nợ"
+            className="!flex !h-11 !w-11 !items-center !justify-center !rounded-[4px] !text-primary hover:!bg-primary-light focus-visible:!ring-2 focus-visible:!ring-primary"
+            onClick={() => setIsDebtOpen(false)}
+          >
+            <X size={22} aria-hidden="true" />
+          </button>
+        </Modal.Header>
+        {isDebtOpen && canViewDebt && (
+          <PickerKaraokeDebt
+            key={AuthCrStockID}
+            stockID={AuthCrStockID}
+            stockOptions={stockOptions}
+          />
+        )}
+      </Modal>
       <ModalTelesalesService
         os={telesalesService?.os}
         staffs={telesalesService?.staffs}

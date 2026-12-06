@@ -29,7 +29,7 @@ function AuthInit({ isConfig, children }) {
         window.Info = {
           AllGroups: [
             {
-              StockID: 11340,
+              StockID: 12775,
               Users: [
                 {
                   ID: 1,
@@ -62,13 +62,13 @@ function AuthInit({ isConfig, children }) {
               ParentID: 0,
             },
             {
-              ID: 11340,
+              ID: 12775,
               Title: "Cser Hà Nội",
               KeySEO:
                 "{T2;08:00;02:00;30}{T3;08:00;02:00;30}{T4;08:00;02:00;30}{T5;08:00;02:00;30}{T6;08:00;02:00;30}{T7;08:00;02:00;30}{CN;08:00;02:00;30}",
             },
             {
-              ID: 11340,
+              ID: 12778,
               Title: "Cser Hồ Chí Minh",
             },
             {
@@ -86,11 +86,11 @@ function AuthInit({ isConfig, children }) {
           ],
           StockRights: [
             {
-              ID: 11340,
+              ID: 12775,
               Title: "Cser Hà Nội",
             },
             {
-              ID: 11340,
+              ID: 12778,
               Title: "Cser Hồ Chí Minh",
             },
             {
@@ -113,7 +113,7 @@ function AuthInit({ isConfig, children }) {
               stocks: [
                 [
                   {
-                    ID: 11340,
+                    ID: 12775,
                     Title: "Cser Hà Nội",
                     KeySEO: "[18:20;20:20]{T6;10:20;18:30}{CN;10:20;18:30}",
                     ParentID: 778,
@@ -132,7 +132,7 @@ function AuthInit({ isConfig, children }) {
               hasRight: true,
               stocks: [
                 {
-                  ID: 11340,
+                  ID: 12775,
                   Title: "Cser Hà Nội",
                   KeySEO: "[18:20;20:20]{T6;10:20;18:30}{CN;10:20;18:30}",
                   ParentID: 778,
@@ -150,7 +150,7 @@ function AuthInit({ isConfig, children }) {
               hasRight: true,
               stocks: [
                 {
-                  ID: 11340,
+                  ID: 12775,
                   Title: "Cser Hà Nội",
                   KeySEO: "[18:20;20:20]{T6;10:20;18:30}{CN;10:20;18:30}",
                   ParentID: 778,
@@ -166,7 +166,7 @@ function AuthInit({ isConfig, children }) {
             },
           },
           token:
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjEyMjk0MTAyMTE3MDA5OTYiLCJuYmYiOjE3OTQxNTY1MDgsImV4cCI6MTg4MDU1NjUwOCwiaWF0IjoxNzk0MTU2NTA4fQ.FpIjaTY1J-Y7oABUBcgqAOkofGiTfpcmo7aK9gA2kIE",
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjEyMjk0MTAyMTE3MDA5OTYiLCJuYmYiOjE3OTY1NzM2NjQsImV4cCI6MTg4Mjk3MzY2NCwiaWF0IjoxNzk2NTczNjY0fQ.NJt-2IFucXMQssMq1NFiCxeqaHOT3bcuvKU4NHU7Ibs",
           rightTree: {
             groups: [
               {
@@ -186,7 +186,7 @@ function AuthInit({ isConfig, children }) {
                         text: "Công cụ hệ thống - Điểm",
                         stocksList: [
                           {
-                            ID: 11340,
+                            ID: 12775,
                             Title: "Cser Beauty Hà Nội",
                           },
                         ],
@@ -212,11 +212,11 @@ function AuthInit({ isConfig, children }) {
                         text: "Pos quản lý",
                         stocksList: [
                           {
-                            ID: 11340,
+                            ID: 12775,
                             Title: "Cser Hà Nội",
                           },
                           {
-                            ID: 11340,
+                            ID: 12778,
                             Title: "Cser Hồ Chí Minh",
                           },
                           {
@@ -251,7 +251,7 @@ function AuthInit({ isConfig, children }) {
           Admin: {
             calendar_book_show_staff: true,
             calendar_staff_filter_bystock: "",
-            isCalendarKaraoke: false,
+            isCalendarKaraoke: true,
             Nola_chinhsachluongchitiet: true,
             isMultipleMembersBook: true,
             showEndBookCalendar: true,

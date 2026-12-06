@@ -367,6 +367,18 @@ const memberDataAdd = () => {
   return axiosClient.get("/api/v3/member23?cmd=dataForAdd");
 };
 
+const getMemberDebts = (filters, stockID, signal) =>
+  axiosClient.post("/api/v6/pos26@members", JSON.stringify(filters), {
+    headers: { StockID: stockID },
+    signal,
+  });
+
+const getMemberGroups = (key, stockID) =>
+  axiosClient.get("/api/gl/select2", {
+    params: { cmd: "group_member", q: key, _type: "query" },
+    headers: { StockID: stockID },
+  });
+
 const getTimeNow = () => axiosClient.get(`/api/v3/servertime@now`);
 
 const getRoster = (body) =>
@@ -441,6 +453,8 @@ const CalendarCrud = {
   deleteIpadFeedback,
   getRootService,
   memberDataAdd,
+  getMemberDebts,
+  getMemberGroups,
   getTimeNow,
   getRootForBook,
   getCardServicesRootID,
