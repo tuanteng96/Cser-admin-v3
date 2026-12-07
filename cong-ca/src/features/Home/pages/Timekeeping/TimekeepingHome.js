@@ -1939,7 +1939,7 @@ function TimekeepingHome(props) {
             ...workDate.WorkTrack,
             Info: {
               ...newInfo,
-              CountWork: getCountWork(newInfo)
+              CountWork: newInfo.CountWork ?? getCountWork(newInfo)
             }
           }
         }

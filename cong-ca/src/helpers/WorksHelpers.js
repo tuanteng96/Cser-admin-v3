@@ -172,9 +172,17 @@ const WorksHelpers = {
         }
       }
     }
+    if (initialValues.CountWork != null) {
+      initialValues.WorkToday = {
+        ...initialValues.WorkToday,
+        Value: initialValues.CountWork
+      }
+    }
 
     //Xử lý CheckOut
     if (CheckOut) {
+      initialValues.CheckOut = { ...initialValues.CheckOut }
+
       let indexOut = Intervals.findIndex(
         x =>
           moment(moment(CheckOut).format('HH:mm:ss'), 'HH:mm:ss').isSameOrAfter(
@@ -185,6 +193,7 @@ const WorksHelpers = {
             'HH:mm:ss'
           ).isSameOrBefore(moment(x.To, 'HH:mm:ss'))
       )
+
       if (indexOut === 0) {
         initialValues.CountWork = 0
         initialValues.CheckOut.TimekeepingTypeValue = 0
@@ -321,7 +330,15 @@ const WorksHelpers = {
           }
         }
       }
+
+      if (initialValues.CountWork != null) {
+        initialValues.CheckOut.WorkToday = {
+          ...initialValues.CheckOut.WorkToday,
+          Value: initialValues.CountWork
+        }
+      }
     }
+
     return initialValues
   },
   getWorkTimeRange: ({ CrDate, TimeFrom, TimeTo, CheckOutTimeCheckIn }) => {
