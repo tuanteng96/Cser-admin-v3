@@ -207,7 +207,7 @@ function AuthInit(props) {
             }
           },
           Timekeeping: {
-            Version: 1
+            Version: 2
           }
         }
       }
