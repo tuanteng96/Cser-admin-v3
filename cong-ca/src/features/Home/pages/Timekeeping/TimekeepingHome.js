@@ -3,7 +3,7 @@ import React, { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { NumericFormat } from 'react-number-format'
 import { NavLink, useNavigate } from 'react-router-dom'
 import DatePicker from 'react-datepicker'
-import Select, { components } from 'react-select'
+import Select, { components, createFilter } from 'react-select'
 import { useSelector } from 'react-redux'
 import worksheetApi from 'src/api/worksheet.api'
 import { FastField, FieldArray, Form, Formik } from 'formik'
@@ -238,6 +238,11 @@ const listHoursWorkFn = () => {
 }
 
 var listHoursWork = listHoursWorkFn()
+const matchWorkTimeOption = createFilter({
+  ignoreCase: true,
+  ignoreAccents: true,
+  stringify: ({ label, value }) => `${label} ${value}`.normalize('NFC')
+})
 
 const SelectWorkTime = ({ rowData, WorkTrack, ...props }) => {
   async function loadOptions(search, loadedOptions, { page }) {
@@ -379,6 +384,19 @@ const SelectWorkTime = ({ rowData, WorkTrack, ...props }) => {
       }
     }
 
+    const query = search.trim().normalize('NFC')
+    if (query) {
+      Options = Options.map(group => ({
+        ...group,
+        options: group.options.filter(option =>
+          matchWorkTimeOption(
+            { label: option.label, value: option.value, data: option },
+            query
+          )
+        )
+      })).filter(group => group.options.length > 0)
+    }
+
     return {
       options: Options,
       hasMore: false,
@@ -390,6 +408,7 @@ const SelectWorkTime = ({ rowData, WorkTrack, ...props }) => {
 
   return (
     <AsyncPaginate
+      debounceTimeout={600}
       noOptionsMessage={() => 'Không thấy ca làm việc.'}
       loadOptions={loadOptions}
       cacheUniqs={[rowData?.WorkTimeSetting]}
