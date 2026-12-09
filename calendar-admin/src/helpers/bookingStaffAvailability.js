@@ -1,5 +1,15 @@
 import moment from "moment";
 
+export function isCollaboratorWorkTrack(track) {
+  const workToday = track?.Info?.WorkToday;
+  return [
+    workToday?.CrValue,
+    workToday?.SubTitle,
+    workToday?.value,
+    workToday?.Title,
+  ].some((value) => typeof value === "string" && /^CTV/i.test(value.trimStart()));
+}
+
 export const staffIDs = (value) => {
   const items = Array.isArray(value)
     ? value
@@ -44,6 +54,7 @@ export function getAvailableStaffByService({
   usersOff,
 }) {
   const shifts = new Map();
+  const scheduledDays = new Set();
   rosters.forEach((roster) =>
     (roster?.Data?.Users || []).forEach((user) => {
       const id = String(user.UserID);
@@ -60,6 +71,7 @@ export function getAvailableStaffByService({
           const end = moment(`${date.Date} ${TimeTo}`, formats, true);
           if (!start.isValid() || !end.isValid()) return;
           if (end.isSameOrBefore(start)) end.add(1, "day");
+          scheduledDays.add(`${id}/${date.Date}`);
           shifts.get(id).push({ start: start.valueOf(), end: end.valueOf() });
         });
       });
@@ -71,10 +83,19 @@ export function getAvailableStaffByService({
     if (!attendance.has(id)) attendance.set(id, []);
     (user.Dates || []).forEach(({ WorkTrack: track }) => {
       if (!track?.CheckIn) return;
-      const start = moment(track.CheckIn).valueOf();
+      const checkIn = moment(track.CheckIn);
+      const start = checkIn.valueOf();
       const end = track.CheckOut ? moment(track.CheckOut).valueOf() : Infinity;
-      if (Number.isFinite(start) && end > start)
-        attendance.get(id).push({ start, end });
+      if (!Number.isFinite(start) || !(end > start)) return;
+      const period = { start, end };
+      attendance.get(id).push(period);
+      if (
+        isCollaboratorWorkTrack(track) &&
+        !scheduledDays.has(`${id}/${checkIn.format("YYYY-MM-DD")}`)
+      ) {
+        if (!shifts.has(id)) shifts.set(id, []);
+        shifts.get(id).push(period);
+      }
     });
   });
   return currentIntervals.map((target, index) => {

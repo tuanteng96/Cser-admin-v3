@@ -916,6 +916,13 @@ function CalendarPage(props) {
         ].includes(topCalendar?.type?.value)
           ? "0"
           : "",
+        isSplitBooking:
+          !window?.top?.GlobalConfig?.Admin?.Nola_chinhsachluongchitiet &&
+          ["dayGridMonth", "timeGridWeek", "timeGridDay", "listWeek"].includes(
+            topCalendar?.type?.value,
+          )
+            ? "0"
+            : "",
       };
       let data = await CalendarCrud.getBooking(newFilters);
       let dataOffline = [];
@@ -1853,7 +1860,6 @@ function CalendarPage(props) {
                   </div>
                 </div>
               )}
-
               <FullCalendar
                 firstDay={1}
                 handleWindowResize={true}
@@ -2114,9 +2120,49 @@ function CalendarPage(props) {
                 }
                 // Ghép khoảng nghỉ thành background event để dùng nền gạch chéo có sẵn.
                 events={[
-                  ...(ListCalendars.data || []).map((event) =>
-                    applyCalendarEventColors(event, statusColors, tagColors),
-                  ),
+                  ...(ListCalendars.data || []).flatMap((item) => {
+                    const event = applyCalendarEventColors(
+                      item,
+                      statusColors,
+                      tagColors,
+                    );
+                    if (
+                      topCalendar?.type?.value !== "resourceTimelineDay" ||
+                      !item.isBook
+                    ) {
+                      return [event];
+                    }
+
+                    const roomEvent = {
+                      ...event,
+                      end: moment(event.start)
+                        .add(
+                          getCalendarRootMinutes(item.RootMinutes),
+                          "minutes",
+                        )
+                        .toDate(),
+                    };
+                    const clients = item.InfoMore?.Clients;
+                    const clientIndex =
+                      item.ClientIndex ??
+                      (clients?.length === 1 ? 0 : undefined);
+                    const extraRooms = clients?.[clientIndex]?.ExtraRooms;
+                    if (!Array.isArray(extraRooms)) return [roomEvent];
+
+                    const roomIDs = new Set(
+                      (roomEvent.resourceIds || []).map(String),
+                    );
+                    const events = [roomEvent];
+                    for (const room of extraRooms) {
+                      const roomID = String(room?.ID || room?.value || "");
+                      if (!roomID || roomID === "0" || roomIDs.has(roomID)) {
+                        continue;
+                      }
+                      roomIDs.add(roomID);
+                      events.push({ ...roomEvent, resourceIds: [roomID] });
+                    }
+                    return events;
+                  }),
                   ...(["dayGridMonth", "listWeek"].includes(
                     topCalendar?.type?.value,
                   )
@@ -2244,6 +2290,20 @@ function CalendarPage(props) {
                     Object.keys(extendedProps).length > 0
                   ) {
                     if (view.type !== "listWeek") {
+                      const isRoomView = view.type === "resourceTimelineDay";
+                      const rootMinutes =
+                        extendedProps?.RootMinutes ||
+                        extendedProps?.os?.RootMinutes;
+                      const serviceMinutes = isRoomView
+                        ? getCalendarRootMinutes(rootMinutes)
+                        : rootMinutes || 60;
+                      const serviceEnd =
+                        isRoomView && event.end
+                          ? moment(event.end)
+                          : moment(extendedProps?.BookDate).add(
+                              serviceMinutes,
+                              "minutes",
+                            );
                       italicEl.innerHTML = `<div class="fc-title">
                       <div class="position-absolute h-100 top-0 left-0 d-flex flex-column">
                         ${renderColor(extendedProps)}
@@ -2283,23 +2343,14 @@ function CalendarPage(props) {
                           : "w-[38px]"
                       }">${moment(extendedProps?.BookDate).format("HH:mm")} ${
                         !GlobalConfig?.Admin?.hideEndBookCalendar
-                          ? `- ${moment(extendedProps?.BookDate)
-                              .add(
-                                extendedProps?.RootMinutes ||
-                                  extendedProps?.os?.RootMinutes ||
-                                  60,
-                                "minutes",
-                              )
-                              .format("HH:mm")}`
+                          ? `- ${serviceEnd.format("HH:mm")}`
                           : ``
                       } </span>
                       <span class="${
                         !GlobalConfig?.Admin?.PosCalendarHideTruncate
                           ? "flex-1 text-truncate pl-5px"
                           : ""
-                      }">(${extendedProps?.RootMinutes ||
-                        extendedProps?.os?.RootMinutes ||
-                        60}p) ${
+                      }">(${serviceMinutes}p) ${
                         extendedProps?.RootTitles
                           ? `- ${extendedProps?.RootTitles}`
                           : ""

@@ -126,11 +126,12 @@ const getBooking = ({
   Tags = "",
   IsMassage = false,
   isMultipleMembersBook = "",
+  isSplitBooking = "",
 }) => {
   return axiosClient.get(
     `/api/v3/mbookadmin?cmd=getbooks&memberid=${MemberID}&from=${From}&to=${To}&stockid=${StockID}&status=${Status}&UserServiceIDs=${UserServiceIDs}&StatusMember=${StatusMember}&StatusBook=${StatusBook}&StatusAtHome=${StatusAtHome}&Tags=${Tags}${
       IsMassage ? "&ismassage=true" : ""
-    }&isMultipleMembersBook=${isMultipleMembersBook}`, //&simulate=1
+    }&isMultipleMembersBook=${isMultipleMembersBook}&isSplitBooking=${isSplitBooking}`, //&simulate=1
   );
 };
 

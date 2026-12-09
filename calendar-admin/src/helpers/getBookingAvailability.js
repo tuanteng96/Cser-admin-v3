@@ -2,6 +2,7 @@ import moment from "moment";
 import toBedIntervals from "./toBedIntervals";
 import getOsExtraRooms from "./getOsExtraRooms";
 import { getCalendarBufferAfterMinutes } from "./getCalendarBufferAfterMinutes";
+import { isCollaboratorWorkTrack } from "./bookingStaffAvailability";
 import CalendarCrud from "../App/modules/Calendar/_redux/CalendarCrud";
 
 const normalizeRels = (rels) => {
@@ -547,6 +548,7 @@ function summarizeBookingAvailability({
             ID: String(user.UserID),
             start: moment(track.CheckIn),
             end: track.CheckOut ? moment(track.CheckOut) : null,
+            isCollaborator: isCollaboratorWorkTrack(track),
           },
         ]
       : [];
@@ -573,17 +575,30 @@ function summarizeBookingAvailability({
           : date.WorkShiftType && typeof date.WorkShiftType === "object"
           ? [date.WorkShiftType]
           : [];
-        return shifts.map(({ TimeFrom, TimeTo }) => {
+        return shifts.flatMap((shift) => {
+          if (!shift?.TimeFrom || !shift.TimeTo) return [];
+          const { TimeFrom, TimeTo } = shift;
           const from = moment(`${date.Date} ${TimeFrom}`, "YYYY-MM-DD HH:mm");
           let to = moment(`${date.Date} ${TimeTo}`, "YYYY-MM-DD HH:mm");
+          if (!from.isValid() || !to.isValid()) return [];
           if (to.isSameOrBefore(from)) to.add(1, "day");
-          return { ID: String(user.UserID), start: from, end: to };
+          return [{ ID: String(user.UserID), start: from, end: to }];
         });
       }),
     ),
   );
   const activeAt = (item, time) =>
     time.isSameOrAfter(item.start) && time.isBefore(item.end);
+  const scheduledDays = new Set(
+    shifts.map((shift) => `${shift.ID}/${shift.start.format("YYYY-MM-DD")}`),
+  );
+  const unscheduledCollaborators = new Set(
+    attendance.filter(
+      (item) =>
+        item.isCollaborator &&
+        !scheduledDays.has(`${item.ID}/${item.start.format("YYYY-MM-DD")}`),
+    ),
+  );
   const snapshot = (time) => {
     const active = intervals.filter((item) => activeAt(item, time));
     const online = new Set(
@@ -591,6 +606,13 @@ function summarizeBookingAvailability({
         .filter((item) => activeAt(item, time) && serviceUserIDs.has(item.ID))
         .map((item) => item.ID),
     );
+    const checkedInUserIDs = new Set();
+    for (const item of attendance) {
+      if (time.isSameOrAfter(item.start) && (!item.end || time.isBefore(item.end))) {
+        checkedInUserIDs.add(item.ID);
+        if (unscheduledCollaborators.has(item)) online.add(item.ID);
+      }
+    }
     usersOff.forEach((off) => {
       if (time.isSameOrAfter(moment(off.From)) && time.isBefore(moment(off.To)))
         online.delete(String(off.UserID));
@@ -611,15 +633,6 @@ function summarizeBookingAvailability({
         Available: Math.max(ids.length - used - unassigned, 0),
       };
     };
-    const checkedInUserIDs = new Set(
-      attendance
-        .filter(
-          (item) =>
-            time.isSameOrAfter(item.start) &&
-            (!item.end || time.isBefore(item.end)),
-        )
-        .map((item) => item.ID),
-    );
     const checkedIn = [...online].filter((id) => checkedInUserIDs.has(id));
 
     return {

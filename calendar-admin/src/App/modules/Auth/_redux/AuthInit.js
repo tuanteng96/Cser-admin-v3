@@ -251,7 +251,7 @@ function AuthInit({ isConfig, children }) {
           Admin: {
             calendar_book_show_staff: true,
             calendar_staff_filter_bystock: "",
-            isCalendarKaraoke: true,
+            isCalendarKaraoke: false,
             Nola_chinhsachluongchitiet: true,
             isMultipleMembersBook: true,
             showEndBookCalendar: true,
