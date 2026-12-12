@@ -40,6 +40,10 @@ const PickerConfirmCheckin = forwardRef(
       getTextToast,
       ListLock,
       bufferAfterMinutes = 0,
+      calendarQueryKey = [
+        "ListCalendars",
+        { ListLock, filters, bufferAfterMinutes },
+      ],
       topCalendar,
       checkStar,
       initialValue,
@@ -526,7 +530,7 @@ const PickerConfirmCheckin = forwardRef(
             });
           } else {
             queryClient.setQueryData(
-              ["ListCalendars", { ListLock, filters, bufferAfterMinutes }],
+              calendarQueryKey,
               (oldData) => {
                 if (!Array.isArray(oldData)) return oldData;
 
@@ -927,7 +931,7 @@ const PickerConfirmCheckin = forwardRef(
             });
           } else {
             queryClient.setQueryData(
-              ["ListCalendars", { ListLock, filters, bufferAfterMinutes }],
+              calendarQueryKey,
               (oldData) => {
                 if (!Array.isArray(oldData)) return oldData;
 

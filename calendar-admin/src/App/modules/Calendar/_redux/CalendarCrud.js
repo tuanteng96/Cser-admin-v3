@@ -126,12 +126,11 @@ const getBooking = ({
   Tags = "",
   IsMassage = false,
   isMultipleMembersBook = "",
-  isSplitBooking = "",
 }) => {
   return axiosClient.get(
     `/api/v3/mbookadmin?cmd=getbooks&memberid=${MemberID}&from=${From}&to=${To}&stockid=${StockID}&status=${Status}&UserServiceIDs=${UserServiceIDs}&StatusMember=${StatusMember}&StatusBook=${StatusBook}&StatusAtHome=${StatusAtHome}&Tags=${Tags}${
       IsMassage ? "&ismassage=true" : ""
-    }&isMultipleMembersBook=${isMultipleMembersBook}&isSplitBooking=${isSplitBooking}`, //&simulate=1
+    }&isMultipleMembersBook=${isMultipleMembersBook}`, //&simulate=1
   );
 };
 
@@ -346,7 +345,8 @@ const getCashOverview = (body) =>
     JSON.stringify(body),
   );
 
-const getRootsMinutes = (body) => axiosClient.post(`/api/v5/Auth@Roots`);
+const getRootsMinutes = (params = {}) =>
+  axiosClient.get(`/api/v5/Auth@Roots`, { params });
 
 const sendMultiFiles = (data) => {
   return axiosClient.post("/api/v3/file25@uploads", data);

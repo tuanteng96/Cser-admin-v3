@@ -27,7 +27,10 @@ import { withAsyncPaginate } from "react-select-async-paginate";
 import { useRoles } from "../../hooks/useRoles";
 import { useRef } from "react";
 import "./ModalCalendar.css";
-import getMemberResourceErrors from "./getMemberResourceErrors";
+import {
+  getNolaMemberResourceErrors,
+  useNolaBookingRoots,
+} from "./getMemberResourceErrors";
 import NolaMemberServices, { CustomOptionStaff } from "./NolaMemberServices";
 
 moment.locale("vi");
@@ -139,11 +142,22 @@ function ModalCalendarNola({
   TagsList,
   isTelesales,
   statusColors,
+  bufferAfterMinutes = 0,
 }) {
   let isMultipleMembers =
     window?.top?.GlobalConfig?.Admin?.isMultipleMembersBook;
   const validateMemberResources = isMultipleMembers &&
     window?.top?.GlobalConfig?.Admin?.Nola_chinhsachluongchitiet === true;
+  const nolaRoots = useNolaBookingRoots(Boolean(show && validateMemberResources));
+  const getResourceErrors = (values) =>
+    validateMemberResources
+      ? getNolaMemberResourceErrors(
+          values,
+          Boolean(window?.top?.GlobalConfig?.Admin?.isRooms),
+          nolaRoots,
+          bufferAfterMinutes,
+        )
+      : {};
 
 
   const { AuthCrStockID, TimeOpen, TimeClose } = useSelector(
@@ -581,11 +595,7 @@ function ModalCalendarNola({
           initialValues={initialValues}
           validationSchema={CalendarSchema}
           validate={(values) => {
-            if (!validateMemberResources) return {};
-            const conflicts = getMemberResourceErrors(
-              values.MultipleMembers,
-              Boolean(window?.top?.GlobalConfig?.Admin?.isRooms),
-            );
+            const conflicts = getResourceErrors(values);
             return Object.keys(conflicts).length ? { MultipleMembers: conflicts } : {};
           }}
           onSubmit={async (values, helpers) => {
@@ -609,9 +619,7 @@ function ModalCalendarNola({
               handleBlur,
               setFieldValue,
             } = formikProps;
-            const resourceErrors = validateMemberResources
-              ? getMemberResourceErrors(values.MultipleMembers, Boolean(window?.top?.GlobalConfig?.Admin?.isRooms))
-              : {};
+            const resourceErrors = getResourceErrors(values);
             const hasResourceErrors = Object.keys(resourceErrors).length > 0;
             
             return (
@@ -999,6 +1007,7 @@ function ModalCalendarNola({
                       values={values}
                       setFieldValue={setFieldValue}
                       resourceErrors={resourceErrors}
+                      bufferAfterMinutes={bufferAfterMinutes}
                     />
                   )}
 

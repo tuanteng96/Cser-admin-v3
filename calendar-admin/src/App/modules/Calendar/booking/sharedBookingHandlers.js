@@ -20,6 +20,7 @@ export function createSharedBookingHandlers({
   bufferAfterMinutes,
   checkStar,
   filters,
+  calendarQueryKey = ["ListCalendars", { ListLock, filters, bufferAfterMinutes }],
   getStatusClss,
   getTextToast,
   initialValue,
@@ -502,7 +503,7 @@ export function createSharedBookingHandlers({
           onHideModal();
 
           queryClient.setQueryData(
-            ["ListCalendars", { ListLock, filters, bufferAfterMinutes }],
+            calendarQueryKey,
             (oldData) => {
               if (!Array.isArray(oldData)) return oldData;
 
@@ -913,7 +914,7 @@ export function createSharedBookingHandlers({
         onHideModal();
 
         queryClient.setQueryData(
-          ["ListCalendars", { ListLock, filters, bufferAfterMinutes }],
+          calendarQueryKey,
           (oldData) => {
             if (!Array.isArray(oldData)) return oldData;
 
@@ -1232,7 +1233,7 @@ export function createSharedBookingHandlers({
         onHideModal();
 
         queryClient.setQueryData(
-          ["ListCalendars", { ListLock, filters, bufferAfterMinutes }],
+          calendarQueryKey,
           (oldData) => {
             if (!Array.isArray(oldData)) return oldData;
 

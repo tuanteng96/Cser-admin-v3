@@ -14,5 +14,6 @@ export default function toBookingClient(member) {
       : [],
     Room: member.Room,
     ...(member.ExtraRooms?.length ? { ExtraRooms: member.ExtraRooms } : {}),
+    ExtraMinutes: Boolean(member.ExtraMinutes),
   };
 }

@@ -33,6 +33,11 @@ import Select from "react-select";
 
 import moment from "moment";
 import { getCalendarRootMinutes } from "../../../helpers/getCalendarRootMinutes";
+import {
+  getNolaBookingStages,
+  getNolaStageResources,
+  isNolaDetailedBooking,
+} from "../../../helpers/getNolaBookingStages";
 import "moment/locale/vi";
 import ModalRoom from "../../../components/ModalRoom/ModalRoom";
 import clsx from "clsx";
@@ -882,11 +887,13 @@ function CalendarPage(props) {
     }
   };
 
+  const calendarQueryKey = [
+    "ListCalendars",
+    { ListLock, filters, bufferAfterMinutes, view: topCalendar?.type?.value },
+  ];
+
   const ListCalendars = useQuery({
-    queryKey: [
-      "ListCalendars",
-      { ListLock, filters, bufferAfterMinutes }, //View: topCalendar?.type?.value
-    ],
+    queryKey: calendarQueryKey,
     queryFn: async () => {
       const newFilters = {
         ...filters,
@@ -916,14 +923,12 @@ function CalendarPage(props) {
         ].includes(topCalendar?.type?.value)
           ? "0"
           : "",
-        isSplitBooking:
-          !window?.top?.GlobalConfig?.Admin?.Nola_chinhsachluongchitiet &&
-          ["dayGridMonth", "timeGridWeek", "timeGridDay", "listWeek"].includes(
-            topCalendar?.type?.value,
-          )
-            ? "0"
-            : "",
       };
+
+      if (window?.top?.GlobalConfig?.Admin?.Nola_chinhsachluongchitiet) {
+        newFilters.isMultipleMembersBook = "0";
+      }
+
       let data = await CalendarCrud.getBooking(newFilters);
       let dataOffline = [];
 
@@ -1077,89 +1082,137 @@ function CalendarPage(props) {
         return allUsers.filter((user) => userIDs.delete(user.ID));
       };
 
-      let dataBooks =
-        data.books && Array.isArray(data.books)
-          ? data.books
-              .map((item) => {
-                let newItem = { ...item };
+      let dataBooks = Array.isArray(data.books) ? data.books : [];
+      const detailedBooking = isNolaDetailedBooking();
+      if (
+        detailedBooking &&
+        !["dayGridMonth", "timeGridWeek", "timeGridDay", "listWeek"].includes(
+          topCalendar?.type?.value,
+        )
+      ) {
+        const response = await CalendarCrud.getRootsMinutes({ getitems: 1 });
+        const roots = Array.isArray(response) ? response : response?.items || [];
 
-                newItem.UserServices = getUserServices(item.UserServiceIDs);
-                if (
-                  window?.top?.Info?.AllGroups &&
-                  window?.top?.Info?.AllGroups.length > 0
-                ) {
-                  if (newItem.UserID) {
-                    newItem.UserName = window?.top?.Info?.AllGroups.flatMap(
-                      (g) => (Array.isArray(g.Users) ? g.Users : []),
-                    ) // gom tất cả user
-                      .filter((u) => u.ID === newItem.UserID)
-                      .reduce((acc, user) => {
-                        // loại trừ trùng ID
-                        if (!acc.some((u) => u.ID === user.ID)) acc.push(user);
-                        return acc;
-                      }, [])
-                      .map((u) => u.FullName)
-                      .toString();
-                  }
-                }
-                return newItem;
-              })
-              .map((item) => {
-                let TreatmentJson = item?.TreatmentJson
-                  ? JSON.parse(item?.TreatmentJson)
-                  : "";
+        dataBooks = dataBooks.flatMap((item) => {
+          const clients = item.InfoMore?.Clients;
+          if (!clients?.length) return [item];
 
-                if (item.UserServices && item.UserServices.length > 0) {
-                  for (let u of item.UserServices) {
-                    let index = Staffs?.data?.findIndex((x) => x.id === u.ID);
-                    if (index === -1) {
-                      StaffsAdd.push({
-                        ...u,
-                        id: u.ID,
-                        title: u.FullName,
-                        order: 99999,
-                        isPush: true,
-                      });
-                    }
-                  }
-                }
-                return {
-                  ...item,
-                  start: item.BookDate,
-                  end: moment(item.BookDate)
-                    .add(getCalendarRootMinutes(item.RootMinutes), "minutes")
-                    .add(bufferAfterMinutes, "minutes")
-                    .toDate(),
-                  title: item.RootTitles,
-                  className: `fc-event-solid-${getStatusClss(
-                    item.Status,
-                    item,
-                  )}`,
-                  resourceIds:
-                    topCalendar?.type?.value === "resourceTimelineDay"
-                      ? [TreatmentJson?.ID || TreatmentJson?.value || 0]
-                      : item.UserServices &&
-                        Array.isArray(item.UserServices) &&
-                        item.UserServices.length > 0
-                      ? item.UserServices.map((item) => item.ID)
-                      : [0],
-                  MemberCurrent: {
-                    FullName:
-                      item?.IsAnonymous ||
-                      item.Member?.MobilePhone === "0000000000"
-                        ? item?.FullName
-                        : item?.Member?.FullName,
-                    MobilePhone:
-                      item?.IsAnonymous ||
-                      item.Member?.MobilePhone === "0000000000"
-                        ? item?.Phone
-                        : item?.Member?.MobilePhone,
-                  },
-                  Star: checkStar(item),
-                  isBook: true,
-                };
-              })
-          : [];
+          const stages = getNolaBookingStages(item.BookDate, clients, roots);
+          if (!stages.length) return [item];
+
+          return stages.flatMap((stage) => {
+            const { client, stageCount } = stage;
+            const { rooms, staff } = getNolaStageResources(stage);
+
+            return rooms.map(({ room, extraMinutes }) => ({
+              ...item,
+              BookDate: stage.BookDate,
+              RootMinutes: stage.minutes,
+              ClientItemIndex: stage.clientIndex,
+              ClientItem: {
+                ...client,
+                ExtraMinutes: extraMinutes,
+              },
+              RootTitles: client.RootIdS?.label || "",
+              Roots: {
+                ...client.RootIdS,
+                Title: client.RootIdS?.label || "",
+                ID: Number(client.RootIdS?.value ?? client.RootIdS?.ID ?? client.RootIdS),
+              },
+              UserServiceIDs: staff
+                .map((user) => user?.value ?? user?.ID ?? user)
+                .filter(Boolean)
+                .join(","),
+              TreatmentJson: room ? JSON.stringify(room) : "",
+              RootCount: stageCount,
+              ExtraRooms: client.ExtraRooms || null,
+            }));
+          });
+        });
+      }
+
+      dataBooks = dataBooks
+        .map((item) => {
+          let newItem = { ...item };
+
+          newItem.UserServices = getUserServices(item.UserServiceIDs);
+          if (
+            window?.top?.Info?.AllGroups &&
+            window?.top?.Info?.AllGroups.length > 0
+          ) {
+            if (newItem.UserID) {
+              newItem.UserName = window?.top?.Info?.AllGroups.flatMap((g) =>
+                Array.isArray(g.Users) ? g.Users : [],
+              ) // gom tất cả user
+                .filter((u) => u.ID === newItem.UserID)
+                .reduce((acc, user) => {
+                  // loại trừ trùng ID
+                  if (!acc.some((u) => u.ID === user.ID)) acc.push(user);
+                  return acc;
+                }, [])
+                .map((u) => u.FullName)
+                .toString();
+            }
+          }
+          return newItem;
+        })
+        .map((item) => {
+          let TreatmentJson = item?.TreatmentJson
+            ? JSON.parse(item?.TreatmentJson)
+            : "";
+
+          if (item.UserServices && item.UserServices.length > 0) {
+            for (let u of item.UserServices) {
+              let index = Staffs?.data?.findIndex((x) => x.id === u.ID);
+              if (index === -1) {
+                StaffsAdd.push({
+                  ...u,
+                  id: u.ID,
+                  title: u.FullName,
+                  order: 99999,
+                  isPush: true,
+                });
+              }
+            }
+          }
+          return {
+            ...item,
+            start: item.BookDate,
+            end: moment(item.BookDate)
+              .add(getCalendarRootMinutes(item.RootMinutes), "minutes")
+              .add(
+                detailedBooking
+                  ? item?.ClientItem?.ExtraMinutes
+                    ? bufferAfterMinutes
+                    : 0
+                  : bufferAfterMinutes,
+                "minutes",
+              )
+              .toDate(),
+            title: item.RootTitles,
+            className: `fc-event-solid-${getStatusClss(item.Status, item)}`,
+            resourceIds:
+              topCalendar?.type?.value === "resourceTimelineDay"
+                ? [TreatmentJson?.ID || TreatmentJson?.value || 0]
+                : item.UserServices &&
+                  Array.isArray(item.UserServices) &&
+                  item.UserServices.length > 0
+                ? item.UserServices.map((item) => item.ID)
+                : [0],
+            MemberCurrent: {
+              FullName:
+                item?.IsAnonymous || item.Member?.MobilePhone === "0000000000"
+                  ? item?.FullName
+                  : item?.Member?.FullName,
+              MobilePhone:
+                item?.IsAnonymous || item.Member?.MobilePhone === "0000000000"
+                  ? item?.Phone
+                  : item?.Member?.MobilePhone,
+            },
+            Star: checkStar(item),
+            isBook: true,
+          };
+        });
 
       let dataBooksAuto =
         data.osList && Array.isArray(data.osList)
@@ -1295,9 +1348,9 @@ function CalendarPage(props) {
     AuthCrStockID,
     GlobalConfig,
     ListCalendars,
-    ListLock,
     StocksList,
     bufferAfterMinutes,
+    calendarQueryKey,
     checkStar,
     filters,
     getStatusClss,
@@ -2120,49 +2173,9 @@ function CalendarPage(props) {
                 }
                 // Ghép khoảng nghỉ thành background event để dùng nền gạch chéo có sẵn.
                 events={[
-                  ...(ListCalendars.data || []).flatMap((item) => {
-                    const event = applyCalendarEventColors(
-                      item,
-                      statusColors,
-                      tagColors,
-                    );
-                    if (
-                      topCalendar?.type?.value !== "resourceTimelineDay" ||
-                      !item.isBook
-                    ) {
-                      return [event];
-                    }
-
-                    const roomEvent = {
-                      ...event,
-                      end: moment(event.start)
-                        .add(
-                          getCalendarRootMinutes(item.RootMinutes),
-                          "minutes",
-                        )
-                        .toDate(),
-                    };
-                    const clients = item.InfoMore?.Clients;
-                    const clientIndex =
-                      item.ClientIndex ??
-                      (clients?.length === 1 ? 0 : undefined);
-                    const extraRooms = clients?.[clientIndex]?.ExtraRooms;
-                    if (!Array.isArray(extraRooms)) return [roomEvent];
-
-                    const roomIDs = new Set(
-                      (roomEvent.resourceIds || []).map(String),
-                    );
-                    const events = [roomEvent];
-                    for (const room of extraRooms) {
-                      const roomID = String(room?.ID || room?.value || "");
-                      if (!roomID || roomID === "0" || roomIDs.has(roomID)) {
-                        continue;
-                      }
-                      roomIDs.add(roomID);
-                      events.push({ ...roomEvent, resourceIds: [roomID] });
-                    }
-                    return events;
-                  }),
+                  ...(ListCalendars.data || []).map((item) =>
+                    applyCalendarEventColors(item, statusColors, tagColors),
+                  ),
                   ...(["dayGridMonth", "listWeek"].includes(
                     topCalendar?.type?.value,
                   )
@@ -2179,13 +2192,6 @@ function CalendarPage(props) {
                         ).map((resource) => String(resource.id)),
                       }))),
                 ]}
-                // headerToolbar={{
-                //   left: "prev,next today",
-                //   center: "title",
-                //   right: isRooms
-                //     ? "dayGridMonth,timeGridWeek,timeGridDay,listWeek,resourceTimeGridDay,resourceTimelineDay"
-                //     : "dayGridMonth,timeGridWeek,timeGridDay,listWeek,resourceTimeGridDay", //resourceTimeGridDay
-                // }}
                 headerToolbar={false}
                 //selectable={true}
                 selectMirror={true}
@@ -2502,6 +2508,7 @@ function CalendarPage(props) {
         onHide={() => setTelesalesService(null)}
       />
       <BookingModal
+        bufferAfterMinutes={bufferAfterMinutes}
         show={isModal}
         statusColors={statusColors}
         onHide={onHideModal}
@@ -2540,11 +2547,11 @@ function CalendarPage(props) {
       <PickerConfirmCheckin
         ref={pickerConfirmRef}
         bufferAfterMinutes={bufferAfterMinutes}
+        calendarQueryKey={calendarQueryKey}
         getStatusClss={getStatusClss}
         getTextToast={getTextToast}
         onHideModal={onHideModal}
         filters={filters}
-        ListLock={ListLock}
         topCalendar={topCalendar}
         checkStar={checkStar}
         initialValue={initialValue}

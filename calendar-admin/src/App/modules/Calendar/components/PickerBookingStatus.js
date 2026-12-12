@@ -180,10 +180,18 @@ function PickerBookingStatus({ children, onBook }) {
         RootIdS: services,
         AmountPeople: { label: `${customers} khách`, value: Number(customers) },
         MultipleMembers: Array.from({ length: Number(customers) }, (_, Index) =>
-          services.map((RootIdS, serviceIndex) => ({
-            Index, RootIdS, UserServiceIDs: null,
-            Room: data.Services[serviceIndex].Rooms[Index] || null,
-          })),
+          services.map((RootIdS, serviceIndex) => {
+            const { Rooms, StageRooms } = data.Services[serviceIndex];
+            return {
+              Index, RootIdS, UserServiceIDs: null,
+              Room: Rooms[Index] || null,
+              ...(StageRooms && {
+                ExtraRooms: StageRooms.slice(1)
+                  .map((rooms) => rooms[Index])
+                  .filter(Boolean),
+              }),
+            };
+          }),
         ).flat(),
       };
       close();
@@ -434,7 +442,7 @@ function PickerBookingStatus({ children, onBook }) {
                           </div>
                           <div className="text-muted">
                             {service.Customers} khách · {service.StaffAvailable}{" "}
-                            nhân viên rảnh suốt dịch vụ
+                            {service.StageRooms ? "nhân viên rảnh mỗi lượt" : "nhân viên rảnh suốt dịch vụ"}
                             {service.BedAvailability.length > 0 && ` · ${service.BedAvailability.map(
                               (bed) => `${bed.Available} giường ${bed.Title} trống`,
                             ).join(" · ")}`}

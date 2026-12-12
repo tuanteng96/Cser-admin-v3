@@ -14,7 +14,10 @@ import CalendarCrud from "../Calendar/_redux/CalendarCrud";
 import { createDefaultBookingHandlers } from "../Calendar/booking/defaultBookingHandlers";
 import PickerConfirmCheckin from "../Calendar/components/PickerConfirmCheckin";
 import NolaMemberServices from "../../../components/ModalCalendar/NolaMemberServices";
-import getMemberResourceErrors from "../../../components/ModalCalendar/getMemberResourceErrors";
+import {
+  getNolaMemberResourceErrors,
+  useNolaBookingRoots,
+} from "../../../components/ModalCalendar/getMemberResourceErrors";
 import SelectStocks from "../../../components/Select/SelectStocks/SelectStocks";
 import { useRoles } from "../../../hooks/useRoles";
 import { getCalendarSettings } from "../../../helpers/getCalendarSettings";
@@ -194,9 +197,21 @@ function BookingNolaPage() {
   const GlobalConfig = window?.top?.GlobalConfig;
   const validateMemberResources =
     GlobalConfig?.Admin?.Nola_chinhsachluongchitiet === true;
-  const getResourceErrors = (members) =>
+  const { data: calendarSettings } = useQuery({
+    queryKey: ["SettingCalendar", AuthCrStockID],
+    queryFn: getCalendarSettings,
+    enabled: validateMemberResources && Boolean(GlobalConfig?.Admin?.isRooms),
+  });
+  const bufferAfterMinutes = Number(calendarSettings?.bufferAfterMinutes) || 0;
+  const nolaRoots = useNolaBookingRoots(validateMemberResources);
+  const getResourceErrors = (values) =>
     validateMemberResources
-      ? getMemberResourceErrors(members, Boolean(GlobalConfig?.Admin?.isRooms))
+      ? getNolaMemberResourceErrors(
+          values,
+          Boolean(GlobalConfig?.Admin?.isRooms),
+          nolaRoots,
+          bufferAfterMinutes,
+        )
       : {};
 
   const { adminTools_byStock, pos_mng, pos_mng_pos_mng } = useRoles([
@@ -302,7 +317,7 @@ function BookingNolaPage() {
         initialValues={initialValues}
         validationSchema={bookingSchema}
         validate={(values) => {
-          const conflicts = getResourceErrors(values.MultipleMembers);
+          const conflicts = getResourceErrors(values);
           return Object.keys(conflicts).length
             ? { MultipleMembers: conflicts }
             : {};
@@ -320,7 +335,7 @@ function BookingNolaPage() {
             setFieldValue,
             submitForm,
           } = formikProps;
-          const resourceErrors = getResourceErrors(values.MultipleMembers);
+          const resourceErrors = getResourceErrors(values);
           const hasResourceErrors = Object.keys(resourceErrors).length > 0;
           // Giữ spinner đúng nút: "Cập nhật" hoặc "Khách không đến".
           const isSaving = btnLoading.isBtnBooking;
@@ -406,6 +421,7 @@ function BookingNolaPage() {
                   values={values}
                   setFieldValue={setFieldValue}
                   resourceErrors={resourceErrors}
+                  bufferAfterMinutes={bufferAfterMinutes}
                 />
 
                 <div className="px-6 pt-3 mb-3 form-group form-group-ezs border-top">

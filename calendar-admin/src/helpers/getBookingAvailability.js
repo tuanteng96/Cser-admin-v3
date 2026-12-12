@@ -1,7 +1,13 @@
 import moment from "moment";
-import toBedIntervals from "./toBedIntervals";
+import toBedIntervals, { normalizeBookedRooms } from "./toBedIntervals";
 import getOsExtraRooms from "./getOsExtraRooms";
 import { getCalendarBufferAfterMinutes } from "./getCalendarBufferAfterMinutes";
+import { getCalendarRootMinutes } from "./getCalendarRootMinutes";
+import {
+  getNolaBookingStages,
+  isNolaDetailedBooking,
+  splitNolaBookingsForChecks,
+} from "./getNolaBookingStages";
 import { isCollaboratorWorkTrack } from "./bookingStaffAvailability";
 import CalendarCrud from "../App/modules/Calendar/_redux/CalendarCrud";
 
@@ -35,6 +41,8 @@ const roomMatchesBedType = (room, title) => {
     room === bedType || room.match(/^\[([^\]]+)\]/)?.[1].trim() === bedType
   );
 };
+
+const getRoomID = (room) => room?.value ?? room?.ID ?? room?.id;
 
 const getRootServiceID = (rootIdS) => {
   if (!rootIdS) return null;
@@ -176,7 +184,7 @@ const bookingToIntervals = (
       const end = start
         .clone()
         .add(serviceMinutes, "minutes")
-        .add(bufferAfterMinutes, "minutes");
+      .add(booking.bufferAfterMinutes ?? bufferAfterMinutes, "minutes");
 
       const rels = normalizeRels(client?.RootIdS?.Rels);
 
@@ -221,6 +229,7 @@ const loadBookingResources = async ({
   From = moment(BookDate).format("YYYY-MM-DD"),
   To = From,
 }) => {
+  const detailedBooking = isNolaDetailedBooking();
   const [
     rosterResponse,
     bookingResponse,
@@ -256,7 +265,9 @@ const loadBookingResources = async ({
       isMultipleMembersBook: "0",
     }),
 
-    CalendarCrud.getRootsMinutes(),
+    detailedBooking
+      ? CalendarCrud.getRootsMinutes({ getitems: 1 })
+      : CalendarCrud.getRootsMinutes(),
 
     CalendarCrud.getConfigName("room_nang_Cao"),
     CalendarCrud.getHolidaysOff({
@@ -322,8 +333,9 @@ const loadBookingResources = async ({
     : rootsMinutesResponse?.items || []
   ).map((root) => ({
     ...root,
-    ServiceMinutes:
-      root.ServiceMinutes === 0 || root.ServiceMinutes === "0"
+    ServiceMinutes: detailedBooking
+      ? getCalendarRootMinutes(root.ServiceMinutes)
+      : root.ServiceMinutes === 0 || root.ServiceMinutes === "0"
         ? 60
         : root.ServiceMinutes,
   }));
@@ -331,7 +343,8 @@ const loadBookingResources = async ({
   /*
    * Loại booking trùng ID.
    */
-  let newBooks = [...new Map(books.map((item) => [item.ID, item])).values()];
+  let newBooks = [...new Map(books.map((item) => [item.ID, item])).values()]
+    .map((booking) => normalizeBookedRooms(booking, detailedBooking ? 0 : bufferAfterMinutes));
 
   /*
    * Chuyển osList thành InfoMore.Clients.
@@ -371,7 +384,9 @@ const loadBookingResources = async ({
 
   newBooks = enrichExistingBookings(newBooks, RootsMinutes);
 
-  newBooks = splitBookingByClients(newBooks);
+  newBooks = detailedBooking
+    ? splitNolaBookingsForChecks(newBooks, RootsMinutes, bufferAfterMinutes)
+    : splitBookingByClients(newBooks);
 
   return {
     rosters,
@@ -463,17 +478,31 @@ export async function getBookingAvailability({
       BedTypes: normalizeRels(root.Rels),
     };
   });
+  const detailedBooking = isNolaDetailedBooking();
   let cursor = start.clone();
-  const requests = services.map((service) => {
-    const from = cursor.clone();
-    cursor.add(Number(service.ServiceMinutes), "minutes");
-    return {
-      service,
-      start: from,
-      end: cursor.clone().add(bufferAfterMinutes, "minutes"),
-      Customers,
-    };
-  });
+  const requests = detailedBooking
+    ? getNolaBookingStages(
+        BookDate,
+        services.map((RootIdS) => ({ RootIdS })),
+        RootsMinutes,
+      ).map((stage) => ({
+        service: services[stage.clientIndex],
+        serviceIndex: stage.clientIndex,
+        start: moment(stage.BookDate),
+        end: moment(stage.BookDate).add(stage.minutes, "minutes"),
+        Customers,
+      }))
+    : services.map((service, serviceIndex) => {
+        const from = cursor.clone();
+        cursor.add(Number(service.ServiceMinutes), "minutes");
+        return {
+          service,
+          serviceIndex,
+          start: from,
+          end: cursor.clone().add(bufferAfterMinutes, "minutes"),
+          Customers,
+        };
+      });
   const end = requests.length
     ? requests[requests.length - 1].end
     : start.clone().add(1, "millisecond");
@@ -511,7 +540,7 @@ export async function getBookingAvailability({
     });
     rosters = rosters.concat(response?.items || []);
   }
-  return summarizeBookingAvailability({
+  const result = summarizeBookingAvailability({
     StockID,
     start,
     end,
@@ -524,6 +553,29 @@ export async function getBookingAvailability({
     rooms,
     bufferAfterMinutes,
   });
+  if (!detailedBooking) return result;
+
+  const stagesByService = services.map(() => []);
+  result.Services.forEach((stage, index) => {
+    stagesByService[requests[index].serviceIndex].push(stage);
+  });
+  return {
+    ...result,
+    Services: stagesByService.map(([first, ...next]) => {
+      if (!next.length) return first;
+      const stages = [first, ...next];
+      return {
+        ...first,
+        To: next[next.length - 1].To,
+        StaffAvailable: Math.min(...stages.map((stage) => stage.StaffAvailable)),
+        BedAvailability: first.BedAvailability.map((bed, index) => ({
+          ...bed,
+          Available: Math.min(...stages.map((stage) => stage.BedAvailability[index].Available)),
+        })),
+        StageRooms: stages.map((stage) => stage.Rooms),
+      };
+    }),
+  };
 }
 
 function summarizeBookingAvailability({
@@ -559,7 +611,7 @@ function summarizeBookingAvailability({
     bufferAfterMinutes,
   ).filter((item) => item.start.isBefore(end) && start.isBefore(item.end));
   // Chỉ dùng cho giường (gồm cả ExtraRooms); nhân viên tính theo intervals.
-  const bedIntervals = toBedIntervals(intervals, getRoomLabel);
+  const bedIntervals = toBedIntervals(intervals, getRoomLabel, newBooks);
   const beds = (
     bedTypesStocks.find((item) => Number(item.StockID) === Number(StockID))
       ?.BedTypes || []
@@ -644,9 +696,9 @@ function summarizeBookingAvailability({
         const named = new Set();
         let unnamed = 0;
         occupied.forEach((item) => {
-          const room = item.client.Room;
-          if (item.Room === String(bed.Title).trim()) unnamed += 1;
-          else named.add(String(room?.value ?? room?.ID ?? item.Room));
+          const roomID = getRoomID(item.client.Room);
+          if (roomID == null && item.Room === String(bed.Title).trim()) unnamed += 1;
+          else named.add(String(roomID ?? item.Room));
         });
         const Used = named.size + unnamed;
         return { ...bed, Used, Available: Math.max(bed.Qty - Used, 0) };
@@ -698,21 +750,18 @@ function summarizeBookingAvailability({
           .filter(
             (item) =>
               roomMatchesBedType(item.Room, bed.Title) &&
-              item.Room !== String(bed.Title).trim() &&
+              (getRoomID(item.client.Room) != null || item.Room !== String(bed.Title).trim()) &&
               item.start.isBefore(request.end) &&
               request.start.isBefore(item.end),
           )
-          .map((item) =>
-            String(
-              item.client.Room?.value ?? item.client.Room?.ID ?? item.Room,
-            ),
-          ),
+          .map((item) => String(getRoomID(item.client.Room) ?? item.Room)),
       );
       const anonymousPeak = Math.max(
         ...times.map(
           (time) =>
             bedIntervals.filter(
               (item) =>
+                getRoomID(item.client.Room) == null &&
                 item.Room === String(bed.Title).trim() &&
                 activeAt(item, moment(time)),
             ).length,
@@ -736,10 +785,7 @@ function summarizeBookingAvailability({
               !request.start.isBefore(item.end)
             )
               return false;
-            const roomID =
-              item.client.Room?.value ??
-              item.client.Room?.ID ??
-              item.client.Room?.id;
+            const roomID = getRoomID(item.client.Room);
             return roomID != null
               ? String(roomID) === String(room.value)
               : item.Room === room.label;

@@ -1,7 +1,11 @@
 import moment from "moment";
-import toBedIntervals from "./toBedIntervals";
+import toBedIntervals, { normalizeBookedRooms } from "./toBedIntervals";
 import getOsExtraRooms from "./getOsExtraRooms";
 import { getCalendarBufferAfterMinutes } from "./getCalendarBufferAfterMinutes";
+import {
+  isNolaDetailedBooking,
+  splitNolaBookingsForChecks,
+} from "./getNolaBookingStages";
 import CalendarCrud from "../App/modules/Calendar/_redux/CalendarCrud";
 import {
   getAvailableStaffByService,
@@ -174,7 +178,10 @@ const normalizeCurrentBooking = (booking, rootsMinutes = []) => {
   };
 };
 
-const splitBookingByClients = (bookings = []) => {
+const splitBookingByClients = (bookings, roots, bufferAfterMinutes) => {
+  if (isNolaDetailedBooking()) {
+    return splitNolaBookingsForChecks(bookings, roots, bufferAfterMinutes);
+  }
   return bookings.flatMap((booking) => {
     const clients = booking?.InfoMore?.Clients;
 
@@ -231,7 +238,7 @@ const bookingToIntervals = (
       const end = start
         .clone()
         .add(serviceMinutes, "minutes")
-        .add(bufferAfterMinutes, "minutes");
+        .add(booking.bufferAfterMinutes ?? bufferAfterMinutes, "minutes");
 
       const rels = normalizeRels(client?.RootIdS?.Rels);
 
@@ -402,8 +409,13 @@ const validateResources = ({
   userTasks = [],
   staffAvailability = [],
   bufferAfterMinutes = 0,
+  roots = [],
 }) => {
-  const currentBookings = splitBookingByClients([currentBooking]);
+  const currentBookings = splitBookingByClients(
+    [currentBooking],
+    roots,
+    bufferAfterMinutes,
+  );
 
   const existingIntervals = bookingToIntervals(
     existingBookings,
@@ -419,7 +431,7 @@ const validateResources = ({
 
   // Danh sách riêng cho giường (gồm cả ExtraRooms). Nhân viên vẫn tính theo
   // existingIntervals/currentIntervals.
-  const existingBeds = toBedIntervals(existingIntervals, getRoomLabel);
+  const existingBeds = toBedIntervals(existingIntervals, getRoomLabel, existingBookings);
   const currentBeds = toBedIntervals(currentIntervals, getRoomLabel);
 
   const stockBedTypes = stock?.BedTypes || [];
@@ -1068,17 +1080,22 @@ export async function loadBookingStaffResources(Booking) {
   if (!StockID || !BookDate || !moment(BookDate).isValid()) {
     throw new Error("Vui lòng chọn cơ sở và thời gian hợp lệ.");
   }
+  const detailedBooking = isNolaDetailedBooking();
   const [rootsMinutesData, bufferAfterMinutes] = await Promise.all([
-    CalendarCrud.getRootsMinutes(),
+    detailedBooking
+      ? CalendarCrud.getRootsMinutes({ getitems: 1 })
+      : CalendarCrud.getRootsMinutes(),
     getCalendarBufferAfterMinutes(),
   ]);
   const roots = Array.isArray(rootsMinutesData)
     ? rootsMinutesData
     : rootsMinutesData?.items || [];
   const targets = bookingToIntervals(
-    splitBookingByClients([
-      normalizeCurrentBooking(staffBooking(Booking), roots),
-    ]),
+    splitBookingByClients(
+      [normalizeCurrentBooking(staffBooking(Booking), roots)],
+      roots,
+      bufferAfterMinutes,
+    ),
     "CURRENT",
     bufferAfterMinutes,
   );
@@ -1179,7 +1196,8 @@ export async function loadBookingStaffResources(Booking) {
   /*
    * Loại booking trùng ID.
    */
-  let newBooks = [...new Map(books.map((item) => [item.ID, item])).values()];
+  let newBooks = [...new Map(books.map((item) => [item.ID, item])).values()]
+    .map((booking) => normalizeBookedRooms(booking, detailedBooking ? 0 : bufferAfterMinutes));
 
   /*
    * Chuyển osList thành InfoMore.Clients.
@@ -1232,8 +1250,7 @@ export async function loadBookingStaffResources(Booking) {
   }
 
   newBooks = enrichExistingBookings(newBooks, RootsMinutes);
-  
-  newBooks = splitBookingByClients(newBooks);
+  newBooks = splitBookingByClients(newBooks, RootsMinutes, bufferAfterMinutes);
 
   const currentBooking = normalizeCurrentBooking(
     staffBooking(Booking),
@@ -1260,7 +1277,11 @@ export function getBookingStaffAvailability(Booking, resources) {
   return getAvailableStaffByService({
     ...resources,
     currentIntervals: bookingToIntervals(
-      splitBookingByClients([currentBooking]),
+      splitBookingByClients(
+        [currentBooking],
+        resources.RootsMinutes,
+        resources.bufferAfterMinutes,
+      ),
       "CURRENT",
       resources.bufferAfterMinutes,
     ),
@@ -1376,7 +1397,7 @@ export async function validateBooking(params) {
             Number(item.InfoMore.Clients[0].RootIdS.ServiceMinutes),
             "minutes",
           )
-          .add(bufferAfterMinutes, "minutes")
+          .add(item.bufferAfterMinutes ?? bufferAfterMinutes, "minutes")
           .format("YYYY-MM-DDTHH:mm:ss"),
       }))
       .filter((item) =>
@@ -1464,6 +1485,7 @@ export async function validateBooking(params) {
       userTasks,
       staffAvailability,
       bufferAfterMinutes,
+      roots: resources.RootsMinutes,
     });
 
     return {

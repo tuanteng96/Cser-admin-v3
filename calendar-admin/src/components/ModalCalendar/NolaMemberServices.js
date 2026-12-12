@@ -26,7 +26,12 @@ export const CustomOptionStaff = ({ children, ...props }) => {
 };
 
 // Dịch vụ theo từng khách của luồng Nola, dùng cho modal lịch và trang đặt lịch popup.
-function NolaMemberServices({ values, setFieldValue, resourceErrors }) {
+function NolaMemberServices({
+  values,
+  setFieldValue,
+  resourceErrors,
+  bufferAfterMinutes = 0,
+}) {
   // Khi tắt cờ chỉ ẩn phần nhập; ExtraRooms đã lưu trước đó vẫn được giữ.
   const allowExtraRooms =
     window?.top?.GlobalConfig?.Admin?.Nola_chinhsachluongchitiet === true;
@@ -247,20 +252,35 @@ function NolaMemberServices({ values, setFieldValue, resourceErrors }) {
                                     )}
                                     {allowExtraRooms && (
                                       <>
-                                        <label className="booking-extra-toggle">
-                                          <input
-                                            type="checkbox"
-                                            checked={Boolean(item.ExtraRooms)}
-                                            disabled={!item.Room}
-                                            onChange={(event) =>
-                                              setFieldValue(
-                                                `MultipleMembers[${index}].ExtraRooms`,
-                                                event.target.checked ? [] : null,
-                                              )
-                                            }
-                                          />
-                                          <span>Dùng thêm giường</span>
-                                        </label>
+                                        <div className="d-flex flex-wrap justify-content-between gap-x-3">
+                                          <label className="booking-extra-toggle">
+                                            <input
+                                              type="checkbox"
+                                              checked={Boolean(item.ExtraRooms)}
+                                              disabled={!item.Room}
+                                              onChange={(event) =>
+                                                setFieldValue(
+                                                  `MultipleMembers[${index}].ExtraRooms`,
+                                                  event.target.checked ? [] : null,
+                                                )
+                                              }
+                                            />
+                                            <span>Dùng thêm giường</span>
+                                          </label>
+                                          <label className="booking-extra-toggle">
+                                            <input
+                                              type="checkbox"
+                                              checked={Boolean(item.ExtraMinutes)}
+                                              onChange={(event) =>
+                                                setFieldValue(
+                                                  `MultipleMembers[${index}].ExtraMinutes`,
+                                                  event.target.checked,
+                                                )
+                                              }
+                                            />
+                                            <span>(+{bufferAfterMinutes} phút)</span>
+                                          </label>
+                                        </div>
                                         {item.ExtraRooms && (
                                           <>
                                             <SelectServiceBed
