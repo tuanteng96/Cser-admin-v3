@@ -109,12 +109,69 @@ const loadOrderCommissions = async ({ stockId, dateStart, dateEnd }) => {
 };
 
 const loadOrderReportItems = async (items, options) => {
-  if (!items?.length) return [];
+  const [commissionsByOrder, { data: roomConfig }, debtRes] = await Promise.all(
+    [
+      loadOrderCommissions(options),
+      CalendarCrud.getConfigName("room"),
+      // Chỉ tải công nợ ở trang cuối (hoặc khi xuất Excel)
+      options.isLastPage
+        ? CalendarCrud.getDebtRepayment({
+            DateStart: moment(options.dateStart).format("DD/MM/YYYY"),
+            DateEnd: moment(options.dateEnd).format("DD/MM/YYYY"),
+            MemberID: "",
+            Pi: 1,
+            Ps: 5000,
+            StockID: options.stockId,
+          })
+        : null,
+    ],
+  );
 
-  const [commissionsByOrder, { data: roomConfig }] = await Promise.all([
-    loadOrderCommissions(options),
-    CalendarCrud.getConfigName("room"),
-  ]);
+  // Làm phẳng Items > ListCustomer > ListOrders, giữ thông tin cấp trên.
+  // TTToanNo có ở 3 cấp nên đổi tên cấp ngày/khách để không bị đè.
+  const debtByOrders = (debtRes?.result?.Items || [])
+    .flatMap(({ ListCustomer, TTToanNo: TTToanNoNgay, ...day }) =>
+      (ListCustomer || []).flatMap(
+        ({ ListOrders, TTToanNo: TTToanNoKhach, ...customer }) =>
+          (ListOrders || []).map((order) => ({
+            ...day,
+            ...customer,
+            TTToanNoNgay,
+            TTToanNoKhach,
+            ...order,
+          })),
+      ),
+    )
+    .map((x) => {
+      const PAID_KEYS = [
+        "DaThToan",
+        "DaThToan_CK",
+        "DaThToan_QT",
+        "DaThToan_TM",
+        "DaThToan_ThTien",
+        "DaThToan_Vi",
+        "ToPay",
+      ];
+      const sumOrderItemsPaid = (orderItems, keys = PAID_KEYS) =>
+        (orderItems || []).reduce((total, item) => {
+          for (const key of keys) {
+            total[key] = (total[key] || 0) + (Number(item?.[key]) || 0);
+          }
+          return total;
+        }, Object.fromEntries(keys.map((key) => [key, 0])));
+
+      return {
+        ...x,
+        id: uuidv4(),
+        IsDebt: true,
+        UserFullName: x.UserFullName || "thungan",
+        ...sumOrderItemsPaid(x.OrderItems),
+        StaffUse: sumStaffCommission(
+          commissionsByOrder.get(String(x.Id)) || [],
+        ),
+      };
+    });
+
   const stockRooms = roomConfig?.[0]?.Value
     ? JSON.parse(roomConfig[0].Value)
     : [];
@@ -122,19 +179,24 @@ const loadOrderReportItems = async (items, options) => {
     (stock?.ListRooms || []).flatMap((group) => group.Children || []),
   );
 
-  return items.map((order) => ({
-    ...order,
-    id: uuidv4(),
-    Services: order.Services?.map((service) => {
-      const room =
-        service.RoomID &&
-        rooms.find(
-          (room) => room.ID === service.RoomID || room.label === service.RoomID,
-        );
-      return room ? { ...service, RoomTitle: room.label } : service;
-    }),
-    StaffUse: sumStaffCommission(commissionsByOrder.get(String(order.Id)) || []),
-  }));
+  return (items || [])
+    .map((order) => ({
+      ...order,
+      id: uuidv4(),
+      Services: order.Services?.map((service) => {
+        const room =
+          service.RoomID &&
+          rooms.find(
+            (room) =>
+              room.ID === service.RoomID || room.label === service.RoomID,
+          );
+        return room ? { ...service, RoomTitle: room.label } : service;
+      }),
+      StaffUse: sumStaffCommission(
+        commissionsByOrder.get(String(order.Id)) || [],
+      ),
+    }))
+    .concat(debtByOrders);
 };
 
 const formatOrderTime = (date) => moment(date).format("HH:mm DD/MM/YYYY");
@@ -148,7 +210,8 @@ const getOrderDiscount = (products) =>
   Math.max(
     0,
     products.reduce(
-      (total, item) => (item.p > 0 ? total + (item.p * item.qty - item.tp) : total),
+      (total, item) =>
+        item.p > 0 ? total + (item.p * item.qty - item.tp) : total,
       0,
     ),
   );
@@ -395,7 +458,9 @@ function PickerReportKaraoke({ children }) {
                   size={13}
                   aria-hidden="true"
                 />
-                <span className="min-w-0">{rowData.MemberPhone || "Không có"}</span>
+                <span className="min-w-0">
+                  {rowData.MemberPhone || "Không có"}
+                </span>
               </div>
             </div>
           </div>
@@ -611,7 +676,9 @@ function PickerReportKaraoke({ children }) {
         cellRenderer: ({ rowData }) => (
           <div>
             {getOrderProducts(rowData).map((item, index) => (
-              <div key={index}>{item.name} (x{item.qty})</div>
+              <div key={index}>
+                {item.name} (x{item.qty})
+              </div>
             ))}
           </div>
         ),
@@ -624,18 +691,16 @@ function PickerReportKaraoke({ children }) {
         dataKey: "StaffUse",
         cellRenderer: ({ rowData }) => (
           <div className="w-full min-w-0 whitespace-normal break-words">
-            {rowData.StaffUse?.length ? (
-              rowData.StaffUse.map((staff, index) => (
-                <div key={staff.nv_id ?? `missing-${index}`}>
-                  {getCommissionName(staff)}{" "}
-                  <span className="whitespace-nowrap tabular-nums">
-                    {formatCommissionAmount(staff)}
-                  </span>
-                </div>
-              ))
-            ) : (
-              "—"
-            )}
+            {rowData.StaffUse?.length
+              ? rowData.StaffUse.map((staff, index) => (
+                  <div key={staff.nv_id ?? `missing-${index}`}>
+                    {getCommissionName(staff)}{" "}
+                    <span className="whitespace-nowrap tabular-nums">
+                      {formatCommissionAmount(staff)}
+                    </span>
+                  </div>
+                ))
+              : "—"}
           </div>
         ),
         width: 300,
@@ -893,6 +958,7 @@ function PickerReportKaraoke({ children }) {
         stockId: AuthCrStockID,
         dateStart: filters.DateStart,
         dateEnd: filters.DateEnd,
+        isLastPage: !rs?.PCount || pageParam >= rs.PCount,
       });
 
       return rs ? { ...rs, Items: newItems, Pi: pageParam } : null;
@@ -1313,8 +1379,7 @@ function PickerReportKaraoke({ children }) {
           table2.data.push([
             "TỔNG THU",
             sumArrayPrice(THUs?.Items, "TM") + result1?.Today?.DSo_TToan_TMat,
-            sumArrayPrice(THUs?.Items, "CK") +
-              result1?.Today?.DSo_TToan_CKhoan,
+            sumArrayPrice(THUs?.Items, "CK") + result1?.Today?.DSo_TToan_CKhoan,
             sumArrayPrice(CHIs?.Items, "QT") + result1?.Today?.DSo_TToan_QThe,
             result1?.Today?.DSo_TToan_TMat +
               result1?.Today?.DSo_TToan_CKhoan +
@@ -1455,9 +1520,7 @@ function PickerReportKaraoke({ children }) {
                   .getCell(startRow + r, c + leftPadding)
                   .font("normal 13pt Arial");
                 if (c === 1 && typeof cell === "number") {
-                  sheet
-                    .getCell(startRow + r, c + leftPadding)
-                    .formatter("#,#");
+                  sheet.getCell(startRow + r, c + leftPadding).formatter("#,#");
                   sheet
                     .getCell(startRow + r, c + leftPadding)
                     .font("bold 13pt Arial"); // Số tiền bold
@@ -1471,9 +1534,7 @@ function PickerReportKaraoke({ children }) {
               const lastRow = startRow + data.length - 1;
               for (let c = 0; c < data[0].length; c++) {
                 if (!first) {
-                  sheet
-                    .getCell(lastRow, c + leftPadding)
-                    .backColor("#F64E60");
+                  sheet.getCell(lastRow, c + leftPadding).backColor("#F64E60");
                   sheet
                     .getCell(lastRow, c + leftPadding)
                     .font("bold 14pt Arial");
@@ -1623,18 +1684,20 @@ function PickerReportKaraoke({ children }) {
           DebtFrom: null,
           DebtTo: null,
           no: "",
-        }).then(async (rs) => {
-          const newItems = await loadOrderReportItems(rs.Items, {
-            stockId: AuthCrStockID,
-            dateStart: filters.DateStart,
-            dateEnd: filters.DateEnd,
-          });
-          const title = `Danh sách đơn hàng (${rs.Total}) - Từ ${moment(DateStart).format(
-            "DD/MM/YYYY",
-          )} đến ${moment(DateEnd).format("DD/MM/YYYY")}`;
-          ExcelHepers.dataToExcel(
-            title,
-            (sheet, workbook) => {
+        })
+          .then(async (rs) => {
+            const newItems = await loadOrderReportItems(rs.Items, {
+              stockId: AuthCrStockID,
+              dateStart: filters.DateStart,
+              dateEnd: filters.DateEnd,
+              isLastPage: true,
+            });
+            const title = `Danh sách đơn hàng (${newItems.length}) - Từ ${moment(
+              DateStart,
+            ).format("DD/MM/YYYY")} đến ${moment(DateEnd).format(
+              "DD/MM/YYYY",
+            )}`;
+            ExcelHepers.dataToExcel(title, (sheet, workbook) => {
               workbook.suspendPaint();
               workbook.suspendEvent();
               const leadingKeys = ["Id", "Services", "AffName", "MemberName"];
@@ -1643,10 +1706,16 @@ function PickerReportKaraoke({ children }) {
                 { title: "Nhân viên bán", dataKey: "UserFullName" },
                 columns.find((column) => column.key === "Services"),
                 columns.find((column) => column.key === "AffName"),
-                { key: "CreateDate", title: "Thời gian", dataKey: "CreateDate" },
+                {
+                  key: "CreateDate",
+                  title: "Thời gian",
+                  dataKey: "CreateDate",
+                },
                 { title: "Tên khách hàng", dataKey: "MemberName" },
                 { title: "Số điện thoại", dataKey: "MemberPhone" },
-                ...columns.filter((column) => !leadingKeys.includes(column.key)),
+                ...columns.filter(
+                  (column) => !leadingKeys.includes(column.key),
+                ),
               ].filter((column) => !column.hidden);
               const head = [
                 ...exportColumns.map((column) => column.title.toUpperCase()),
@@ -1682,12 +1751,12 @@ function PickerReportKaraoke({ children }) {
                     .map((item) => `${item.name} (x${item.qty})`)
                     .join("; "),
                   StaffUse:
-                    rowData.StaffUse
-                      .map(
-                        (staff) =>
-                          `${getCommissionName(staff)} ${formatCommissionAmount(staff)}`,
-                      )
-                      .join("\n") || "—",
+                    rowData.StaffUse.map(
+                      (staff) =>
+                        `${getCommissionName(staff)} ${formatCommissionAmount(
+                          staff,
+                        )}`,
+                    ).join("\n") || "—",
                   Desc: getServices(rowData).Staffs,
                 };
                 response.push([
@@ -1701,9 +1770,13 @@ function PickerReportKaraoke({ children }) {
               const TotalRow = response.length;
               const TotalColumn = head.length;
               sheet.setArray(2, 0, response);
-              sheet.getCell(0, 0).value(
-                data?.FullName + ", T" + moment(filters.Month).format("MM-YYYY"),
-              );
+              sheet
+                .getCell(0, 0)
+                .value(
+                  data?.FullName +
+                    ", T" +
+                    moment(filters.Month).format("MM-YYYY"),
+                );
               workbook
                 .getActiveSheet()
                 .getCell(0, 0)
@@ -1776,12 +1849,13 @@ function PickerReportKaraoke({ children }) {
               //Finish
               workbook.resumePaint();
               workbook.resumeEvent();
-            },
-          );
-        }).catch((error) => {
-          console.error("Không thể xuất danh sách đơn hàng", error);
-          window.top?.toastr?.error("Không thể xuất danh sách đơn hàng.");
-        }).finally(() => setIsExport(false));
+            });
+          })
+          .catch((error) => {
+            console.error("Không thể xuất danh sách đơn hàng", error);
+            window.top?.toastr?.error("Không thể xuất danh sách đơn hàng.");
+          })
+          .finally(() => setIsExport(false));
       });
   };
 
@@ -1956,7 +2030,9 @@ function PickerReportKaraoke({ children }) {
                           title="Xuất báo cáo Excel"
                           aria-busy={isExportReport}
                           disabled={
-                            isExportReport || !filters.DateStart || !filters.DateEnd
+                            isExportReport ||
+                            !filters.DateStart ||
+                            !filters.DateEnd
                           }
                           onClick={exportExcel}
                         >

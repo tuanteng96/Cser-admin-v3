@@ -1097,7 +1097,12 @@ function CalendarPage(props) {
           const clients = item.InfoMore?.Clients;
           if (!clients?.length) return [item];
 
-          const stages = getNolaBookingStages(item.BookDate, clients, roots);
+          const stages = getNolaBookingStages(
+            item.BookDate,
+            clients,
+            roots,
+            bufferAfterMinutes,
+          );
           if (!stages.length) return [item];
 
           return stages.flatMap((stage) => {
@@ -1113,11 +1118,12 @@ function CalendarPage(props) {
                 ...client,
                 ExtraMinutes: extraMinutes,
               },
-              RootTitles: client.RootIdS?.label || "",
+              RootTitles: stage.serviceTitle,
               Roots: {
                 ...client.RootIdS,
-                Title: client.RootIdS?.label || "",
-                ID: Number(client.RootIdS?.value ?? client.RootIdS?.ID ?? client.RootIdS),
+                Title: stage.serviceTitle,
+                ID: Number(stage.serviceID),
+                value: stage.serviceID,
               },
               UserServiceIDs: staff
                 .map((user) => user?.value ?? user?.ID ?? user)

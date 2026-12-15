@@ -4,7 +4,12 @@ import { getCalendarRootMinutes } from "./getCalendarRootMinutes";
 export const isNolaDetailedBooking = () =>
   Boolean(window?.top?.GlobalConfig?.Admin?.Nola_chinhsachluongchitiet);
 
-export function getNolaBookingStages(BookDate, clients, roots) {
+export function getNolaBookingStages(
+  BookDate,
+  clients,
+  roots,
+  bufferAfterMinutes = 0,
+) {
   const minutesByCustomer = new Map();
 
   return clients.flatMap((client, clientIndex) => {
@@ -13,26 +18,49 @@ export function getNolaBookingStages(BookDate, clients, roots) {
 
     const serviceID = service.value ?? service.ID ?? service.id ?? service;
     const root = roots.find((item) => Number(item.ID) === Number(serviceID));
-    const minutes = getCalendarRootMinutes(
-      root?.ServiceMinutes ?? service.ServiceMinutes,
-    );
-    const stageCount = Math.max(1, (root?.Items ?? service.Items)?.length || 0);
+    const items = root?.Items ?? service.Items;
+    const comboItems = items?.length === 1 ? items[0]?.ComboItems : null;
+    const activeComboItems = Array.isArray(comboItems) && comboItems.length > 1
+      ? comboItems.filter((item) => item.qty > 0)
+      : [];
+    const isCombo = activeComboItems.length > 0;
+    const stageIDs = isCombo ? activeComboItems.map(({ Id }) => Id) : [serviceID];
+    const stageCount = stageIDs.length;
     const customer = String(client.Index ?? 0);
-    const elapsed = minutesByCustomer.get(customer) || 0;
-    minutesByCustomer.set(customer, elapsed + stageCount * minutes);
+    let elapsed = minutesByCustomer.get(customer) || 0;
+    const extraMinutes = Boolean(client.ExtraMinutes);
 
-    return Array.from({ length: stageCount }, (_, stageIndex) => ({
-      client,
-      clientIndex,
-      stageIndex,
-      stageCount,
-      minutes,
-      startMinutes: elapsed + stageIndex * minutes,
-      BookDate: moment(BookDate)
-        .add(elapsed + stageIndex * minutes, "minutes")
-        .format("YYYY-MM-DDTHH:mm:ss"),
-      extraMinutes: Boolean(client.ExtraMinutes) && stageIndex === stageCount - 1,
-    }));
+    const stages = stageIDs.map((stageServiceID, stageIndex) => {
+      const stageRoot = isCombo
+        ? roots.find((item) => Number(item.ID) === Number(stageServiceID))
+        : root;
+      const minutes = getCalendarRootMinutes(
+        isCombo
+          ? stageRoot?.ServiceMinutes
+          : root?.ServiceMinutes ?? service.ServiceMinutes,
+      );
+      const childTitle = isCombo ? stageRoot?.Title || stageRoot?.label : "";
+      const startMinutes = elapsed;
+      elapsed += minutes;
+
+      return {
+        client,
+        clientIndex,
+        stageIndex,
+        stageCount,
+        serviceID: stageServiceID,
+        serviceTitle: childTitle || service.label || root?.Title || "",
+        minutes,
+        startMinutes,
+        BookDate: moment(BookDate)
+          .add(startMinutes, "minutes")
+          .format("YYYY-MM-DDTHH:mm:ss"),
+        extraMinutes: extraMinutes && stageIndex === stageCount - 1,
+      };
+    });
+
+    minutesByCustomer.set(customer, elapsed + (extraMinutes ? bufferAfterMinutes : 0));
+    return stages;
   });
 }
 
@@ -51,10 +79,7 @@ export function getNolaStageResources({
     stageCount > 1 ? [assignedRooms.filter(Boolean)[stageIndex]] : assignedRooms;
 
   return {
-    rooms: rooms.map((room, index) => ({
-      room,
-      extraMinutes: extraMinutes && index === rooms.length - 1,
-    })),
+    rooms: rooms.map((room) => ({ room, extraMinutes })),
     staff: stageCount > 1 ? staff.slice(stageIndex, stageIndex + 1) : staff,
   };
 }
@@ -87,7 +112,12 @@ export function splitNolaBookingsForChecks(bookings, roots, bufferAfterMinutes) 
     }
     if (!clients.length) return [{ ...booking, bufferAfterMinutes: 0 }];
 
-    const stages = getNolaBookingStages(booking.BookDate, clients, roots);
+    const stages = getNolaBookingStages(
+      booking.BookDate,
+      clients,
+      roots,
+      bufferAfterMinutes,
+    );
     if (!stages.length) return [{ ...booking, bufferAfterMinutes: 0 }];
 
     return stages.map((stage) => {
@@ -102,7 +132,13 @@ export function splitNolaBookingsForChecks(bookings, roots, bufferAfterMinutes) 
           Clients: [
             {
               ...stage.client,
-              RootIdS: { ...stage.client.RootIdS, ServiceMinutes: stage.minutes },
+              RootIdS: {
+                ...stage.client.RootIdS,
+                ID: stage.serviceID,
+                value: stage.serviceID,
+                label: stage.serviceTitle,
+                ServiceMinutes: stage.minutes,
+              },
               Room: rooms[0].room,
               UserServiceIDs: staff,
             },

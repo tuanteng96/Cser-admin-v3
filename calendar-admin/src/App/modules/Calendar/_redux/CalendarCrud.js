@@ -297,6 +297,13 @@ const getReportOverallSales = (data) => {
   );
 };
 
+const getDebtRepayment = (data) => {
+  return axiosClient.post(
+    `/api/v3/r23/ban-hang/thanh-toan-tra-no`,
+    JSON.stringify(data),
+  );
+};
+
 const getReportOrdersSales = (data) => {
   return axiosClient.post(`/api/v4/r27@invoke`, JSON.stringify(data));
 };
@@ -462,5 +469,6 @@ const CalendarCrud = {
   getRoster,
   salaryClassAddEdit,
   salaryDeleteByClassID,
+  getDebtRepayment
 };
 export default CalendarCrud;

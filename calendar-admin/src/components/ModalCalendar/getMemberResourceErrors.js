@@ -22,7 +22,12 @@ export function getNolaMemberResourceErrors(
   roots = [],
   bufferAfterMinutes = 0,
 ) {
-  const stages = getNolaBookingStages(values.BookDate, values.MultipleMembers || [], roots);
+  const stages = getNolaBookingStages(
+    values.BookDate,
+    values.MultipleMembers || [],
+    roots,
+    bufferAfterMinutes,
+  );
   const resources = new Map();
   const servicesByCustomer = new Map();
   const errors = {};
