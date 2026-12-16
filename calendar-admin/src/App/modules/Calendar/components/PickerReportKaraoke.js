@@ -108,6 +108,44 @@ const loadOrderCommissions = async ({ stockId, dateStart, dateEnd }) => {
   return commissionsByOrder;
 };
 
+const PAID_KEYS = [
+  "DaThToan",
+  "DaThToan_CK",
+  "DaThToan_QT",
+  "DaThToan_TM",
+  "DaThToan_ThTien",
+  "DaThToan_Vi",
+  "ToPay",
+];
+
+const sumOrderItemsPaid = (orderItems, keys = PAID_KEYS) =>
+  (orderItems || []).reduce(
+    (total, item) => {
+      for (const key of keys) {
+        total[key] += Number(item?.[key]) || 0;
+      }
+      return total;
+    },
+    Object.fromEntries(keys.map((key) => [key, 0])),
+  );
+
+// Làm phẳng Items > ListCustomer > ListOrders, giữ thông tin cấp trên.
+// TTToanNo có ở 3 cấp nên đổi tên cấp ngày/khách để không bị đè.
+const flattenDebtOrders = (debtRes) =>
+  (debtRes?.result?.Items || []).flatMap(
+    ({ ListCustomer, TTToanNo: TTToanNoNgay, ...day }) =>
+      (ListCustomer || []).flatMap(
+        ({ ListOrders, TTToanNo: TTToanNoKhach, ...customer }) =>
+          (ListOrders || []).map((order) => ({
+            ...day,
+            ...customer,
+            TTToanNoNgay,
+            TTToanNoKhach,
+            ...order,
+          })),
+      ),
+  );
+
 const loadOrderReportItems = async (items, options) => {
   const [commissionsByOrder, { data: roomConfig }, debtRes] = await Promise.all(
     [
@@ -127,50 +165,14 @@ const loadOrderReportItems = async (items, options) => {
     ],
   );
 
-  // Làm phẳng Items > ListCustomer > ListOrders, giữ thông tin cấp trên.
-  // TTToanNo có ở 3 cấp nên đổi tên cấp ngày/khách để không bị đè.
-  const debtByOrders = (debtRes?.result?.Items || [])
-    .flatMap(({ ListCustomer, TTToanNo: TTToanNoNgay, ...day }) =>
-      (ListCustomer || []).flatMap(
-        ({ ListOrders, TTToanNo: TTToanNoKhach, ...customer }) =>
-          (ListOrders || []).map((order) => ({
-            ...day,
-            ...customer,
-            TTToanNoNgay,
-            TTToanNoKhach,
-            ...order,
-          })),
-      ),
-    )
-    .map((x) => {
-      const PAID_KEYS = [
-        "DaThToan",
-        "DaThToan_CK",
-        "DaThToan_QT",
-        "DaThToan_TM",
-        "DaThToan_ThTien",
-        "DaThToan_Vi",
-        "ToPay",
-      ];
-      const sumOrderItemsPaid = (orderItems, keys = PAID_KEYS) =>
-        (orderItems || []).reduce((total, item) => {
-          for (const key of keys) {
-            total[key] = (total[key] || 0) + (Number(item?.[key]) || 0);
-          }
-          return total;
-        }, Object.fromEntries(keys.map((key) => [key, 0])));
-
-      return {
-        ...x,
-        id: uuidv4(),
-        IsDebt: true,
-        UserFullName: x.UserFullName || "thungan",
-        ...sumOrderItemsPaid(x.OrderItems),
-        StaffUse: sumStaffCommission(
-          commissionsByOrder.get(String(x.Id)) || [],
-        ),
-      };
-    });
+  const debtByOrders = flattenDebtOrders(debtRes).map((x) => ({
+    ...x,
+    id: uuidv4(),
+    IsDebt: true,
+    UserFullName: x.UserFullName || "thungan",
+    ...sumOrderItemsPaid(x.OrderItems),
+    StaffUse: sumStaffCommission(commissionsByOrder.get(String(x.Id)) || []),
+  }));
 
   const stockRooms = roomConfig?.[0]?.Value
     ? JSON.parse(roomConfig[0].Value)
@@ -1201,6 +1203,22 @@ function PickerReportKaraoke({ children }) {
         getCashReport(1, "CHI", expenseConfig),
         canViewCashBalance ? CalendarCrud.getCashOverview(cashPeriod) : null,
       ]);
+      const debtRes = await CalendarCrud.getDebtRepayment({
+        DateStart: moment(filters.DateStart).format("DD/MM/YYYY"),
+        DateEnd: moment(filters.DateEnd).format("DD/MM/YYYY"),
+        MemberID: "",
+        Pi: 1,
+        Ps: 5000,
+        StockID: AuthCrStockID,
+      });
+      const debtPaid = sumOrderItemsPaid(
+        flattenDebtOrders(debtRes).flatMap((order) => order.OrderItems || []),
+        ["DaThToan_TM", "DaThToan_CK", "DaThToan_QT"],
+      );
+      const debtTM = debtPaid.DaThToan_TM;
+      const debtCK = debtPaid.DaThToan_CK;
+      const debtQT = debtPaid.DaThToan_QT;
+      const debtTotal = debtTM + debtCK + debtQT;
       const cashBalance = cashOverview?.result;
       if (canViewCashBalance && (cashOverview?.isRight || !cashBalance)) {
         throw new Error("Không lấy được tồn quỹ.");
@@ -1352,6 +1370,15 @@ function PickerReportKaraoke({ children }) {
             }
           }
 
+          table2.data.push([
+            "THU NỢ",
+            debtTM,
+            debtCK,
+            debtQT,
+            debtTotal,
+            "",
+          ]);
+
           if (CHIs?.Items && CHIs?.Items.length > 0) {
             for (let i = 0; i < CHIs.Items.length; i++) {
               let item = CHIs.Items[i];
@@ -1378,13 +1405,20 @@ function PickerReportKaraoke({ children }) {
 
           table2.data.push([
             "TỔNG THU",
-            sumArrayPrice(THUs?.Items, "TM") + result1?.Today?.DSo_TToan_TMat,
-            sumArrayPrice(THUs?.Items, "CK") + result1?.Today?.DSo_TToan_CKhoan,
-            sumArrayPrice(CHIs?.Items, "QT") + result1?.Today?.DSo_TToan_QThe,
-            result1?.Today?.DSo_TToan_TMat +
-              result1?.Today?.DSo_TToan_CKhoan +
-              result1?.Today?.DSo_TToan_QThe +
-              THUs_TONG,
+            sumArrayPrice(THUs?.Items, "TM") +
+              (result1?.Today?.DSo_TToan_TMat || 0) +
+              debtTM,
+            sumArrayPrice(THUs?.Items, "CK") +
+              (result1?.Today?.DSo_TToan_CKhoan || 0) +
+              debtCK,
+            sumArrayPrice(THUs?.Items, "QT") +
+              (result1?.Today?.DSo_TToan_QThe || 0) +
+              debtQT,
+            (result1?.Today?.DSo_TToan_TMat || 0) +
+              (result1?.Today?.DSo_TToan_CKhoan || 0) +
+              (result1?.Today?.DSo_TToan_QThe || 0) +
+              THUs_TONG +
+              debtTotal,
             "",
           ]);
 
@@ -1400,20 +1434,24 @@ function PickerReportKaraoke({ children }) {
           table2.data.push([
             "TỒN",
             (result1?.Today?.DSo_TToan_TMat || 0) +
-              sumArrayPrice(THUs?.Items, "TM") -
+              sumArrayPrice(THUs?.Items, "TM") +
+              debtTM -
               sumArrayPrice(CHIs?.Items, "TM"),
 
             (result1?.Today?.DSo_TToan_CKhoan || 0) +
-              sumArrayPrice(THUs?.Items, "CK") -
+              sumArrayPrice(THUs?.Items, "CK") +
+              debtCK -
               sumArrayPrice(CHIs?.Items, "CK"),
 
             (result1?.Today?.DSo_TToan_QThe || 0) +
-              sumArrayPrice(THUs?.Items, "QT") -
+              sumArrayPrice(THUs?.Items, "QT") +
+              debtQT -
               sumArrayPrice(CHIs?.Items, "QT"),
-            result1?.Today?.DSo_TToan_TMat +
-              result1?.Today?.DSo_TToan_CKhoan +
-              result1?.Today?.DSo_TToan_QThe +
-              THUs_TONG -
+            (result1?.Today?.DSo_TToan_TMat || 0) +
+              (result1?.Today?.DSo_TToan_CKhoan || 0) +
+              (result1?.Today?.DSo_TToan_QThe || 0) +
+              THUs_TONG +
+              debtTotal -
               CHIs_TONG,
             "",
           ]);
@@ -1770,13 +1808,7 @@ function PickerReportKaraoke({ children }) {
               const TotalRow = response.length;
               const TotalColumn = head.length;
               sheet.setArray(2, 0, response);
-              sheet
-                .getCell(0, 0)
-                .value(
-                  data?.FullName +
-                    ", T" +
-                    moment(filters.Month).format("MM-YYYY"),
-                );
+              sheet.getCell(0, 0).value(title);
               workbook
                 .getActiveSheet()
                 .getCell(0, 0)

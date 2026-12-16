@@ -88,8 +88,11 @@ const getTimekeepingTracks = (list, type) => {
 
   return (list || []).filter(track => {
     const info = isCheckIn ? track?.Info : track?.Info?.CheckOut
+    const savedType =
+      info?.TimekeepingType?.value ||
+      CheckInOutHelpers.getTimekeepingType(info).Option?.value
     if (
-      info?.TimekeepingType?.value !== type ||
+      savedType !== type ||
       !info.Type ||
       (info.Type === 'CONG_TY') !== isCompany
     ) {
@@ -97,7 +100,7 @@ const getTimekeepingTracks = (list, type) => {
     }
 
     const { timeFrom, timeTo } = getShiftTimes(track)
-    return Boolean(timeFrom && timeTo)
+    return Boolean(isCheckIn ? timeFrom : timeTo)
   })
 }
 
@@ -699,7 +702,7 @@ function MonthlyPayroll(props) {
         }
         worksheetApi.listUserSalary(newObj).then(({ data }) => {
           ExcelHepers.dataToExcel(
-            'Chấm công tháng-' + moment(filters.Month).format('MM-YYYY'),
+            'Chấm công tháng ' + moment(filters.Month).format('MM-YYYY'),
             (sheet, workbook) => {
               workbook.suspendPaint()
               workbook.suspendEvent()
