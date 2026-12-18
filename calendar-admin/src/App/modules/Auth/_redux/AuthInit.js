@@ -30,13 +30,13 @@ function AuthInit({ isConfig, children }) {
           AllGroups: [
             {
               IsCurrent: true,
-              StockID: 11340,
+              StockID: 12775,
               Name: "Cơ sở Hà Nội",
               Users: [
                 {
                   Groups: [
-                    { Title: "11340.order", ID: 6561 },
-                    { Title: "11340.service", ID: 6562 },
+                    { Title: "12775.order", ID: 6561 },
+                    { Title: "12775.service", ID: 6562 },
                   ],
                   ID: 11695,
                   UserName: null,
@@ -48,7 +48,7 @@ function AuthInit({ isConfig, children }) {
                   IsOPTLogin: null,
                 },
                 {
-                  Groups: [{ Title: "11340.order", ID: 6561 }],
+                  Groups: [{ Title: "12775.order", ID: 6561 }],
                   ID: 11702,
                   UserName: null,
                   FullName: "Nguyễn my ánh",
@@ -59,7 +59,7 @@ function AuthInit({ isConfig, children }) {
                   IsOPTLogin: null,
                 },
                 {
-                  Groups: [{ Title: "11340.service", ID: 6562 }],
+                  Groups: [{ Title: "12775.service", ID: 6562 }],
                   ID: 11696,
                   UserName: null,
                   FullName: "Nguyễn Hà Phương",
@@ -70,7 +70,7 @@ function AuthInit({ isConfig, children }) {
                   IsOPTLogin: null,
                 },
                 {
-                  Groups: [{ Title: "11340.service", ID: 6562 }],
+                  Groups: [{ Title: "12775.service", ID: 6562 }],
                   ID: 11701,
                   UserName: null,
                   FullName: "Phạm Tuệ Minh",
@@ -81,7 +81,7 @@ function AuthInit({ isConfig, children }) {
                   IsOPTLogin: null,
                 },
                 {
-                  Groups: [{ Title: "11340.service", ID: 6562 }],
+                  Groups: [{ Title: "12775.service", ID: 6562 }],
                   ID: 11703,
                   UserName: null,
                   FullName: "Lê Hoàng Anh",
@@ -92,7 +92,7 @@ function AuthInit({ isConfig, children }) {
                   IsOPTLogin: null,
                 },
                 {
-                  Groups: [{ Title: "11340.sales", ID: 6566 }],
+                  Groups: [{ Title: "12775.sales", ID: 6566 }],
                   ID: 11697,
                   UserName: null,
                   FullName: "Trần Phương Linh",
@@ -103,7 +103,7 @@ function AuthInit({ isConfig, children }) {
                   IsOPTLogin: null,
                 },
                 {
-                  Groups: [{ Title: "11340. Huấn luyện viên", ID: 6579 }],
+                  Groups: [{ Title: "12775. Huấn luyện viên", ID: 6579 }],
                   ID: 11699,
                   UserName: null,
                   FullName: "HLV Ngọc",
@@ -136,7 +136,7 @@ function AuthInit({ isConfig, children }) {
               ParentID: 0,
             },
             {
-              ID: 11340,
+              ID: 12775,
               Title: "Cser Hà Nội",
               KeySEO:
                 "{T2;08:00;02:00;30}{T3;08:00;02:00;30}{T4;08:00;02:00;30}{T5;08:00;02:00;30}{T6;08:00;02:00;30}{T7;08:00;02:00;30}{CN;08:00;02:00;30}",
@@ -160,7 +160,7 @@ function AuthInit({ isConfig, children }) {
           ],
           StockRights: [
             {
-              ID: 11340,
+              ID: 12775,
               Title: "Cser Hà Nội",
             },
             {
@@ -180,14 +180,14 @@ function AuthInit({ isConfig, children }) {
               Title: "Cơ sở B",
             },
           ],
-          CrStockID: 11340, //8975
+          CrStockID: 12775, //8975
           rightsSum: {
             pos: {
               hasRight: true,
               stocks: [
                 [
                   {
-                    ID: 11340,
+                    ID: 12775,
                     Title: "Cser Hà Nội",
                     KeySEO: "[18:20;20:20]{T6;10:20;18:30}{CN;10:20;18:30}",
                     ParentID: 778,
@@ -206,7 +206,7 @@ function AuthInit({ isConfig, children }) {
               hasRight: true,
               stocks: [
                 {
-                  ID: 11340,
+                  ID: 12775,
                   Title: "Cser Hà Nội",
                   KeySEO: "[18:20;20:20]{T6;10:20;18:30}{CN;10:20;18:30}",
                   ParentID: 778,
@@ -224,7 +224,7 @@ function AuthInit({ isConfig, children }) {
               hasRight: true,
               stocks: [
                 {
-                  ID: 11340,
+                  ID: 12775,
                   Title: "Cser Hà Nội",
                   KeySEO: "[18:20;20:20]{T6;10:20;18:30}{CN;10:20;18:30}",
                   ParentID: 778,
@@ -240,7 +240,7 @@ function AuthInit({ isConfig, children }) {
             },
           },
           token:
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjExMzM1MDI0NzI2MDAwMjQiLCJuYmYiOjE3OTczMTM0NDgsImV4cCI6MTg4MzcxMzQ0OCwiaWF0IjoxNzk3MzEzNDQ4fQ.3iQj6pjLKia-1CHjbF2rBSyDv1Bwvz39520Lhet1nqg",
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBdXRoMlR5cGUiOiJVc2VyRW50IiwiSUQiOiIxIiwiVG9rZW5JZCI6IjEyMjk0MTAyMTE3MDA5OTYiLCJuYmYiOjE3OTY1NzM2NjQsImV4cCI6MTg4Mjk3MzY2NCwiaWF0IjoxNzk2NTczNjY0fQ.NJt-2IFucXMQssMq1NFiCxeqaHOT3bcuvKU4NHU7Ibs",
           rightTree: {
             groups: [
               {
@@ -260,7 +260,7 @@ function AuthInit({ isConfig, children }) {
                         text: "Công cụ hệ thống - Điểm",
                         stocksList: [
                           {
-                            ID: 11340,
+                            ID: 12775,
                             Title: "Cser Beauty Hà Nội",
                           },
                         ],
@@ -286,7 +286,7 @@ function AuthInit({ isConfig, children }) {
                         text: "Pos quản lý",
                         stocksList: [
                           {
-                            ID: 11340,
+                            ID: 12775,
                             Title: "Cser Hà Nội",
                           },
                           {
@@ -325,7 +325,7 @@ function AuthInit({ isConfig, children }) {
           Admin: {
             calendar_book_show_staff: true,
             calendar_staff_filter_bystock: "",
-            isCalendarKaraoke: true,
+            isCalendarKaraoke: false,
             Nola_chinhsachluongchitiet: true,
             isMultipleMembersBook: true,
             showEndBookCalendar: true,

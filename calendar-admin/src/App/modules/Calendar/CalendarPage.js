@@ -149,6 +149,29 @@ const getStatusClss = (Status, item) => {
   }
 };
 
+const getStatusStorageKey = () =>
+  `calendarSidebarStatus:${window.location.hostname}`;
+
+function getSavedStatus() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(getStatusStorageKey()));
+    return Array.isArray(saved) ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveStatus(status) {
+  try {
+    localStorage.setItem(
+      getStatusStorageKey(),
+      JSON.stringify(Array.isArray(status) ? status : []),
+    );
+  } catch {
+    // Storage unavailable: filter still works for this session.
+  }
+}
+
 function CalendarPage(props) {
   const bookingFlow = getBookingFlow(window?.top?.GlobalConfig?.Admin);
   const { Modal: BookingModal, createHandlers } = bookingFlow;
@@ -251,8 +274,8 @@ function CalendarPage(props) {
     }
   });
 
-  const [filters, setFilters] = useState({
-    Status: [
+  const [filters, setFilters] = useState(() => ({
+    Status: getSavedStatus() || [
       "XAC_NHAN",
       "XAC_NHAN_TU_DONG",
       "CHUA_XAC_NHAN",
@@ -273,7 +296,7 @@ function CalendarPage(props) {
     ),
     StockID: AuthCrStockID,
     Tags: "",
-  });
+  }));
 
   const [topCalendar, setTopCalendar] = useState({
     type:
@@ -876,6 +899,7 @@ function CalendarPage(props) {
   };
 
   const getFiltersBooking = (values) => {
+    saveStatus(values.Status);
     setFilters(values);
   };
 
@@ -1085,10 +1109,11 @@ function CalendarPage(props) {
       let dataBooks = Array.isArray(data.books) ? data.books : [];
       const detailedBooking = isNolaDetailedBooking();
       if (
-        detailedBooking &&
-        !["dayGridMonth", "timeGridWeek", "timeGridDay", "listWeek"].includes(
-          topCalendar?.type?.value,
-        )
+        detailedBooking 
+        // &&
+        // !["dayGridMonth", "timeGridWeek", "timeGridDay", "listWeek"].includes(
+        //   topCalendar?.type?.value,
+        // )
       ) {
         const response = await CalendarCrud.getRootsMinutes({ getitems: 1 });
         const roots = Array.isArray(response) ? response : response?.items || [];

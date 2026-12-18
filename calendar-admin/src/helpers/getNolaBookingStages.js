@@ -13,31 +13,41 @@ export function getNolaBookingStages(
   const minutesByCustomer = new Map();
 
   return clients.flatMap((client, clientIndex) => {
+    // Chưa chọn dịch vụ (RootIdS null): vẫn 1 lịch, số phút lấy mặc định
     const service = client.RootIdS;
-    if (!service) return [];
-
-    const serviceID = service.value ?? service.ID ?? service.id ?? service;
-    const root = roots.find((item) => Number(item.ID) === Number(serviceID));
-    const items = root?.Items ?? service.Items;
+    const serviceID = service
+      ? service.value ?? service.ID ?? service.id ?? service
+      : null;
+    const root = service
+      ? roots.find((item) => Number(item.ID) === Number(serviceID))
+      : null;
+    const items = root?.Items ?? service?.Items;
     const comboItems = items?.length === 1 ? items[0]?.ComboItems : null;
     const activeComboItems = Array.isArray(comboItems) && comboItems.length > 1
       ? comboItems.filter((item) => item.qty > 0)
       : [];
     const isCombo = activeComboItems.length > 0;
-    const stageIDs = isCombo ? activeComboItems.map(({ Id }) => Id) : [serviceID];
+    const comboIDs = isCombo ? activeComboItems.map(({ Id }) => Id) : [serviceID];
+    // Combo "Couple": 2 khách, lặp lại chuỗi A-B lần 2, bắt đầu cùng giờ với lần 1
+    const isCouple = isCombo && String(service?.label || "").toLowerCase().includes("couple");
+    const stageIDs = isCouple ? [...comboIDs, ...comboIDs] : comboIDs;
+    const cycleCount = comboIDs.length;
     const stageCount = stageIDs.length;
     const customer = String(client.Index ?? 0);
     let elapsed = minutesByCustomer.get(customer) || 0;
     const extraMinutes = Boolean(client.ExtraMinutes);
 
+    const baseElapsed = elapsed;
+
     const stages = stageIDs.map((stageServiceID, stageIndex) => {
+      if (isCouple && stageIndex === cycleCount) elapsed = baseElapsed;
       const stageRoot = isCombo
         ? roots.find((item) => Number(item.ID) === Number(stageServiceID))
         : root;
       const minutes = getCalendarRootMinutes(
         isCombo
           ? stageRoot?.ServiceMinutes
-          : root?.ServiceMinutes ?? service.ServiceMinutes,
+          : root?.ServiceMinutes ?? service?.ServiceMinutes,
       );
       const childTitle = isCombo ? stageRoot?.Title || stageRoot?.label : "";
       const startMinutes = elapsed;
@@ -49,13 +59,13 @@ export function getNolaBookingStages(
         stageIndex,
         stageCount,
         serviceID: stageServiceID,
-        serviceTitle: childTitle || service.label || root?.Title || "",
+        serviceTitle: childTitle || service?.label || root?.Title || "",
         minutes,
         startMinutes,
         BookDate: moment(BookDate)
           .add(startMinutes, "minutes")
           .format("YYYY-MM-DDTHH:mm:ss"),
-        extraMinutes: extraMinutes && stageIndex === stageCount - 1,
+        extraMinutes: extraMinutes && stageIndex % cycleCount === cycleCount - 1,
       };
     });
 
