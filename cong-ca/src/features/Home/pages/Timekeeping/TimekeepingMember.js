@@ -390,26 +390,20 @@ const RenderFooter = forwardRef(({ data, SalaryConfigMons, refetch }, ref) => {
 
   const getNoticeHolidays = () => {
     if (!data || data.length === 0) return <></>
-    let newData = data.filter(x => {
-      let date1 = moment(new Date()).format('DD-MM-YYYY')
-      let date2 = moment(x.Date, 'YYYY-MM-DD').format('DD-MM-YYYY')
-      return (
-        moment(date1, 'DD-MM-YYYY').diff(moment(date2, 'DD-MM-YYYY'), 'day') >=
-        0
-      )
-    })
-    let dataDayOff = newData.filter(x => !x.WorkTrack.CheckIn)
-    let dataT7 = newData.filter(
-      x =>
-        !x.WorkTrack.CheckIn &&
-        moment(x.Date, 'YYYY-MM-DD').format('ddd') === 'T7'
+
+    const toKey = x => moment(x.Date).format('YYYY-MM-DD')
+    const workedDates = new Set(
+      data.filter(x => x.WorkTrack.CheckIn || x.WorkTrack.CheckOut).map(toKey)
     )
-    let dataCN = newData.filter(
-      x =>
-        !x.WorkTrack.CheckIn &&
-        moment(x.Date, 'YYYY-MM-DD').format('ddd') === 'CN'
-    )
-    return `Số ngày nghỉ: ${dataDayOff.length} ngày (${dataT7.length} Thứ 7 & ${dataCN.length} CN)`
+    const pastDates = data
+      .filter(x => moment(x.Date).isSameOrBefore(moment(), 'day'))
+      .map(toKey)
+    const daysOff = [...new Set(pastDates)].filter(d => !workedDates.has(d))
+
+    const t7 = daysOff.filter(d => moment(d).day() === 6).length
+    const cn = daysOff.filter(d => moment(d).day() === 0).length
+
+    return `Số ngày nghỉ: ${daysOff.length} ngày (${t7} Thứ 7 & ${cn} CN)`
   }
 
   return (
