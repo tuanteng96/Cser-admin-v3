@@ -859,6 +859,8 @@ function CalendarKaraokePage() {
         onHide={() => setTelesalesService(null)}
       />
       <ModalCalendarKaraoke
+        TimeOpen={GlobalConfig?.APP?.Working?.TimeOpen || "00:00:00"}
+        TimeClose={GlobalConfig?.APP?.Working?.TimeClose || "23:59:00"}
         show={isModal}
         onHide={onHideModal}
         onSubmit={onSubmitBooking}

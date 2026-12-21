@@ -36,16 +36,30 @@ function PickerClass({ children, TimeOpen, TimeClose }) {
     To: null,
     Pi: 1,
     Ps: 20,
+    Title: "",
   });
+  const [keyword, setKeyword] = useState("");
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const Title = keyword.trim();
+      setFilters((prevState) =>
+        prevState.Title === Title ? prevState : { ...prevState, Title },
+      );
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [keyword]);
 
   useEffect(() => {
     if (visible) {
+      setKeyword("");
       setFilters({
         StockID: AuthCrStockID,
         From: new Date(),
         To: new Date(),
         Pi: 1,
         Ps: 20,
+        Title: "",
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -257,6 +271,35 @@ function PickerClass({ children, TimeOpen, TimeClose }) {
 
                   return (
                     <Form className="flex gap-3">
+                      <div className="relative w-[250px]">
+                        <input
+                          type="text"
+                          value={keyword}
+                          onChange={(e) => setKeyword(e.target.value)}
+                          onKeyDown={(e) => {
+                            // Chặn Enter submit form, việc tìm đã chạy khi gõ
+                            if (e.key === "Enter") e.preventDefault();
+                          }}
+                          placeholder="Nhập tên lớp học"
+                          aria-label="Nhập tên lớp học"
+                          className="!h-11 form-control !rounded-[4px] !text-[14px] !pr-10"
+                        />
+                        <svg
+                          aria-hidden="true"
+                          xmlns="http://www.w3.org/2000/svg"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          strokeWidth="1.5"
+                          stroke="currentColor"
+                          className="absolute w-5 text-gray-400 -translate-y-1/2 pointer-events-none right-3 top-1/2"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
+                          />
+                        </svg>
+                      </div>
                       {/* <div className="w-[150px]">
                         <DatePicker
                           locale={vi}
@@ -279,9 +322,11 @@ function PickerClass({ children, TimeOpen, TimeClose }) {
                           placeholderText="Chọn đến ngày"
                         />
                       </div> */}
+
+                      <div className="h-11 w-[1px] bg-gray-300"></div>
                       <button
                         type="button"
-                        className="rounded-[4px] w-11 ml-3 text-primary"
+                        className="rounded-[4px] w-11 text-primary"
                         onClick={refetch}
                       >
                         {!isLoading && !isFetching && (
@@ -323,7 +368,6 @@ function PickerClass({ children, TimeOpen, TimeClose }) {
                           </div>
                         )}
                       </button>
-                      <div className="h-11 w-[1px] bg-gray-300"></div>
                       <PickerClassBan>
                         {({ open }) => (
                           <button

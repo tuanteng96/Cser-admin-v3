@@ -18,6 +18,7 @@ import { useRoles } from "../../../hooks/useRoles";
 import SelectBookingService from "../../../components/Select/SelectBookingService/SelectBookingService";
 import ArrayHelpers from "../../../helpers/ArrayHelpers";
 import { getCalendarSettings } from "../../../helpers/getCalendarSettings";
+import { getBookingTimeProps } from "../../../helpers/getStockWorkingHours";
 import { isEqual, omit } from "lodash";
 
 moment.locale("vi");
@@ -89,9 +90,10 @@ function BookingPage() {
     isBtnBooking: false,
     isBtnDelete: false,
   });
-  const { AuthCrStockID, Book, BookMember, TimeOpen, TimeClose } = useSelector(
+  const { AuthCrStockID, Stocks, Book, BookMember, TimeOpen, TimeClose } = useSelector(
     ({ Auth, Booking, JsonConfig }) => ({
       AuthCrStockID: Auth.CrStockID,
+      Stocks: Auth.Stocks,
       Book: Booking.Book, 
       BookMember: Booking.Member,
       TimeOpen: JsonConfig?.APP?.Working?.TimeOpen || "00:00:00",
@@ -956,26 +958,12 @@ function BookingPage() {
                   </label>
                   <DatePicker
                     minDate={adminTools_byStock?.hasRight ? null : new Date()}
-                    minTime={
-                      new Date(
-                        new Date().setHours(
-                          moment(TimeOpen, "HH:mm:ss").format("HH"),
-                          moment(TimeOpen, "HH:mm:ss").format("mm"),
-                          0,
-                          0,
-                        ),
-                      )
-                    }
-                    maxTime={
-                      new Date(
-                        new Date().setHours(
-                          moment(TimeClose, "HH:mm:ss").format("HH"),
-                          moment(TimeClose, "HH:mm:ss").format("mm"),
-                          0,
-                          0,
-                        ),
-                      )
-                    }
+                    {...getBookingTimeProps({
+                      keySEO: Stocks?.find((x) => x.ID === Number(values.StockID))?.KeySEO,
+                      date: values.BookDate,
+                      TimeOpen,
+                      TimeClose,
+                    })}
                     name="BookDate"
                     selected={values.BookDate ? new Date(values.BookDate) : ""}
                     onChange={(date) => setFieldValue("BookDate", date)}
@@ -986,7 +974,8 @@ function BookingPage() {
                         : ""
                     }`}
                     shouldCloseOnSelect={false}
-                    dateFormat="dd/MM/yyyy h:mm aa"
+                    dateFormat="dd/MM/yyyy HH:mm"
+                    timeFormat="HH:mm"
                     placeholderText="Chọn thời gian"
                     timeInputLabel="Thời gian"
                     showTimeSelect

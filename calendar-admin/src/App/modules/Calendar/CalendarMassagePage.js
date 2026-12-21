@@ -2758,6 +2758,8 @@ function CalendarMassagePage(props) {
       </div>
 
       <ModalMassageCalendar
+        TimeOpen={TimeOpen}
+        TimeClose={TimeClose}
         show={isModal}
         onHide={onHideModal}
         onSubmit={onSubmitBooking}

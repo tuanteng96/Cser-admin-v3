@@ -373,7 +373,8 @@ function PickerRatingServiceAddEdit({ children, rowData, isRating = true, isRigh
                               : ""
                           }`}
                           shouldCloseOnSelect={false}
-                          dateFormat="dd/MM/yyyy h:mm aa"
+                          dateFormat="dd/MM/yyyy HH:mm"
+                          timeFormat="HH:mm"
                           placeholderText="Chọn thời gian"
                           timeInputLabel="Thời gian"
                           showTimeSelect

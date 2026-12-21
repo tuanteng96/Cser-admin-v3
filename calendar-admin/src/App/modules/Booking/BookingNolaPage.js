@@ -21,6 +21,7 @@ import {
 import SelectStocks from "../../../components/Select/SelectStocks/SelectStocks";
 import { useRoles } from "../../../hooks/useRoles";
 import { getCalendarSettings } from "../../../helpers/getCalendarSettings";
+import { getBookingTimeProps } from "../../../helpers/getStockWorkingHours";
 import "../../../_assets/sass/pages/_booking.scss";
 
 moment.locale("vi");
@@ -297,11 +298,6 @@ function BookingNolaPage() {
 
   const onFinish = (values) => getHandlers().onFinish(values);
 
-  const toWorkingTime = (time) => {
-    const parsed = moment(time, "HH:mm:ss");
-    return new Date(new Date().setHours(parsed.hour(), parsed.minute(), 0, 0));
-  };
-
   const statusOptions = (desc) =>
     desc?.toUpperCase().includes("TỰ ĐỘNG ĐẶT LỊCH")
       ? STATUS_OPTIONS.map((option) =>
@@ -372,8 +368,12 @@ function BookingNolaPage() {
                   <DatePicker
                     disabled={isNewBooking && loadingNow}
                     minDate={adminTools_byStock?.hasRight ? null : new Date()}
-                    minTime={toWorkingTime(TimeOpen)}
-                    maxTime={toWorkingTime(TimeClose)}
+                    {...getBookingTimeProps({
+                      keySEO: Stocks?.find((x) => x.ID === Number(values.StockID))?.KeySEO,
+                      date: values.BookDate,
+                      TimeOpen,
+                      TimeClose,
+                    })}
                     name="BookDate"
                     selected={values.BookDate ? new Date(values.BookDate) : ""}
                     onChange={(date) => setFieldValue("BookDate", date)}

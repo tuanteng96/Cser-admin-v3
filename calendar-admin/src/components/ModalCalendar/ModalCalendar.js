@@ -145,6 +145,8 @@ const initialDefault = {
 };
 
 function ModalCalendar({
+  TimeOpen = "00:00:00",
+  TimeClose = "23:59:00",
   show,
   onHide,
   onSubmit,
@@ -160,14 +162,12 @@ function ModalCalendar({
     window?.top?.GlobalConfig?.Admin?.isMultipleMembersBook;
 
 
-  const { AuthCrStockID, TimeOpen, TimeClose } = useSelector(
-    ({ Auth, JsonConfig }) => ({
+  const { AuthCrStockID } = useSelector(
+    ({ Auth }) => ({
       AuthStocks: Auth.Stocks.filter(
         (item) => item.ParentID !== 0,
       ).map((item) => ({ ...item, value: item.ID, label: item.Title })),
       AuthCrStockID: Auth.CrStockID,
-      TimeOpen: JsonConfig?.APP?.Working?.TimeOpen || "00:00:00",
-      TimeClose: JsonConfig?.APP?.Working?.TimeClose || "23:59:00",
     }),
   );
   const [initialValues, setInitialValues] = useState({
